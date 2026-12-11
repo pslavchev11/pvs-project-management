@@ -1,0 +1,1958 @@
+{
+  "list": {
+    "status": 200,
+    "body": {
+      "pipelines": [
+        {
+          "id": "ef4bccbc",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\ppm-probe-missing-24440-d694e04d\\pipelines\\11-12-26-tst-9-should-be-refused-ef4bccbc",
+          "title": "[TST-9] should be refused",
+          "status": "stopped",
+          "startedAt": "2026-12-11T18:05:48.201Z",
+          "branch": null,
+          "sourceBranch": null,
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "endReached": false,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": null,
+          "survived": false,
+          "added": 0,
+          "removed": 0,
+          "diffFrozen": false,
+          "checks": null,
+          "files": null,
+          "totalCostUsd": 0,
+          "totalActiveMs": 1660,
+          "elapsedMs": 40,
+          "mtime": 1797012348641,
+          "projectKey": "ppm-probe-missing-24440-d694e04d",
+          "projectName": "ppm-probe-missing-24440",
+          "projectDir": "<HOME>\\AppData\\Local\\Temp\\ppm-probe-missing-24440",
+          "tags": [
+            "ppm-ticket:tst-9"
+          ],
+          "labels": []
+        },
+        {
+          "id": "7b4336cb",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-6-paused-then-stopped-by-pipeline-id-7b4336cb",
+          "title": "[TST-6] paused, then stopped by pipeline id",
+          "status": "stopped",
+          "startedAt": "2026-12-11T18:05:08.037Z",
+          "branch": "worca-cc/tst-6-paused-then-stopped-by-7b4336cb",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "endReached": false,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:44.729Z"
+          },
+          "survived": true,
+          "added": 0,
+          "removed": 0,
+          "diffFrozen": false,
+          "checks": null,
+          "files": null,
+          "totalCostUsd": 0,
+          "totalActiveMs": 5202,
+          "elapsedMs": 5802,
+          "mtime": 1797012344727,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-6"
+          ],
+          "labels": []
+        },
+        {
+          "id": "a6954e0f",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-4-paused-across-restart-a6954e0f",
+          "title": "[TST-4] paused across restart",
+          "status": "done",
+          "startedAt": "2026-12-11T18:05:00.570Z",
+          "branch": "worca-cc/tst-4-paused-across-restart-a6954e0f",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:44.537Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 6992,
+          "elapsedMs": 9433,
+          "mtime": 1797012344534,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-4"
+          ],
+          "labels": []
+        },
+        {
+          "id": "0b2ef491",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-5-waiting-on-question-across-restart-0b2ef491",
+          "title": "[TST-5] waiting on question across restart",
+          "status": "done",
+          "startedAt": "2026-12-11T18:05:15.473Z",
+          "branch": "worca-cc/tst-5-waiting-on-question-across-0b2ef491",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:41.430Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 9608,
+          "elapsedMs": 12951,
+          "mtime": 1797012341425,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-5"
+          ],
+          "labels": []
+        },
+        {
+          "id": "884feaa5",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-3-stop-me-884feaa5",
+          "title": "[TST-3] stop me",
+          "status": "stopped",
+          "startedAt": "2026-12-11T18:04:55.360Z",
+          "branch": null,
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "endReached": false,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": null,
+          "survived": false,
+          "added": 0,
+          "removed": 0,
+          "diffFrozen": false,
+          "checks": null,
+          "files": null,
+          "totalCostUsd": 0,
+          "totalActiveMs": 1704,
+          "elapsedMs": 2287,
+          "mtime": 1797012297384,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-3"
+          ],
+          "labels": []
+        },
+        {
+          "id": "24d8a5ac",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-2-pause-me-24d8a5ac",
+          "title": "[TST-2] pause me",
+          "status": "done",
+          "startedAt": "2026-12-11T18:04:40.434Z",
+          "branch": "worca-cc/tst-2-pause-me-24d8a5ac",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:04:52.678Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 8980,
+          "elapsedMs": 12330,
+          "mtime": 1797012292674,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-2"
+          ],
+          "labels": []
+        },
+        {
+          "id": "2f5b0b67",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67",
+          "title": "[TST-1] demo",
+          "status": "done",
+          "startedAt": "2026-12-11T18:04:26.212Z",
+          "branch": "worca-cc/tst-1-demo-2f5b0b67",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:04:38.573Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 12309,
+          "elapsedMs": 15236,
+          "mtime": 1797012278562,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-1"
+          ],
+          "labels": []
+        }
+      ],
+      "ghAvailable": true,
+      "prHosts": {
+        "github": true,
+        "azure": false,
+        "bitbucket": false
+      }
+    }
+  },
+  "rowForRunA": {
+    "id": "2f5b0b67",
+    "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67",
+    "title": "[TST-1] demo",
+    "status": "done",
+    "startedAt": "2026-12-11T18:04:26.212Z",
+    "branch": "worca-cc/tst-1-demo-2f5b0b67",
+    "sourceBranch": "main",
+    "guardrailsId": "normal",
+    "mock": true,
+    "startedBy": "local",
+    "pauseReason": null,
+    "pauseDetail": null,
+    "limitEngine": null,
+    "limitResetAt": null,
+    "runEngine": "claude",
+    "openIssueCount": 1,
+    "endReached": true,
+    "retainedWork": null,
+    "checkout": null,
+    "baseCheck": {
+      "status": "up-to-date",
+      "base": "main",
+      "behind": 0,
+      "fileCount": 0,
+      "kind": null,
+      "stale": false,
+      "at": "2026-12-11T18:04:38.573Z"
+    },
+    "survived": true,
+    "added": 14,
+    "removed": 0,
+    "diffFrozen": true,
+    "checks": 1,
+    "files": 2,
+    "totalCostUsd": 0,
+    "totalActiveMs": 12309,
+    "elapsedMs": 15236,
+    "mtime": 1797012278562,
+    "projectKey": "probe-repo-9932a0ba",
+    "projectName": "probe-repo",
+    "projectDir": "<TMP>\\probe-repo",
+    "tags": [
+      "ppm-ticket:tst-1"
+    ],
+    "labels": []
+  },
+  "projectKey": "probe-repo-9932a0ba",
+  "detail": {
+    "status": 200,
+    "body": {
+      "state": {
+        "id": "2f5b0b67",
+        "title": "[TST-1] demo",
+        "projectKey": "probe-repo-9932a0ba",
+        "status": "done",
+        "phase": "end",
+        "cycle": 1,
+        "startedAt": "2026-12-11T18:04:26.212Z",
+        "updatedAt": "2026-12-11T18:04:38.562Z",
+        "totalCostUsd": 0,
+        "totalActiveMs": 12309,
+        "elapsedMs": 15236,
+        "humanHours": 3.78,
+        "prompt": "demo task",
+        "baseName": "tst-1-demo",
+        "datePrefix": "11-12-26",
+        "branch": {
+          "source": "main",
+          "feature": "worca-cc/tst-1-demo-2f5b0b67",
+          "worktreeDir": "<TMP>\\probe-home\\.worca-cc\\runs\\2f5b0b67\\repos\\probe-repo-9932a0ba",
+          "reusedExisting": false,
+          "baseSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+          "startHead": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+          "baseRefs": {
+            "origin/main": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+            "main": "c53c1f5f54dbcde9aac023b392e1eee52644d49d"
+          },
+          "sync": {
+            "result": "up-to-date",
+            "remote": "origin",
+            "from": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+            "to": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+            "remoteSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+            "commits": 0,
+            "ahead": 0,
+            "behind": 0,
+            "stale": false,
+            "fetchedAt": "2026-12-11T18:04:27.024Z",
+            "policy": "fail",
+            "policySource": "setting",
+            "startedAt": "2026-12-11T18:04:26.678Z",
+            "endedAt": "2026-12-11T18:04:27.487Z",
+            "log": [
+              "git fetch --prune --no-tags origin",
+              "fetched origin (2026-12-11T18:04:27.024Z)",
+              "main is up to date with origin/main"
+            ]
+          },
+          "runRootMode": "detached",
+          "commit": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+          "worktreeRemoved": true,
+          "branchKept": true,
+          "baseCheck": {
+            "status": "up-to-date",
+            "behind": 0,
+            "files": [],
+            "fileCount": 0,
+            "base": "main",
+            "baseRef": "origin/main",
+            "remote": "origin",
+            "baseSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+            "headSha": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+            "feature": "worca-cc/tst-1-demo-2f5b0b67",
+            "at": "2026-12-11T18:04:38.573Z",
+            "stale": false
+          }
+        },
+        "stepper": {
+          "version": 2,
+          "template": {
+            "id": "wf_default",
+            "name": "Default"
+          },
+          "graph": {
+            "nodes": [
+              {
+                "id": "n_task",
+                "kind": "task",
+                "key": null,
+                "x": 40,
+                "y": 200,
+                "label": "Task",
+                "uiPhase": "task",
+                "config": {},
+                "ports": {
+                  "inputs": [],
+                  "outputs": [
+                    {
+                      "id": "task",
+                      "type": "md",
+                      "when": "always"
+                    }
+                  ],
+                  "await": false
+                }
+              },
+              {
+                "id": "n_clarify",
+                "kind": "agent",
+                "key": "clarify",
+                "x": 320,
+                "y": 200,
+                "label": "Clarify",
+                "uiPhase": "clarify",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "task",
+                      "type": "md",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "id": "answers",
+                      "type": "json",
+                      "when": "always"
+                    }
+                  ],
+                  "await": true
+                },
+                "color": "red",
+                "icon": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.1-2.6 3.6\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"12\" cy=\"17\" r=\"0.7\" fill=\"currentColor\" stroke=\"none\"/>",
+                "model": "claude-sonnet-5-5",
+                "effort": "",
+                "askQuestions": true,
+                "awaitAll": false,
+                "fanOut": true,
+                "subagentModel": "",
+                "subagentEffort": "",
+                "modelSource": "worca-default",
+                "progressStage": "plan"
+              },
+              {
+                "id": "n_plan",
+                "kind": "agent",
+                "key": "planner",
+                "x": 600,
+                "y": 200,
+                "label": "Plan",
+                "uiPhase": "plan",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "task",
+                      "type": "md",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    },
+                    {
+                      "id": "answers",
+                      "type": "json",
+                      "required": false,
+                      "loop": false,
+                      "expands": false
+                    },
+                    {
+                      "id": "revise",
+                      "type": "md",
+                      "required": false,
+                      "loop": true,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "id": "plan",
+                      "type": "md",
+                      "when": "always"
+                    }
+                  ],
+                  "await": true
+                },
+                "color": "violet",
+                "icon": "<path d=\"M8 6h11M8 12h11M8 18h8\" stroke-linecap=\"round\"/><circle cx=\"4\" cy=\"6\" r=\"1.1\"/><circle cx=\"4\" cy=\"12\" r=\"1.1\"/><circle cx=\"4\" cy=\"18\" r=\"1.1\"/>",
+                "model": "claude-opus-5-5",
+                "effort": "",
+                "askQuestions": false,
+                "awaitAll": false,
+                "fanOut": true,
+                "subagentModel": "",
+                "subagentEffort": "",
+                "modelSource": "worca-default",
+                "progressStage": "plan"
+              },
+              {
+                "id": "n_refine",
+                "kind": "agent",
+                "key": "refiner",
+                "x": 880,
+                "y": 200,
+                "label": "Refine Plan",
+                "uiPhase": "refine",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "plan",
+                      "type": "md",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    },
+                    {
+                      "id": "revise",
+                      "type": "md",
+                      "required": false,
+                      "loop": true,
+                      "expands": false
+                    },
+                    {
+                      "id": "findings",
+                      "type": "md",
+                      "required": false,
+                      "loop": false,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "id": "plan",
+                      "type": "md",
+                      "when": "clean"
+                    },
+                    {
+                      "id": "revise",
+                      "type": "md",
+                      "when": "blocking"
+                    }
+                  ],
+                  "await": true
+                },
+                "color": "green",
+                "icon": "<path d=\"M12 3v3M12 18v3M4.5 7.5l2 1M17.5 15.5l2 1M4.5 16.5l2-1M17.5 8.5l2-1\" stroke-linecap=\"round\"/><path d=\"M12 8.2l1.2 2.6L16 12l-2.8 1.2L12 15.8l-1.2-2.6L8 12l2.8-1.2L12 8.2Z\" stroke-linejoin=\"round\"/>",
+                "model": "claude-opus-5-5",
+                "effort": "",
+                "askQuestions": false,
+                "awaitAll": false,
+                "fanOut": true,
+                "subagentModel": "",
+                "subagentEffort": "",
+                "modelSource": "worca-default",
+                "progressStage": "plan"
+              },
+              {
+                "id": "n_impl",
+                "kind": "agent",
+                "key": "implementer",
+                "x": 1160,
+                "y": 200,
+                "label": "Implementation",
+                "uiPhase": "implement",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "fix",
+                      "type": "md",
+                      "required": false,
+                      "loop": true,
+                      "expands": false
+                    },
+                    {
+                      "id": "task",
+                      "type": "json",
+                      "required": false,
+                      "loop": false,
+                      "expands": true
+                    },
+                    {
+                      "id": "plan",
+                      "type": "md",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "id": "done",
+                      "type": "void",
+                      "when": "always"
+                    }
+                  ],
+                  "await": true
+                },
+                "color": "peach",
+                "icon": "<path d=\"M9 8l-4 4 4 4M15 8l4 4-4 4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+                "model": "claude-sonnet-5-5",
+                "effort": "",
+                "askQuestions": false,
+                "awaitAll": false,
+                "fanOut": true,
+                "subagentModel": "",
+                "subagentEffort": "",
+                "modelSource": "worca-default",
+                "progressStage": "build"
+              },
+              {
+                "id": "n_review",
+                "kind": "agent",
+                "key": "reviewer",
+                "x": 1440,
+                "y": 200,
+                "label": "Review Implementation",
+                "uiPhase": "review",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "plan",
+                      "type": "md",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    },
+                    {
+                      "id": "done",
+                      "type": "void",
+                      "required": false,
+                      "loop": false,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "id": "review",
+                      "type": "md",
+                      "when": "blocking"
+                    },
+                    {
+                      "id": "pass",
+                      "type": "void",
+                      "when": "clean"
+                    }
+                  ],
+                  "await": true
+                },
+                "color": "blue",
+                "icon": "<path d=\"M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3Z\" stroke-linejoin=\"round\"/><path d=\"M9 12l2 2 4-4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+                "model": "claude-opus-5-5",
+                "effort": "",
+                "askQuestions": false,
+                "awaitAll": false,
+                "fanOut": true,
+                "subagentModel": "",
+                "subagentEffort": "",
+                "modelSource": "worca-default",
+                "progressStage": "review"
+              },
+              {
+                "id": "n_end",
+                "kind": "end",
+                "key": null,
+                "x": 1720,
+                "y": 200,
+                "label": "End",
+                "uiPhase": "end",
+                "config": {},
+                "ports": {
+                  "inputs": [
+                    {
+                      "id": "result",
+                      "type": "any",
+                      "required": true,
+                      "loop": false,
+                      "expands": false
+                    }
+                  ],
+                  "outputs": [],
+                  "await": false
+                }
+              }
+            ],
+            "wires": [
+              {
+                "id": "w1",
+                "from": {
+                  "node": "n_task",
+                  "port": "task"
+                },
+                "to": {
+                  "node": "n_clarify",
+                  "port": "task"
+                },
+                "loop": false
+              },
+              {
+                "id": "w2",
+                "from": {
+                  "node": "n_task",
+                  "port": "task"
+                },
+                "to": {
+                  "node": "n_plan",
+                  "port": "task"
+                },
+                "loop": false
+              },
+              {
+                "id": "w3",
+                "from": {
+                  "node": "n_clarify",
+                  "port": "answers"
+                },
+                "to": {
+                  "node": "n_plan",
+                  "port": "answers"
+                },
+                "loop": false
+              },
+              {
+                "id": "w4",
+                "from": {
+                  "node": "n_plan",
+                  "port": "plan"
+                },
+                "to": {
+                  "node": "n_refine",
+                  "port": "plan"
+                },
+                "loop": false
+              },
+              {
+                "id": "w5",
+                "from": {
+                  "node": "n_refine",
+                  "port": "revise"
+                },
+                "to": {
+                  "node": "n_refine",
+                  "port": "revise"
+                },
+                "loop": true,
+                "maxCycles": 1,
+                "onExhausted": "clean"
+              },
+              {
+                "id": "w6",
+                "from": {
+                  "node": "n_refine",
+                  "port": "plan"
+                },
+                "to": {
+                  "node": "n_impl",
+                  "port": "plan"
+                },
+                "loop": false
+              },
+              {
+                "id": "w7",
+                "from": {
+                  "node": "n_refine",
+                  "port": "plan"
+                },
+                "to": {
+                  "node": "n_review",
+                  "port": "plan"
+                },
+                "loop": false
+              },
+              {
+                "id": "w8",
+                "from": {
+                  "node": "n_impl",
+                  "port": "done"
+                },
+                "to": {
+                  "node": "n_review",
+                  "port": "done"
+                },
+                "loop": false
+              },
+              {
+                "id": "w9",
+                "from": {
+                  "node": "n_review",
+                  "port": "review"
+                },
+                "to": {
+                  "node": "n_impl",
+                  "port": "fix"
+                },
+                "loop": true,
+                "maxCycles": 3
+              },
+              {
+                "id": "w10",
+                "from": {
+                  "node": "n_review",
+                  "port": "pass"
+                },
+                "to": {
+                  "node": "n_end",
+                  "port": "result"
+                },
+                "loop": false
+              }
+            ]
+          },
+          "bookends": {
+            "preflight": true,
+            "done": true
+          },
+          "steps": [
+            {
+              "kind": "preflight",
+              "nodes": [
+                {
+                  "id": "preflight",
+                  "label": "Preflight",
+                  "sub": "checks"
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_task",
+                  "key": null,
+                  "uiPhase": "task",
+                  "label": "Task",
+                  "color": "",
+                  "sub": "",
+                  "cycles": false,
+                  "model": "",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_clarify",
+                  "key": "clarify",
+                  "uiPhase": "clarify",
+                  "label": "Clarify",
+                  "color": "red",
+                  "sub": "Turns hidden decisions into questions before planning. Multiple-choice, so later steps never guess.",
+                  "cycles": false,
+                  "model": "claude-sonnet-5-5",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_plan",
+                  "key": "planner",
+                  "uiPhase": "plan",
+                  "label": "Plan",
+                  "color": "violet",
+                  "sub": "Explores the codebase and writes the implementation plan. Contracts, invariants, task breakdown and test list; can ask clarifying questions first.",
+                  "cycles": false,
+                  "model": "claude-opus-5-5",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_refine",
+                  "key": "refiner",
+                  "uiPhase": "refine",
+                  "label": "Refine Plan",
+                  "color": "green",
+                  "sub": "Rewrites the latest plan into a tighter version. Fixes structure, correctness, contracts and invariants in one read-only pass.",
+                  "cycles": true,
+                  "model": "claude-opus-5-5",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_impl",
+                  "key": "implementer",
+                  "uiPhase": "implement",
+                  "label": "Implementation",
+                  "color": "peach",
+                  "sub": "Writes the code from the approved plan, strict TDD. In fix mode, addresses the issues a review flagged and every site with the same shape.",
+                  "cycles": true,
+                  "model": "claude-sonnet-5-5",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_review",
+                  "key": "reviewer",
+                  "uiPhase": "review",
+                  "label": "Review Implementation",
+                  "color": "blue",
+                  "sub": "Reviews the implementation diff against the plan. Honest verdict; blocking findings loop back to the implementer.",
+                  "cycles": false,
+                  "model": "claude-opus-5-5",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "agents",
+              "nodes": [
+                {
+                  "id": "n_end",
+                  "key": null,
+                  "uiPhase": "end",
+                  "label": "End",
+                  "color": "",
+                  "sub": "",
+                  "cycles": false,
+                  "model": "",
+                  "effort": ""
+                }
+              ]
+            },
+            {
+              "kind": "done",
+              "nodes": [
+                {
+                  "id": "done",
+                  "label": "Done",
+                  "sub": "complete"
+                }
+              ]
+            }
+          ],
+          "feedbacks": [
+            {
+              "id": "w5",
+              "from": "n_refine",
+              "to": "n_refine",
+              "maxCycles": 1
+            },
+            {
+              "id": "w9",
+              "from": "n_review",
+              "to": "n_impl",
+              "maxCycles": 3
+            }
+          ]
+        },
+        "tools": {
+          "graphify": false,
+          "codeReviewGraph": false,
+          "tool": null,
+          "kind": null,
+          "instruction": ""
+        },
+        "guardrailsId": "normal",
+        "mock": true,
+        "startedBy": "local",
+        "scheduledFor": null,
+        "scheduleId": null,
+        "archivedAt": null,
+        "resumable": false,
+        "steps": [
+          {
+            "key": "x:preflight:1",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:21.402Z",
+            "updatedAt": "2026-12-11T18:04:29.806Z",
+            "activeMs": 8404,
+            "runningSince": null,
+            "costUsd": 0,
+            "skills": [],
+            "nodeId": "preflight",
+            "executionId": "x:preflight:1",
+            "kind": "cycle",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [],
+              "freshPorts": []
+            },
+            "auxCosts": {
+              "title": {
+                "usd": 0,
+                "calls": 1
+              }
+            }
+          },
+          {
+            "key": "x:n_task:1",
+            "phase": "task",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:29.924Z",
+            "updatedAt": "2026-12-11T18:04:29.932Z",
+            "activeMs": 9,
+            "runningSince": null,
+            "costUsd": 0,
+            "skills": [],
+            "nodeId": "n_task",
+            "executionId": "x:n_task:1",
+            "kind": "cycle",
+            "endedAt": "2026-12-11T18:04:29.932Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [],
+              "freshPorts": []
+            }
+          },
+          {
+            "key": "x:n_clarify:1",
+            "phase": "clarify",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:31.123Z",
+            "updatedAt": "2026-12-11T18:04:31.700Z",
+            "activeMs": 531,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-clarify-c1",
+            "skills": [],
+            "nodeId": "n_clarify",
+            "executionId": "x:n_clarify:1",
+            "kind": "cycle",
+            "agentKey": "clarify",
+            "endedAt": "2026-12-11T18:04:31.700Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w1"
+              ],
+              "freshPorts": [
+                "task"
+              ]
+            },
+            "humanHours": 0.25,
+            "humanSignals": {
+              "code": 0,
+              "write": 0,
+              "revise": 0,
+              "json": 0,
+              "read": 0,
+              "method": "override"
+            },
+            "nodeKey": "clarify",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_plan:1",
+            "phase": "planner",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:31.852Z",
+            "updatedAt": "2026-12-11T18:04:32.338Z",
+            "activeMs": 486,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-planner-plan-c1",
+            "skills": [
+              "skill:graphify",
+              "mcp:playwright:browser_snapshot"
+            ],
+            "nodeId": "n_plan",
+            "executionId": "x:n_plan:1",
+            "kind": "cycle",
+            "agentKey": "planner",
+            "endedAt": "2026-12-11T18:04:32.338Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w2",
+                "w3"
+              ],
+              "freshPorts": [
+                "task",
+                "answers"
+              ]
+            },
+            "humanHours": 0.38,
+            "humanSignals": {
+              "code": 0,
+              "write": 0.38,
+              "revise": 0,
+              "json": 0,
+              "read": 0,
+              "method": "heuristic"
+            },
+            "nodeKey": "planner",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_refine:1",
+            "phase": "refiner",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:32.498Z",
+            "updatedAt": "2026-12-11T18:04:33.022Z",
+            "activeMs": 524,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-refiner-c1",
+            "skills": [
+              "skill:graphify",
+              "mcp:playwright:browser_snapshot"
+            ],
+            "nodeId": "n_refine",
+            "executionId": "x:n_refine:1",
+            "kind": "cycle",
+            "agentKey": "refiner",
+            "endedAt": "2026-12-11T18:04:33.022Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w4"
+              ],
+              "freshPorts": [
+                "plan"
+              ]
+            },
+            "humanHours": 0.49,
+            "humanSignals": {
+              "code": 0,
+              "write": 0,
+              "revise": 0.14,
+              "json": 0.35,
+              "read": 0,
+              "method": "heuristic"
+            },
+            "nodeKey": "refiner",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_impl:1",
+            "phase": "implementer",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:33.174Z",
+            "updatedAt": "2026-12-11T18:04:33.875Z",
+            "activeMs": 700,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-implementer-c1",
+            "skills": [
+              "skill:graphify",
+              "mcp:playwright:browser_snapshot"
+            ],
+            "nodeId": "n_impl",
+            "executionId": "x:n_impl:1",
+            "kind": "cycle",
+            "agentKey": "implementer",
+            "endedAt": "2026-12-11T18:04:33.875Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w6"
+              ],
+              "freshPorts": [
+                "plan"
+              ]
+            },
+            "humanHours": 0.98,
+            "humanSignals": {
+              "code": 0.98,
+              "write": 0,
+              "revise": 0,
+              "json": 0,
+              "read": 0,
+              "method": "heuristic"
+            },
+            "nodeKey": "implementer",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_review:1",
+            "phase": "reviewer",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:34.011Z",
+            "updatedAt": "2026-12-11T18:04:34.511Z",
+            "activeMs": 500,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-reviewer-c1",
+            "skills": [],
+            "nodeId": "n_review",
+            "executionId": "x:n_review:1",
+            "kind": "cycle",
+            "agentKey": "reviewer",
+            "endedAt": "2026-12-11T18:04:34.511Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w7",
+                "w8"
+              ],
+              "freshPorts": [
+                "plan",
+                "done"
+              ]
+            },
+            "humanHours": 0.68,
+            "humanSignals": {
+              "code": 0,
+              "write": 0.32,
+              "revise": 0,
+              "json": 0.3,
+              "read": 0.06,
+              "method": "heuristic"
+            },
+            "nodeKey": "reviewer",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_impl:2",
+            "phase": "implementer",
+            "cycle": 2,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:34.662Z",
+            "updatedAt": "2026-12-11T18:04:35.329Z",
+            "activeMs": 667,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-implementer-c2",
+            "skills": [
+              "skill:graphify",
+              "mcp:playwright:browser_snapshot"
+            ],
+            "nodeId": "n_impl",
+            "executionId": "x:n_impl:2",
+            "kind": "cycle",
+            "agentKey": "implementer",
+            "endedAt": "2026-12-11T18:04:35.329Z",
+            "ordinal": 2,
+            "trigger": {
+              "wireIds": [
+                "w9"
+              ],
+              "freshPorts": [
+                "fix"
+              ]
+            },
+            "humanHours": 0.63,
+            "humanSignals": {
+              "code": 0.63,
+              "write": 0,
+              "revise": 0,
+              "json": 0,
+              "read": 0,
+              "method": "heuristic"
+            },
+            "nodeKey": "implementer",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_review:2",
+            "phase": "reviewer",
+            "cycle": 2,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:35.475Z",
+            "updatedAt": "2026-12-11T18:04:35.955Z",
+            "activeMs": 480,
+            "runningSince": null,
+            "costUsd": 0,
+            "sessionId": "mock-session-reviewer-c2",
+            "skills": [],
+            "nodeId": "n_review",
+            "executionId": "x:n_review:2",
+            "kind": "cycle",
+            "agentKey": "reviewer",
+            "endedAt": "2026-12-11T18:04:35.955Z",
+            "ordinal": 2,
+            "trigger": {
+              "wireIds": [
+                "w8"
+              ],
+              "freshPorts": [
+                "done"
+              ]
+            },
+            "humanHours": 0.37,
+            "humanSignals": {
+              "code": 0,
+              "write": 0,
+              "revise": 0.05,
+              "json": 0.3,
+              "read": 0.02,
+              "method": "heuristic"
+            },
+            "nodeKey": "reviewer",
+            "memory": {
+              "mode": "frozen",
+              "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "files": 0
+            }
+          },
+          {
+            "key": "x:n_end:1",
+            "phase": "end",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:36.052Z",
+            "updatedAt": "2026-12-11T18:04:36.060Z",
+            "activeMs": 8,
+            "runningSince": null,
+            "costUsd": 0,
+            "skills": [],
+            "nodeId": "n_end",
+            "executionId": "x:n_end:1",
+            "kind": "cycle",
+            "endedAt": "2026-12-11T18:04:36.060Z",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [
+                "w10"
+              ],
+              "freshPorts": [
+                "result"
+              ]
+            },
+            "result": {
+              "type": "void"
+            }
+          },
+          {
+            "key": "x:done:1",
+            "cycle": 1,
+            "status": "done",
+            "startedAt": "2026-12-11T18:04:36.087Z",
+            "updatedAt": "2026-12-11T18:04:36.087Z",
+            "activeMs": 0,
+            "runningSince": null,
+            "costUsd": 0,
+            "skills": [],
+            "nodeId": "done",
+            "executionId": "x:done:1",
+            "kind": "cycle",
+            "ordinal": 1,
+            "trigger": {
+              "wireIds": [],
+              "freshPorts": []
+            }
+          }
+        ],
+        "subAgents": [
+          {
+            "id": "run-title-f495162d",
+            "label": "Run title",
+            "nodeId": "preflight",
+            "stepIndex": null,
+            "cycle": null,
+            "stepKey": "x:preflight:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:29.344Z",
+            "finishedAt": "2026-12-11T18:04:29.344Z",
+            "durationMs": null,
+            "tokens": 0,
+            "costUsd": 0,
+            "uiPhase": "preflight",
+            "skills": [],
+            "subagentType": "run-title",
+            "graphifyCount": null,
+            "runModel": "claude-haiku-5-5"
+          },
+          {
+            "id": "mock_planner-plan_1",
+            "label": "investigate area A",
+            "nodeId": "n_plan",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_plan:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:31.899Z",
+            "finishedAt": "2026-12-11T18:04:31.918Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "plan",
+            "skills": [
+              "skill:brainstorming",
+              "mcp:playwright:browser_navigate",
+              "mcp:playwright:browser_click"
+            ],
+            "subagentType": "general-purpose",
+            "graphifyCount": null,
+            "runModel": "claude-opus-5-5"
+          },
+          {
+            "id": "mock_planner-plan_2",
+            "label": "investigate area B",
+            "nodeId": "n_plan",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_plan:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:31.901Z",
+            "finishedAt": "2026-12-11T18:04:31.921Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "plan",
+            "skills": [],
+            "subagentType": "Explore",
+            "graphifyCount": null,
+            "runModel": "claude-opus-5-5"
+          },
+          {
+            "id": "mock_refiner_1",
+            "label": "investigate area A",
+            "nodeId": "n_refine",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_refine:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:32.549Z",
+            "finishedAt": "2026-12-11T18:04:32.569Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "refine",
+            "skills": [
+              "skill:brainstorming",
+              "mcp:playwright:browser_navigate",
+              "mcp:playwright:browser_click"
+            ],
+            "subagentType": "general-purpose",
+            "graphifyCount": null,
+            "runModel": "claude-opus-5-5"
+          },
+          {
+            "id": "mock_refiner_2",
+            "label": "investigate area B",
+            "nodeId": "n_refine",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_refine:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:32.550Z",
+            "finishedAt": "2026-12-11T18:04:32.585Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "refine",
+            "skills": [],
+            "subagentType": "Explore",
+            "graphifyCount": null,
+            "runModel": "claude-opus-5-5"
+          },
+          {
+            "id": "mock_implementer_1",
+            "label": "investigate area A",
+            "nodeId": "n_impl",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_impl:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:33.222Z",
+            "finishedAt": "2026-12-11T18:04:33.248Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "implement",
+            "skills": [
+              "skill:brainstorming",
+              "mcp:playwright:browser_navigate",
+              "mcp:playwright:browser_click"
+            ],
+            "subagentType": "general-purpose",
+            "graphifyCount": null,
+            "runModel": "claude-sonnet-5-5"
+          },
+          {
+            "id": "mock_implementer_2",
+            "label": "investigate area B",
+            "nodeId": "n_impl",
+            "stepIndex": null,
+            "cycle": 1,
+            "stepKey": "x:n_impl:1",
+            "status": "finished",
+            "startedAt": "2026-12-11T18:04:33.223Z",
+            "finishedAt": "2026-12-11T18:04:33.264Z",
+            "durationMs": null,
+            "tokens": null,
+            "costUsd": null,
+            "uiPhase": "implement",
+            "skills": [],
+            "subagentType": "Explore",
+            "graphifyCount": null,
+            "runModel": "claude-sonnet-5-5"
+          }
+        ],
+        "tags": [
+          "ppm-ticket:tst-1"
+        ],
+        "labels": [],
+        "pauseReason": null,
+        "lastAction": null,
+        "pauseDetail": null,
+        "limitEngine": null,
+        "limitResetAt": null,
+        "modelConfirm": null,
+        "limitModel": null,
+        "limitScope": null,
+        "runEngine": "claude",
+        "engine": 2,
+        "endReached": true,
+        "result": {
+          "type": "void"
+        },
+        "warnings": [],
+        "openIssues": [
+          {
+            "nodeId": "n_refine",
+            "wireId": "w5",
+            "executionId": "x:n_refine:1",
+            "count": 1,
+            "critical": 0,
+            "major": 1,
+            "titles": [
+              "Missing error-path test"
+            ]
+          }
+        ],
+        "scopeNotices": [],
+        "wireDeliveries": {
+          "w5": 0,
+          "w9": 1
+        },
+        "tokens": {
+          "n_task.task": {
+            "seq": 1,
+            "type": "md",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67\\task.md",
+            "firedAt": 1797012269939
+          },
+          "n_clarify.answers": {
+            "seq": 2,
+            "type": "json",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67\\clarify.json",
+            "firedAt": 1797012271708
+          },
+          "n_plan.plan": {
+            "seq": 3,
+            "type": "md",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\plans\\11-12-26-tst-1-demo.md",
+            "firedAt": 1797012272347
+          },
+          "n_refine.revise": {
+            "seq": 4,
+            "type": "md",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\plans\\11-12-26-tst-1-demo-v2.md",
+            "firedAt": 1797012273030
+          },
+          "n_refine.plan": {
+            "seq": 5,
+            "type": "md",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\plans\\11-12-26-tst-1-demo-v2.md",
+            "firedAt": 1797012273032
+          },
+          "n_impl.done": {
+            "seq": 8,
+            "type": "void",
+            "path": null,
+            "firedAt": 1797012275338
+          },
+          "n_review.review": {
+            "seq": 7,
+            "type": "md",
+            "path": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\reviews\\11-12-26-tst-1-demo-impl-review.md",
+            "firedAt": 1797012274519
+          },
+          "n_review.pass": {
+            "seq": 9,
+            "type": "void",
+            "path": null,
+            "firedAt": 1797012275965
+          }
+        },
+        "active": [],
+        "gate": null,
+        "projectDir": "<TMP>\\probe-repo"
+      },
+      "auditMarkdown": "# Pipeline: [TST-1] demo\n\n- **id**: 2f5b0b67\n- **project**: <TMP>\\probe-repo\n- **started**: 2026-12-11T18:04:26.212Z\n- **prompt file**: prompt.md\n\n## Prompt\n\ndemo task\n\n## Timeline\n\n- `2026-12-11T18:04:26.227Z` Pipeline created (id 2f5b0b67).\n- `2026-12-11T18:04:26.450Z` Git checkpoint at `c53c1f5f54`.\n- `2026-12-11T18:04:27.487Z` Sync `probe-repo-9932a0ba`: main up-to-date → `c53c1f5f54` (onDiverged fail, from setting).\n- `2026-12-11T18:04:28.858Z` Worktree `probe-repo-9932a0ba`: `worca-cc/tst-1-demo-2f5b0b67` (off `main`) at `<TMP>\\probe-home\\.worca-cc\\runs\\2f5b0b67\\repos\\probe-repo-9932a0ba`.\n- `2026-12-11T18:04:29.590Z` Context: 1 member, 0 memory sources inlined (1,156 bytes), 0 skills mounted, 0 MCP servers merged, 0 warnings.\n- `2026-12-11T18:04:29.815Z` Workflow: **Default** (wf_default).\n- `2026-12-11T18:04:31.266Z` Clarify: questions answered.\n- `2026-12-11T18:04:33.031Z` Loop on wire w5 (n_refine) spent after its last round: sent to approval with 1 open issue(s).\n- `2026-12-11T18:04:36.109Z` Pipeline finished with status **done**.\n- `2026-12-11T18:04:37.660Z` Committed agent work to `worca-cc/tst-1-demo-2f5b0b67` at `531d3b6027`.\n- `2026-12-11T18:04:37.925Z` Worktree `probe-repo-9932a0ba` removed at `<TMP>\\probe-home\\.worca-cc\\runs\\2f5b0b67\\repos\\probe-repo-9932a0ba` (kept branch `worca-cc/tst-1-demo-2f5b0b67`).\n",
+      "artifacts": [
+        {
+          "kind": "diff-patch",
+          "relPath": "diff-patch.patch"
+        },
+        {
+          "kind": "live-log",
+          "relPath": "live-log.ndjson"
+        },
+        {
+          "kind": "plan",
+          "relPath": "plans/11-12-26-tst-1-demo-v2.md"
+        },
+        {
+          "kind": "plan",
+          "relPath": "plans/11-12-26-tst-1-demo.md"
+        },
+        {
+          "kind": "prompt",
+          "relPath": "prompt.md"
+        },
+        {
+          "kind": "results",
+          "relPath": "results.json"
+        },
+        {
+          "kind": "review",
+          "relPath": "reviews/11-12-26-tst-1-demo-impl-review.md"
+        }
+      ],
+      "results": {
+        "summary": {
+          "filesNew": 2,
+          "filesChanged": 0,
+          "filesDeleted": 0,
+          "linesAdded": 14,
+          "linesRemoved": 0,
+          "blockingIssues": 1,
+          "nitpicks": 2
+        },
+        "newFiles": [
+          {
+            "path": "src/feature.mjs",
+            "status": "A",
+            "added": 7,
+            "removed": 0
+          },
+          {
+            "path": "test/feature.test.mjs",
+            "status": "A",
+            "added": 7,
+            "removed": 0
+          }
+        ],
+        "changedFiles": [],
+        "keyThingsToCheck": [
+          {
+            "id": "check-0",
+            "severity": "major",
+            "title": "Missing error-path test",
+            "detail": "The plan does not test the invalid-input branch.",
+            "location": "test/feature.test.mjs",
+            "kind": "refine",
+            "cycle": 1,
+            "file": "test/feature.test.mjs"
+          }
+        ],
+        "nitpicks": [
+          {
+            "severity": "suggestion",
+            "title": "Add a usage example",
+            "kind": "impl"
+          },
+          {
+            "severity": "minor",
+            "title": "Naming",
+            "kind": "refine"
+          }
+        ]
+      },
+      "overview": null,
+      "teamMetrics": {
+        "state": "not-enabled"
+      },
+      "policy": {},
+      "memory": {
+        "mount": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67\\memory",
+        "changes": [],
+        "totals": {
+          "added": 0,
+          "modified": 0,
+          "deleted": 0,
+          "rejected": 0,
+          "failed": 0,
+          "proposed": 0
+        },
+        "loaded": {
+          "set": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "files": []
+        }
+      },
+      "skillMount": null,
+      "clarify": {
+        "questions": [
+          {
+            "id": "invalid-input",
+            "question": "How should the feature handle invalid input — fail fast, coerce, or ignore?",
+            "options": [
+              "Fail fast with a clear error",
+              "Coerce to a safe default",
+              "Ignore and continue",
+              "Reject at the boundary"
+            ],
+            "allowFreeText": true,
+            "confidence": [
+              70,
+              15,
+              5,
+              10
+            ],
+            "recommended": "Fail fast with a clear error"
+          },
+          {
+            "id": "delete-behavior",
+            "question": "Should delete be a hard delete or a soft delete?",
+            "options": [
+              "Hard delete",
+              "Soft delete"
+            ],
+            "allowFreeText": true
+          }
+        ],
+        "answers": [
+          {
+            "id": "invalid-input",
+            "question": "How should the feature handle invalid input — fail fast, coerce, or ignore?",
+            "choice": "Fail fast with a clear error"
+          },
+          {
+            "id": "delete-behavior",
+            "question": "Should delete be a hard delete or a soft delete?",
+            "choice": "Hard delete"
+          }
+        ],
+        "answeredBy": "local"
+      },
+      "reviews": [
+        {
+          "kind": "impl",
+          "cycle": 1,
+          "issues": [
+            {
+              "severity": "major",
+              "title": "Unhandled empty-string input",
+              "detail": "feature(\"\") returns \"\" but the plan expects a thrown error.",
+              "location": "src/feature.mjs"
+            }
+          ],
+          "summary": "Implementation works but a major issue needs a fix."
+        },
+        {
+          "kind": "impl",
+          "cycle": 2,
+          "issues": [
+            {
+              "severity": "suggestion",
+              "title": "Add a usage example",
+              "detail": "A short example in the README would help.",
+              "location": "README.md"
+            }
+          ],
+          "summary": "Looks good. Only a suggestion remains."
+        },
+        {
+          "kind": "refine",
+          "cycle": 1,
+          "issues": [
+            {
+              "severity": "major",
+              "title": "Missing error-path test",
+              "detail": "The plan does not test the invalid-input branch.",
+              "location": "test/feature.test.mjs"
+            },
+            {
+              "severity": "minor",
+              "title": "Naming",
+              "detail": "Consider a more descriptive function name.",
+              "location": "src/feature.mjs"
+            }
+          ],
+          "summary": "Plan is mostly solid but one major gap remains."
+        }
+      ],
+      "stepQuestions": [
+        {
+          "stepKey": "x:n_clarify:1",
+          "round": 1,
+          "nodeId": "n_clarify",
+          "agentKey": "clarify",
+          "questions": [
+            {
+              "id": "invalid-input",
+              "question": "How should the feature handle invalid input — fail fast, coerce, or ignore?",
+              "options": [
+                "Fail fast with a clear error",
+                "Coerce to a safe default",
+                "Ignore and continue",
+                "Reject at the boundary"
+              ],
+              "allowFreeText": true,
+              "confidence": [
+                70,
+                15,
+                5,
+                10
+              ],
+              "recommended": "Fail fast with a clear error"
+            },
+            {
+              "id": "delete-behavior",
+              "question": "Should delete be a hard delete or a soft delete?",
+              "options": [
+                "Hard delete",
+                "Soft delete"
+              ],
+              "allowFreeText": true
+            }
+          ],
+          "answers": [
+            {
+              "id": "invalid-input",
+              "question": "How should the feature handle invalid input — fail fast, coerce, or ignore?",
+              "choice": "Fail fast with a clear error"
+            },
+            {
+              "id": "delete-behavior",
+              "question": "Should delete be a hard delete or a soft delete?",
+              "choice": "Hard delete"
+            }
+          ],
+          "answeredBy": "local"
+        }
+      ]
+    }
+  },
+  "prAuto": {
+    "status": 200,
+    "body": {
+      "prAuto": {
+        "open": "none",
+        "slices": "each",
+        "scope": "project",
+        "source": {
+          "open": "run",
+          "slices": "default"
+        },
+        "outcome": {
+          "status": "skipped",
+          "final": true,
+          "reason": "the run's setting is Don't create a PR",
+          "at": "2026-12-11T18:04:40.735Z"
+        },
+        "readOnly": true
+      }
+    }
+  }
+}

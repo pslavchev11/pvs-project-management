@@ -1,0 +1,1108 @@
+{
+  "realWorcaHomeBefore": {
+    "exists": false
+  },
+  "cliVersion": "worca 1.22.0",
+  "health": {
+    "name": "@worca/app",
+    "version": "1.22.0",
+    "pid": 20232,
+    "host": "127.0.0.1",
+    "port": 4399,
+    "startedAt": "2026-12-11T18:04:17.051Z"
+  },
+  "uiJson": {
+    "keys": [
+      "host",
+      "pid",
+      "port",
+      "startedAt",
+      "token",
+      "version"
+    ],
+    "port": 4399,
+    "host": "127.0.0.1",
+    "version": "1.22.0",
+    "portMatches": true,
+    "path": "<TMP>\\probe-home\\.worca-cc\\ui.json",
+    "modeOctal": "666"
+  },
+  "hello1": {
+    "bootId": "87bec42e-c4c2-4f6b-a255-d44c0eb4cdf2",
+    "keys": [
+      "ask",
+      "bootId",
+      "design",
+      "extensionPairs",
+      "flags",
+      "git",
+      "runs",
+      "serverMock",
+      "type"
+    ],
+    "runs": 0,
+    "serverMock": true
+  },
+  "projectRegister": {
+    "status": 200,
+    "project": null
+  },
+  "runResponse": {
+    "runId": "d830cfcb-4aae-4a1d-be7c-f02836869e75"
+  },
+  "runA": {
+    "runId": "d830cfcb-4aae-4a1d-be7c-f02836869e75",
+    "pipelineId": "2f5b0b67",
+    "status": "done",
+    "questions": [
+      "clarify"
+    ]
+  },
+  "runB": {
+    "pipelineId": "24d8a5ac",
+    "firstRunId": "8b18c2a3-9e64-4743-99c3-dc52f951c25c",
+    "resumedRunId": "35f4c4f7-bbb5-40fb-a58b-2c83ec300993",
+    "pausedAt": "exec",
+    "pauseAttempts": [
+      {
+        "when": "after first exec",
+        "response": {
+          "status": 200,
+          "body": {
+            "ok": true
+          }
+        }
+      }
+    ],
+    "pausedStatus": "paused",
+    "pausedReason": null,
+    "resumeResponse": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "runId": "35f4c4f7-bbb5-40fb-a58b-2c83ec300993",
+        "pipelineId": "24d8a5ac"
+      }
+    },
+    "runIdChanged": true,
+    "samePipelineAfterResume": true,
+    "finalStatus": "done"
+  },
+  "runC": {
+    "runId": "22a5bcd1-6360-4bb0-b491-455ac243d243",
+    "pipelineId": "884feaa5",
+    "stopResponse": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    "finalStatus": "stopped"
+  },
+  "restart": {
+    "bootId1": "87bec42e-c4c2-4f6b-a255-d44c0eb4cdf2",
+    "bootId2": "50b26d06-321b-42b4-bb58-91072e092f15",
+    "bootIdChanged": true,
+    "serverStop": {
+      "cli": {
+        "status": 0,
+        "stdout": "Stopped Worca UI on port 4399 (pid 20232).",
+        "stderr": ""
+      },
+      "exitCode": 0
+    },
+    "uiJsonGoneAfterStop": true,
+    "newTokenAfterRestart": true,
+    "helloRuns": 0,
+    "inHello": {
+      "D": null,
+      "D2": null,
+      "D3": null
+    },
+    "whileServerDown": {
+      "D": {
+        "exit": 0,
+        "parses": true,
+        "status": "paused",
+        "pauseReason": null
+      },
+      "D2": {
+        "exit": 0,
+        "parses": true,
+        "status": "paused",
+        "pauseReason": "drain"
+      },
+      "D3": {
+        "exit": 0,
+        "parses": true,
+        "status": "paused",
+        "pauseReason": null
+      }
+    },
+    "d2Drained": {
+      "status": "paused",
+      "reason": "drain"
+    },
+    "D": {
+      "runId": "7cc0b219-7354-4ec7-b27a-5cb5f378edce",
+      "pipelineId": "a6954e0f",
+      "pause": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "statusBeforeRestart": "paused",
+      "reason": null,
+      "staleRunIdPause": {
+        "status": 400,
+        "body": {
+          "error": "unknown runId"
+        }
+      },
+      "resumeResponse": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "runId": "f77c6826-1e0c-4241-9177-15bdfcb970af",
+          "pipelineId": "a6954e0f"
+        }
+      },
+      "runIdAfterResume": "f77c6826-1e0c-4241-9177-15bdfcb970af",
+      "finalStatus": "done"
+    },
+    "D2": {
+      "runIdBefore": "b3696de9-1fd1-4621-bc78-9a5563d2b70d",
+      "pipelineId": "0b2ef491",
+      "waitingQuestion": {
+        "id": "clarify-n_clarify-1",
+        "kind": "clarify"
+      },
+      "autoResumed": true,
+      "runIdAfterBoot": "046660ce-ab7a-4f9e-83c3-524b1b8e12ff",
+      "questionAskedAgain": {
+        "id": "clarify-n_clarify-1",
+        "kind": "clarify"
+      },
+      "staleRunIdAnswer": {
+        "status": 400,
+        "body": {
+          "error": "unknown runId"
+        }
+      },
+      "newRunIdAnswer": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "finalStatus": "done"
+    },
+    "D3": {
+      "runId": "bb8eb6ea-f172-467d-bc3d-a19536b308e2",
+      "pipelineId": "7b4336cb",
+      "pause": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "statusBeforeRestart": "paused",
+      "reason": null,
+      "stopByPipelineId": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "pipelineId": "7b4336cb",
+          "status": "stopped",
+          "runId": null
+        }
+      },
+      "statusAfterStop": "stopped"
+    }
+  },
+  "refusals": {
+    "bothProjectDirAndNoProject": {
+      "status": 400,
+      "code": null
+    },
+    "badPrOpen": {
+      "status": 400,
+      "code": null
+    },
+    "foreignOrigin": {
+      "status": 403,
+      "code": null
+    },
+    "loopbackOriginOtherPort": {
+      "status": 403,
+      "code": null
+    },
+    "sameOrigin": {
+      "status": 200,
+      "code": null
+    },
+    "foreignHost": {
+      "status": 403,
+      "code": null
+    },
+    "noTokenRead": {
+      "status": 200,
+      "code": null
+    },
+    "wsForeignOrigin": {
+      "status": 403,
+      "code": null
+    },
+    "badTag": {
+      "status": 400,
+      "code": null
+    },
+    "unknownRunIdAnswer": {
+      "status": 400,
+      "code": null
+    },
+    "unknownRunIdPause": {
+      "status": 400,
+      "code": null
+    },
+    "missingProjectDirNested": {
+      "status": 400,
+      "code": "NESTED_IN_REPO"
+    },
+    "missingProjectDirOutsideRepo": {
+      "status": 200,
+      "code": null
+    },
+    "realEngine": {
+      "skipped": "pass --try-real-engine to check engine-refused (may spend tokens when Claude Code is signed in)"
+    }
+  },
+  "history": {
+    "projectKey": "probe-repo-9932a0ba",
+    "rowKeys": [
+      "added",
+      "baseCheck",
+      "branch",
+      "checkout",
+      "checks",
+      "diffFrozen",
+      "dir",
+      "elapsedMs",
+      "endReached",
+      "files",
+      "guardrailsId",
+      "id",
+      "labels",
+      "limitEngine",
+      "limitResetAt",
+      "mock",
+      "mtime",
+      "openIssueCount",
+      "pauseDetail",
+      "pauseReason",
+      "projectDir",
+      "projectKey",
+      "projectName",
+      "removed",
+      "retainedWork",
+      "runEngine",
+      "sourceBranch",
+      "startedAt",
+      "startedBy",
+      "status",
+      "survived",
+      "tags",
+      "title",
+      "totalActiveMs",
+      "totalCostUsd"
+    ],
+    "detailKeys": [
+      "artifacts",
+      "auditMarkdown",
+      "clarify",
+      "memory",
+      "overview",
+      "policy",
+      "results",
+      "reviews",
+      "skillMount",
+      "state",
+      "stepQuestions",
+      "teamMetrics"
+    ],
+    "stateKeys": [
+      "active",
+      "archivedAt",
+      "baseName",
+      "branch",
+      "cycle",
+      "datePrefix",
+      "elapsedMs",
+      "endReached",
+      "engine",
+      "gate",
+      "guardrailsId",
+      "humanHours",
+      "id",
+      "labels",
+      "lastAction",
+      "limitEngine",
+      "limitModel",
+      "limitResetAt",
+      "limitScope",
+      "mock",
+      "modelConfirm",
+      "openIssues",
+      "pauseDetail",
+      "pauseReason",
+      "phase",
+      "projectDir",
+      "projectKey",
+      "prompt",
+      "result",
+      "resumable",
+      "runEngine",
+      "scheduleId",
+      "scheduledFor",
+      "scopeNotices",
+      "startedAt",
+      "startedBy",
+      "status",
+      "stepper",
+      "steps",
+      "subAgents",
+      "tags",
+      "title",
+      "tokens",
+      "tools",
+      "totalActiveMs",
+      "totalCostUsd",
+      "updatedAt",
+      "warnings",
+      "wireDeliveries"
+    ],
+    "branch": {
+      "source": "main",
+      "feature": "worca-cc/tst-1-demo-2f5b0b67",
+      "worktreeDir": "<TMP>\\probe-home\\.worca-cc\\runs\\2f5b0b67\\repos\\probe-repo-9932a0ba",
+      "reusedExisting": false,
+      "baseSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+      "startHead": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+      "baseRefs": {
+        "origin/main": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+        "main": "c53c1f5f54dbcde9aac023b392e1eee52644d49d"
+      },
+      "sync": {
+        "result": "up-to-date",
+        "remote": "origin",
+        "from": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+        "to": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+        "remoteSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+        "commits": 0,
+        "ahead": 0,
+        "behind": 0,
+        "stale": false,
+        "fetchedAt": "2026-12-11T18:04:27.024Z",
+        "policy": "fail",
+        "policySource": "setting",
+        "startedAt": "2026-12-11T18:04:26.678Z",
+        "endedAt": "2026-12-11T18:04:27.487Z",
+        "log": [
+          "git fetch --prune --no-tags origin",
+          "fetched origin (2026-12-11T18:04:27.024Z)",
+          "main is up to date with origin/main"
+        ]
+      },
+      "runRootMode": "detached",
+      "commit": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+      "worktreeRemoved": true,
+      "branchKept": true,
+      "baseCheck": {
+        "status": "up-to-date",
+        "behind": 0,
+        "files": [],
+        "fileCount": 0,
+        "base": "main",
+        "baseRef": "origin/main",
+        "remote": "origin",
+        "baseSha": "c53c1f5f54dbcde9aac023b392e1eee52644d49d",
+        "headSha": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+        "feature": "worca-cc/tst-1-demo-2f5b0b67",
+        "at": "2026-12-11T18:04:38.573Z",
+        "stale": false
+      }
+    },
+    "featureBranch": "worca-cc/tst-1-demo-2f5b0b67",
+    "prFields": {
+      "projectKey": "probe-repo-9932a0ba",
+      "projectName": "probe-repo",
+      "projectDir": "<TMP>\\probe-repo"
+    },
+    "costFields": {
+      "totalCostUsd": 0
+    },
+    "prAuto": {
+      "prAuto": {
+        "open": "none",
+        "slices": "each",
+        "scope": "project",
+        "source": {
+          "open": "run",
+          "slices": "default"
+        },
+        "outcome": {
+          "status": "skipped",
+          "final": true,
+          "reason": "the run's setting is Don't create a PR",
+          "at": "2026-12-11T18:04:40.735Z"
+        },
+        "readOnly": true
+      }
+    }
+  },
+  "sameBranch": {
+    "featureBranch": "worca-cc/tst-1-demo-2f5b0b67",
+    "E": {
+      "originBefore": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+      "localBefore": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+      "start": {
+        "status": 200,
+        "body": {
+          "runId": "9cdca854-86b2-4e2b-ae8f-ac3565c1cd40"
+        }
+      },
+      "runId": "9cdca854-86b2-4e2b-ae8f-ac3565c1cd40",
+      "pipelineId": "5599d761",
+      "status": "done",
+      "doneAtT": 6921,
+      "mergeBackLogAtT": 7644,
+      "sync": {
+        "result": "up-to-date",
+        "reason": null,
+        "ahead": 0,
+        "behind": 0,
+        "policy": "fail",
+        "policySource": "setting"
+      },
+      "branch": {
+        "source": "worca-cc/tst-1-demo-2f5b0b67",
+        "feature": "worca-cc/tst-1-apply-review-feedback-5599d761",
+        "sameAsSource": true,
+        "mergeBack": {
+          "merged": true,
+          "sha": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+          "commits": 1,
+          "at": "2026-12-11T18:05:56.735Z"
+        },
+        "worktreeRemoved": true,
+        "branchKept": false
+      },
+      "localAfter": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+      "push": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "remote": "origin",
+          "branch": "worca-cc/tst-1-demo-2f5b0b67"
+        }
+      },
+      "originAfter": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+      "originMoved": true
+    },
+    "F": {
+      "otherCommit": "67170d531fc3ce774ee48f1f24855b21a8df9a05",
+      "originBefore": "67170d531fc3ce774ee48f1f24855b21a8df9a05",
+      "localBefore": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+      "start": {
+        "status": 200,
+        "body": {
+          "runId": "911eba35-649f-4f8d-a827-b8d23242bcf9"
+        }
+      },
+      "runId": "911eba35-649f-4f8d-a827-b8d23242bcf9",
+      "pipelineId": "ff0996cc",
+      "status": "done",
+      "doneAtT": 25549,
+      "mergeBackLogAtT": 27237,
+      "sync": {
+        "result": "fast-forwarded",
+        "reason": null,
+        "ahead": 0,
+        "behind": 1,
+        "policy": "fail",
+        "policySource": "setting"
+      },
+      "branch": {
+        "source": "worca-cc/tst-1-demo-2f5b0b67",
+        "feature": "worca-cc/tst-1-apply-review-feedback-after-ff0996cc",
+        "sameAsSource": true,
+        "mergeBack": {
+          "merged": true,
+          "sha": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+          "commits": 1,
+          "at": "2026-12-11T18:06:15.856Z"
+        },
+        "worktreeRemoved": true,
+        "branchKept": false
+      },
+      "localAfter": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+      "push": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "remote": "origin",
+          "branch": "worca-cc/tst-1-demo-2f5b0b67"
+        }
+      },
+      "originAfter": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+      "originMoved": true,
+      "localHasOtherCommit": true,
+      "originHasOtherCommit": true
+    },
+    "G": {
+      "otherCommit": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+      "firstAttempt": {
+        "status": 409,
+        "body": {
+          "code": "sync-diverged",
+          "kind": "diverged",
+          "options": [
+            "origin",
+            "cancel"
+          ],
+          "members": [
+            {
+              "projectKey": "probe-repo-9932a0ba",
+              "projectName": "probe-repo",
+              "base": "worca-cc/tst-1-demo-2f5b0b67",
+              "remote": "origin",
+              "ahead": 1,
+              "behind": 1,
+              "fetchedAt": "2026-12-11T18:06:21.442Z"
+            }
+          ],
+          "error": "worca-cc/tst-1-demo-2f5b0b67 has diverged from origin/worca-cc/tst-1-demo-2f5b0b67 (1 ahead, 1 behind)"
+        }
+      },
+      "retryWith": {
+        "syncPolicy": "origin"
+      },
+      "originBefore": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+      "localBefore": "7917b7f666a52474b168cd5347235ec909a1afcf",
+      "start": {
+        "status": 200,
+        "body": {
+          "runId": "8f8a04fa-3ba5-4ebf-9fcb-2a214ab93b37"
+        }
+      },
+      "runId": "8f8a04fa-3ba5-4ebf-9fcb-2a214ab93b37",
+      "pipelineId": "7f9712ab",
+      "status": "error",
+      "doneAtT": 36728,
+      "mergeBackLogAtT": null,
+      "sync": {
+        "result": "remote-start",
+        "reason": "diverged",
+        "ahead": 1,
+        "behind": 1,
+        "policy": "origin",
+        "policySource": "user"
+      },
+      "branch": {
+        "source": "worca-cc/tst-1-demo-2f5b0b67",
+        "sameAsSource": true,
+        "mergeBack": null,
+        "worktreeRemoved": true,
+        "branchKept": true
+      },
+      "localAfter": "7917b7f666a52474b168cd5347235ec909a1afcf",
+      "push": {
+        "status": 409,
+        "body": {
+          "error": "the run's work is not on worca-cc/tst-1-demo-2f5b0b67 (not merged back). Merge it by hand first"
+        }
+      },
+      "originAfter": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+      "originMoved": false
+    },
+    "pushNonSameAsSource": {
+      "status": 409,
+      "body": {
+        "error": "only a run on its source branch is pushed here. Create a PR instead"
+      }
+    }
+  },
+  "finalStop": {
+    "cli": {
+      "status": 0,
+      "stdout": "Stopped Worca UI on port 4399 (pid 23516).",
+      "stderr": ""
+    },
+    "exitCode": 0
+  },
+  "cli": {
+    "oneStatus": 0,
+    "tagStatus": 0,
+    "tagCount": 4
+  },
+  "questionShapes": [
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "d830cfcb-4aae-4a1d-be7c-f02836869e75",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "35f4c4f7-bbb5-40fb-a58b-2c83ec300993",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "046660ce-ab7a-4f9e-83c3-524b1b8e12ff",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "f77c6826-1e0c-4241-9177-15bdfcb970af",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "9cdca854-86b2-4e2b-ae8f-ac3565c1cd40",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "clarify",
+      "frameKeys": [
+        "agent",
+        "id",
+        "kind",
+        "nodeId",
+        "questions",
+        "runId",
+        "seq",
+        "type"
+      ],
+      "questions": [
+        {
+          "id": "invalid-input",
+          "keys": [
+            "allowFreeText",
+            "confidence",
+            "id",
+            "options",
+            "question",
+            "recommended"
+          ],
+          "options": [
+            "Fail fast with a clear error",
+            "Coerce to a safe default",
+            "Ignore and continue",
+            "Reject at the boundary"
+          ],
+          "recommended": "Fail fast with a clear error"
+        },
+        {
+          "id": "delete-behavior",
+          "keys": [
+            "allowFreeText",
+            "id",
+            "options",
+            "question"
+          ],
+          "options": [
+            "Hard delete",
+            "Soft delete"
+          ]
+        }
+      ],
+      "answerCall": {
+        "path": "/api/answer",
+        "body": {
+          "runId": "911eba35-649f-4f8d-a827-b8d23242bcf9",
+          "id": "clarify-n_clarify-1",
+          "payload": {
+            "answers": [
+              {
+                "id": "invalid-input",
+                "choice": "Fail fast with a clear error"
+              },
+              {
+                "id": "delete-behavior",
+                "choice": "Hard delete"
+              }
+            ]
+          }
+        }
+      },
+      "answerResponse": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "frameTypes": [
+    "artifact",
+    "done",
+    "error",
+    "exec",
+    "hello",
+    "json",
+    "log",
+    "md",
+    "memory-changed",
+    "memory-team-changed",
+    "pipelines-changed",
+    "projects-changed",
+    "question",
+    "question-resolved",
+    "readiness-added",
+    "readiness-changed",
+    "run-created",
+    "state",
+    "stepskills",
+    "subagent",
+    "team-metrics-changed",
+    "title",
+    "void"
+  ],
+  "realWorcaHomeAfter": {
+    "exists": false
+  },
+  "realWorcaHomeUntouched": true,
+  "elapsedSeconds": 138,
+  "problems": []
+}
