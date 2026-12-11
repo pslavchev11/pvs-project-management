@@ -1,0 +1,172 @@
+{
+  "featureBranch": "worca-cc/tst-1-demo-2f5b0b67",
+  "E": {
+    "originBefore": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+    "localBefore": "531d3b6027421b5f5d86d3a5b62e5732eb1a1139",
+    "start": {
+      "status": 200,
+      "body": {
+        "runId": "9cdca854-86b2-4e2b-ae8f-ac3565c1cd40"
+      }
+    },
+    "runId": "9cdca854-86b2-4e2b-ae8f-ac3565c1cd40",
+    "pipelineId": "5599d761",
+    "status": "done",
+    "doneAtT": 6921,
+    "mergeBackLogAtT": 7644,
+    "sync": {
+      "result": "up-to-date",
+      "reason": null,
+      "ahead": 0,
+      "behind": 0,
+      "policy": "fail",
+      "policySource": "setting"
+    },
+    "branch": {
+      "source": "worca-cc/tst-1-demo-2f5b0b67",
+      "feature": "worca-cc/tst-1-apply-review-feedback-5599d761",
+      "sameAsSource": true,
+      "mergeBack": {
+        "merged": true,
+        "sha": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+        "commits": 1,
+        "at": "2026-12-11T18:05:56.735Z"
+      },
+      "worktreeRemoved": true,
+      "branchKept": false
+    },
+    "localAfter": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+    "push": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "remote": "origin",
+        "branch": "worca-cc/tst-1-demo-2f5b0b67"
+      }
+    },
+    "originAfter": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+    "originMoved": true
+  },
+  "F": {
+    "otherCommit": "67170d531fc3ce774ee48f1f24855b21a8df9a05",
+    "originBefore": "67170d531fc3ce774ee48f1f24855b21a8df9a05",
+    "localBefore": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+    "start": {
+      "status": 200,
+      "body": {
+        "runId": "911eba35-649f-4f8d-a827-b8d23242bcf9"
+      }
+    },
+    "runId": "911eba35-649f-4f8d-a827-b8d23242bcf9",
+    "pipelineId": "ff0996cc",
+    "status": "done",
+    "doneAtT": 25549,
+    "mergeBackLogAtT": 27237,
+    "sync": {
+      "result": "fast-forwarded",
+      "reason": null,
+      "ahead": 0,
+      "behind": 1,
+      "policy": "fail",
+      "policySource": "setting"
+    },
+    "branch": {
+      "source": "worca-cc/tst-1-demo-2f5b0b67",
+      "feature": "worca-cc/tst-1-apply-review-feedback-after-ff0996cc",
+      "sameAsSource": true,
+      "mergeBack": {
+        "merged": true,
+        "sha": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+        "commits": 1,
+        "at": "2026-12-11T18:06:15.856Z"
+      },
+      "worktreeRemoved": true,
+      "branchKept": false
+    },
+    "localAfter": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+    "push": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "remote": "origin",
+        "branch": "worca-cc/tst-1-demo-2f5b0b67"
+      }
+    },
+    "originAfter": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+    "originMoved": true,
+    "localHasOtherCommit": true,
+    "originHasOtherCommit": true
+  },
+  "G": {
+    "otherCommit": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+    "firstAttempt": {
+      "status": 409,
+      "body": {
+        "code": "sync-diverged",
+        "kind": "diverged",
+        "options": [
+          "origin",
+          "cancel"
+        ],
+        "members": [
+          {
+            "projectKey": "probe-repo-9932a0ba",
+            "projectName": "probe-repo",
+            "base": "worca-cc/tst-1-demo-2f5b0b67",
+            "remote": "origin",
+            "ahead": 1,
+            "behind": 1,
+            "fetchedAt": "2026-12-11T18:06:21.442Z"
+          }
+        ],
+        "error": "worca-cc/tst-1-demo-2f5b0b67 has diverged from origin/worca-cc/tst-1-demo-2f5b0b67 (1 ahead, 1 behind)"
+      }
+    },
+    "retryWith": {
+      "syncPolicy": "origin"
+    },
+    "originBefore": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+    "localBefore": "7917b7f666a52474b168cd5347235ec909a1afcf",
+    "start": {
+      "status": 200,
+      "body": {
+        "runId": "8f8a04fa-3ba5-4ebf-9fcb-2a214ab93b37"
+      }
+    },
+    "runId": "8f8a04fa-3ba5-4ebf-9fcb-2a214ab93b37",
+    "pipelineId": "7f9712ab",
+    "status": "error",
+    "doneAtT": 36728,
+    "mergeBackLogAtT": null,
+    "sync": {
+      "result": "remote-start",
+      "reason": "diverged",
+      "ahead": 1,
+      "behind": 1,
+      "policy": "origin",
+      "policySource": "user"
+    },
+    "branch": {
+      "source": "worca-cc/tst-1-demo-2f5b0b67",
+      "sameAsSource": true,
+      "mergeBack": null,
+      "worktreeRemoved": true,
+      "branchKept": true
+    },
+    "localAfter": "7917b7f666a52474b168cd5347235ec909a1afcf",
+    "push": {
+      "status": 409,
+      "body": {
+        "error": "the run's work is not on worca-cc/tst-1-demo-2f5b0b67 (not merged back). Merge it by hand first"
+      }
+    },
+    "originAfter": "ef05e46e31fe6984200977575fd1f807c3a2a641",
+    "originMoved": false
+  },
+  "pushNonSameAsSource": {
+    "status": 409,
+    "body": {
+      "error": "only a run on its source branch is pushed here. Create a PR instead"
+    }
+  }
+}

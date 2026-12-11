@@ -1,0 +1,267 @@
+{
+  "serverRunning": false,
+  "one": {
+    "argv": [
+      "runs",
+      "<pipelineId A>",
+      "--json"
+    ],
+    "status": 0,
+    "json": {
+      "id": "2f5b0b67",
+      "title": "[TST-1] demo",
+      "project": {
+        "key": "probe-repo-9932a0ba",
+        "name": "probe-repo"
+      },
+      "status": "done",
+      "statusLine": "Ready to ship",
+      "phase": "end",
+      "cycle": 1,
+      "pauseReason": null,
+      "pauseDetail": null,
+      "engine": "claude",
+      "limitEngine": null,
+      "startedAt": "2026-12-11T18:04:26.212Z",
+      "updatedAt": "2026-12-11T18:04:38.562Z",
+      "costUsd": 0,
+      "activeMs": 12309,
+      "executions": 9,
+      "loopDeliveries": 1,
+      "sourceBranch": "main",
+      "featureBranch": "worca-cc/tst-1-demo-2f5b0b67",
+      "linesAdded": 14,
+      "linesRemoved": 0,
+      "resultPath": null,
+      "startedBy": null,
+      "tags": [
+        "ppm-ticket:tst-1"
+      ],
+      "uiUrl": null
+    },
+    "stderr": ""
+  },
+  "byTag": {
+    "argv": [
+      "runs",
+      "--tag",
+      "ppm-ticket:TST-1",
+      "--json"
+    ],
+    "status": 0,
+    "json": [
+      {
+        "id": "7f9712ab",
+        "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-diverged-branch-start-from-origin-7f9712ab",
+        "title": "[TST-1] diverged branch, start from origin",
+        "status": "error",
+        "startedAt": "2026-12-11T18:06:24.981Z",
+        "branch": null,
+        "sourceBranch": "worca-cc/tst-1-demo-2f5b0b67",
+        "guardrailsId": "normal",
+        "mock": true,
+        "startedBy": "local",
+        "pauseReason": null,
+        "pauseDetail": null,
+        "limitEngine": null,
+        "limitResetAt": null,
+        "runEngine": "claude",
+        "endReached": false,
+        "retainedWork": null,
+        "checkout": null,
+        "baseCheck": null,
+        "sameAsSource": true,
+        "mergeBack": {
+          "merged": false,
+          "members": [
+            {
+              "projectKey": "probe-repo-9932a0ba",
+              "source": "worca-cc/tst-1-demo-2f5b0b67",
+              "branch": null,
+              "merged": null,
+              "kind": null,
+              "reason": null,
+              "sha": null,
+              "paths": []
+            }
+          ]
+        },
+        "survived": false,
+        "added": 0,
+        "removed": 0,
+        "diffFrozen": false,
+        "checks": null,
+        "files": null,
+        "totalCostUsd": 0,
+        "totalActiveMs": 2595,
+        "elapsedMs": 3142,
+        "mtime": 1797012386220,
+        "projectKey": "probe-repo-9932a0ba",
+        "projectName": "probe-repo",
+        "projectDir": "<TMP>\\probe-repo",
+        "tags": [
+          "ppm-ticket:tst-1"
+        ],
+        "labels": []
+      },
+      {
+        "id": "ff0996cc",
+        "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-apply-review-feedback-after-a-remote-push-ff0996cc",
+        "title": "{\"summary\":\"Implementation works but a major issue needs a",
+        "status": "done",
+        "startedAt": "2026-12-11T18:06:04.398Z",
+        "branch": "worca-cc/tst-1-apply-review-feedback-after-ff0996cc",
+        "sourceBranch": "worca-cc/tst-1-demo-2f5b0b67",
+        "guardrailsId": "normal",
+        "mock": true,
+        "startedBy": "local",
+        "pauseReason": null,
+        "pauseDetail": null,
+        "limitEngine": null,
+        "limitResetAt": null,
+        "runEngine": "claude",
+        "openIssueCount": 1,
+        "endReached": true,
+        "retainedWork": null,
+        "checkout": null,
+        "baseCheck": null,
+        "sameAsSource": true,
+        "mergeBack": {
+          "merged": true,
+          "members": [
+            {
+              "projectKey": "probe-repo-9932a0ba",
+              "source": "worca-cc/tst-1-demo-2f5b0b67",
+              "branch": "worca-cc/tst-1-apply-review-feedback-after-ff0996cc",
+              "merged": true,
+              "kind": null,
+              "reason": null,
+              "sha": "53cb9334a2a8771fedad33de23866d3621ecbd82",
+              "paths": []
+            }
+          ]
+        },
+        "survived": false,
+        "added": 0,
+        "removed": 0,
+        "diffFrozen": false,
+        "checks": null,
+        "files": null,
+        "totalCostUsd": 0,
+        "totalActiveMs": 9383,
+        "elapsedMs": 12278,
+        "mtime": 1797012376929,
+        "projectKey": "probe-repo-9932a0ba",
+        "projectName": "probe-repo",
+        "projectDir": "<TMP>\\probe-repo",
+        "tags": [
+          "ppm-ticket:tst-1"
+        ],
+        "labels": []
+      },
+      {
+        "id": "5599d761",
+        "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-apply-review-feedback-5599d761",
+        "title": "{\"summary\":\"Implementation works but a major issue needs a",
+        "status": "done",
+        "startedAt": "2026-12-11T18:05:51.151Z",
+        "branch": "worca-cc/tst-1-apply-review-feedback-5599d761",
+        "sourceBranch": "worca-cc/tst-1-demo-2f5b0b67",
+        "guardrailsId": "normal",
+        "mock": true,
+        "startedBy": "local",
+        "pauseReason": null,
+        "pauseDetail": null,
+        "limitEngine": null,
+        "limitResetAt": null,
+        "runEngine": "claude",
+        "openIssueCount": 1,
+        "endReached": true,
+        "retainedWork": null,
+        "checkout": null,
+        "baseCheck": null,
+        "sameAsSource": true,
+        "mergeBack": {
+          "merged": true,
+          "members": [
+            {
+              "projectKey": "probe-repo-9932a0ba",
+              "source": "worca-cc/tst-1-demo-2f5b0b67",
+              "branch": "worca-cc/tst-1-apply-review-feedback-5599d761",
+              "merged": true,
+              "kind": null,
+              "reason": null,
+              "sha": "c70473a813ab2f874750fd92ae272c08453e6ff7",
+              "paths": []
+            }
+          ]
+        },
+        "survived": false,
+        "added": 0,
+        "removed": 0,
+        "diffFrozen": false,
+        "checks": null,
+        "files": null,
+        "totalCostUsd": 0,
+        "totalActiveMs": 4055,
+        "elapsedMs": 5890,
+        "mtime": 1797012357282,
+        "projectKey": "probe-repo-9932a0ba",
+        "projectName": "probe-repo",
+        "projectDir": "<TMP>\\probe-repo",
+        "tags": [
+          "ppm-ticket:tst-1"
+        ],
+        "labels": []
+      },
+      {
+        "id": "2f5b0b67",
+        "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67",
+        "title": "[TST-1] demo",
+        "status": "done",
+        "startedAt": "2026-12-11T18:04:26.212Z",
+        "branch": "worca-cc/tst-1-demo-2f5b0b67",
+        "sourceBranch": "main",
+        "guardrailsId": "normal",
+        "mock": true,
+        "startedBy": "local",
+        "pauseReason": null,
+        "pauseDetail": null,
+        "limitEngine": null,
+        "limitResetAt": null,
+        "runEngine": "claude",
+        "openIssueCount": 1,
+        "endReached": true,
+        "retainedWork": null,
+        "checkout": null,
+        "baseCheck": {
+          "status": "up-to-date",
+          "base": "main",
+          "behind": 0,
+          "fileCount": 0,
+          "kind": null,
+          "stale": false,
+          "at": "2026-12-11T18:04:38.573Z"
+        },
+        "survived": false,
+        "added": 0,
+        "removed": 0,
+        "diffFrozen": false,
+        "checks": null,
+        "files": null,
+        "totalCostUsd": 0,
+        "totalActiveMs": 12309,
+        "elapsedMs": 15236,
+        "mtime": 1797012278562,
+        "projectKey": "probe-repo-9932a0ba",
+        "projectName": "probe-repo",
+        "projectDir": "<TMP>\\probe-repo",
+        "tags": [
+          "ppm-ticket:tst-1"
+        ],
+        "labels": []
+      }
+    ],
+    "stderr": ""
+  }
+}
