@@ -122,7 +122,8 @@ function resolveWorca() {
     if (/\.(m?js)$/.test(fromEnv)) return { cmd: process.execPath, pre: [fromEnv], shell: false, where: fromEnv };
     return { cmd: fromEnv, pre: [], shell: process.platform === 'win32', where: fromEnv };
   }
-  const npmRoot = spawnSync('npm', ['root', '-g'], { encoding: 'utf8', shell: process.platform === 'win32' }).stdout?.trim();
+  // One command string: Node 24 deprecates passing args together with shell: true (DEP0190), which Windows needs for npm.cmd.
+  const npmRoot = spawnSync('npm root -g', { encoding: 'utf8', shell: true }).stdout?.trim();
   if (npmRoot) {
     const entry = path.join(npmRoot, '@worca', 'app', 'src', 'cli', 'worca-cc.mjs');
     if (fs.existsSync(entry)) return { cmd: process.execPath, pre: [entry], shell: false, where: entry };
