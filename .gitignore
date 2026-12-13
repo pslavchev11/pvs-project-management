@@ -1,0 +1,3 @@
+node_modules/
+# worca probe scratch space (scripts/worca-probe.mjs creates and deletes it)
+tmp/

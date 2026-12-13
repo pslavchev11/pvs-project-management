@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/health",
+    "token": false
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "name": "@worca/app",
+      "version": "1.22.0",
+      "pid": 20232,
+      "host": "127.0.0.1",
+      "port": 4399,
+      "startedAt": "2026-12-11T18:04:17.051Z"
+    }
+  },
+  "uiJson": {
+    "pid": 20232,
+    "host": "127.0.0.1",
+    "port": 4399,
+    "token": "<UI_TOKEN>",
+    "version": "1.22.0",
+    "startedAt": "2026-12-11T18:04:17.051Z"
+  },
+  "uiJsonMode": "666",
+  "healthWithoutToken": true
+}

@@ -1,0 +1,369 @@
+{
+  "bothProjectDirAndNoProject": {
+    "status": 400,
+    "body": {
+      "error": "provide one of projectDir, workspaceId or noProject"
+    }
+  },
+  "badPrOpen": {
+    "status": 400,
+    "body": {
+      "error": "pr.open must be one of none | draft | ready"
+    }
+  },
+  "foreignOrigin": {
+    "status": 403,
+    "body": {
+      "error": "forbidden: worca is a localhost-only tool"
+    }
+  },
+  "loopbackOriginOtherPort": {
+    "status": 403,
+    "body": {
+      "error": "forbidden: worca is a localhost-only tool"
+    }
+  },
+  "sameOrigin": {
+    "status": 200,
+    "body": {
+      "name": "@worca/app",
+      "version": "1.22.0",
+      "pid": 23516,
+      "host": "127.0.0.1",
+      "port": 4399,
+      "startedAt": "2026-12-11T18:05:32.615Z"
+    }
+  },
+  "foreignHost": {
+    "status": 403,
+    "body": {
+      "error": "forbidden: worca is a localhost-only tool"
+    }
+  },
+  "noTokenRead": {
+    "status": 200,
+    "body": {
+      "pipelines": [
+        {
+          "id": "7b4336cb",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-6-paused-then-stopped-by-pipeline-id-7b4336cb",
+          "title": "[TST-6] paused, then stopped by pipeline id",
+          "status": "stopped",
+          "startedAt": "2026-12-11T18:05:08.037Z",
+          "branch": "worca-cc/tst-6-paused-then-stopped-by-7b4336cb",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "endReached": false,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:44.729Z"
+          },
+          "survived": true,
+          "added": 0,
+          "removed": 0,
+          "diffFrozen": false,
+          "checks": null,
+          "files": null,
+          "totalCostUsd": 0,
+          "totalActiveMs": 5202,
+          "elapsedMs": 5802,
+          "mtime": 1797012344727,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-6"
+          ],
+          "labels": []
+        },
+        {
+          "id": "a6954e0f",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-4-paused-across-restart-a6954e0f",
+          "title": "[TST-4] paused across restart",
+          "status": "done",
+          "startedAt": "2026-12-11T18:05:00.570Z",
+          "branch": "worca-cc/tst-4-paused-across-restart-a6954e0f",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:44.537Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 6992,
+          "elapsedMs": 9433,
+          "mtime": 1797012344534,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-4"
+          ],
+          "labels": []
+        },
+        {
+          "id": "0b2ef491",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-5-waiting-on-question-across-restart-0b2ef491",
+          "title": "[TST-5] waiting on question across restart",
+          "status": "done",
+          "startedAt": "2026-12-11T18:05:15.473Z",
+          "branch": "worca-cc/tst-5-waiting-on-question-across-0b2ef491",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:05:41.430Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 9608,
+          "elapsedMs": 12951,
+          "mtime": 1797012341425,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-5"
+          ],
+          "labels": []
+        },
+        {
+          "id": "884feaa5",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-3-stop-me-884feaa5",
+          "title": "[TST-3] stop me",
+          "status": "stopped",
+          "startedAt": "2026-12-11T18:04:55.360Z",
+          "branch": null,
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "endReached": false,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": null,
+          "survived": false,
+          "added": 0,
+          "removed": 0,
+          "diffFrozen": false,
+          "checks": null,
+          "files": null,
+          "totalCostUsd": 0,
+          "totalActiveMs": 1704,
+          "elapsedMs": 2287,
+          "mtime": 1797012297384,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-3"
+          ],
+          "labels": []
+        },
+        {
+          "id": "24d8a5ac",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-2-pause-me-24d8a5ac",
+          "title": "[TST-2] pause me",
+          "status": "done",
+          "startedAt": "2026-12-11T18:04:40.434Z",
+          "branch": "worca-cc/tst-2-pause-me-24d8a5ac",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:04:52.678Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 8980,
+          "elapsedMs": 12330,
+          "mtime": 1797012292674,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-2"
+          ],
+          "labels": []
+        },
+        {
+          "id": "2f5b0b67",
+          "dir": "<TMP>\\probe-home\\.worca-cc\\store\\probe-repo-9932a0ba\\pipelines\\11-12-26-tst-1-demo-2f5b0b67",
+          "title": "[TST-1] demo",
+          "status": "done",
+          "startedAt": "2026-12-11T18:04:26.212Z",
+          "branch": "worca-cc/tst-1-demo-2f5b0b67",
+          "sourceBranch": "main",
+          "guardrailsId": "normal",
+          "mock": true,
+          "startedBy": "local",
+          "pauseReason": null,
+          "pauseDetail": null,
+          "limitEngine": null,
+          "limitResetAt": null,
+          "runEngine": "claude",
+          "openIssueCount": 1,
+          "endReached": true,
+          "retainedWork": null,
+          "checkout": null,
+          "baseCheck": {
+            "status": "up-to-date",
+            "base": "main",
+            "behind": 0,
+            "fileCount": 0,
+            "kind": null,
+            "stale": false,
+            "at": "2026-12-11T18:04:38.573Z"
+          },
+          "survived": true,
+          "added": 14,
+          "removed": 0,
+          "diffFrozen": true,
+          "checks": 1,
+          "files": 2,
+          "totalCostUsd": 0,
+          "totalActiveMs": 12309,
+          "elapsedMs": 15236,
+          "mtime": 1797012278562,
+          "projectKey": "probe-repo-9932a0ba",
+          "projectName": "probe-repo",
+          "projectDir": "<TMP>\\probe-repo",
+          "tags": [
+            "ppm-ticket:tst-1"
+          ],
+          "labels": []
+        }
+      ],
+      "ghAvailable": true,
+      "prHosts": {
+        "github": true,
+        "azure": false,
+        "bitbucket": false
+      }
+    }
+  },
+  "wsForeignOrigin": {
+    "status": 403
+  },
+  "badTag": {
+    "status": 400,
+    "body": {
+      "error": "tags: \"Bad Key!:x\": a tag is key:value, for example client:acme"
+    }
+  },
+  "unknownRunIdAnswer": {
+    "status": 400,
+    "body": {
+      "error": "unknown runId"
+    }
+  },
+  "unknownRunIdPause": {
+    "status": 400,
+    "body": {
+      "error": "unknown runId"
+    }
+  },
+  "missingProjectDirNested": {
+    "status": 400,
+    "body": {
+      "error": "<TMP>\\probe-missing-nested is inside the git repository at <ROOT>. Worca runs only on the top folder of a git repository. Add <ROOT> as a project and run there.",
+      "code": "NESTED_IN_REPO",
+      "repoRoot": "<ROOT>",
+      "partOf": null
+    },
+    "folderCreated": false
+  },
+  "missingProjectDirOutsideRepo": {
+    "status": 200,
+    "body": {
+      "runId": "6da46bcf-312b-49d1-b346-cfbace76e994"
+    },
+    "folderCreated": true
+  },
+  "realEngine": {
+    "skipped": "pass --try-real-engine to check engine-refused (may spend tokens when Claude Code is signed in)"
+  }
+}
