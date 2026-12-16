@@ -1,0 +1,3 @@
+# LF everywhere, so Biome (lineEnding lf) agrees on Windows, macOS and Linux.
+* text=auto eol=lf
+*.png binary
