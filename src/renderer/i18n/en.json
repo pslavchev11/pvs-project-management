@@ -1,0 +1,67 @@
+{
+  "app": {
+    "name": "PVS Project Management",
+    "mockBanner": "Browser preview: data comes from the in-memory mock API."
+  },
+  "topbar": {
+    "home": "PPM home",
+    "space": "Space",
+    "switchSpace": "Switch space (only one space for now)",
+    "mainNav": "Main navigation",
+    "newTicket": "New ticket",
+    "newTicketLater": "Creating tickets comes with the board.",
+    "language": "Language",
+    "theme": {
+      "toDark": "Switch to dark theme",
+      "toLight": "Switch to light theme"
+    },
+    "settings": "Settings"
+  },
+  "nav": {
+    "myTickets": "My tickets",
+    "allTickets": "All tickets",
+    "board": "Board",
+    "workflow": "Workflow"
+  },
+  "placeholder": {
+    "body": "Nothing here yet. This page is built in a later plan."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "There is no page at {{path}}.",
+    "back": "Go to the board"
+  },
+  "settings": {
+    "title": "Settings",
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "runtime": "Runtime",
+      "electron": "Electron",
+      "node": "Node (bundled)",
+      "platform": "Platform",
+      "userData": "Data folder",
+      "db": "Database",
+      "logs": "Logs"
+    },
+    "tools": {
+      "title": "Tools",
+      "intro": "PPM runs these from your PATH.",
+      "tool": "Tool",
+      "status": "Status",
+      "version": "Version",
+      "path": "Path",
+      "recheck": "Check again",
+      "checking": "Checking…",
+      "checkedAt": "Checked at {{time}}",
+      "worcaCannotRun": "worca can't run: it needs Node {{min}} or newer on your PATH.",
+      "statuses": {
+        "ok": "OK",
+        "missing": "Missing",
+        "too-old": "Too old",
+        "error": "Error"
+      }
+    },
+    "loadFailed": "Could not load: {{message}}"
+  }
+}

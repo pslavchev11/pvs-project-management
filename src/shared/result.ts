@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+/**
+ * Error codes that cross the IPC boundary. Electron flattens a thrown Error to a string, so every handler answers
+ * with a Result instead and the code survives.
+ */
+export const ERROR_CODES = [
+  /** The request did not match the channel's input schema. */
+  'VALIDATION',
+  /** The handler answered with something that does not match the channel's output schema (a bug in main). */
+  'BAD_OUTPUT',
+  /** No handler for this channel. */
+  'UNKNOWN_CHANNEL',
+  /** The request came from a frame that is not the app's own page. */
+  'FORBIDDEN',
+  'NOT_FOUND',
+  /** Anything a handler threw that was not a PpmFailure. */
+  'INTERNAL',
+] as const;
+
+export const ErrorCodeSchema = z.enum(ERROR_CODES);
+export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
+
+export const PpmErrorSchema = z.object({
+  code: ErrorCodeSchema,
+  message: z.string(),
+  /** Structured context, e.g. zod issues for VALIDATION. Must be JSON. */
+  details: z.json().nullable(),
+});
+export type PpmError = z.infer<typeof PpmErrorSchema>;
+
+export type Ok<T> = { ok: true; value: T };
+export type Err = { ok: false; error: PpmError };
+export type Result<T> = Ok<T> | Err;
+
+export const ok = <T>(value: T): Ok<T> => ({ ok: true, value });
+
+export const err = (code: ErrorCode, message: string, details: z.core.util.JSONType | null = null): Err => ({
+  ok: false,
+  error: { code, message, details },
+});
+
+/** The zod schema of a Result whose value matches `value`. */
+export const resultSchema = <T extends z.ZodType>(value: T) =>
+  z.discriminatedUnion('ok', [
+    z.object({ ok: z.literal(true), value }),
+    z.object({ ok: z.literal(false), error: PpmErrorSchema }),
+  ]);
+
+/** Throw this from a handler to answer with a specific code instead of INTERNAL. */
+export class PpmFailure extends Error {
+  readonly code: ErrorCode;
+  readonly details: z.core.util.JSONType | null;
+
+  constructor(code: ErrorCode, message: string, details: z.core.util.JSONType | null = null) {
+    super(message);
+    this.name = 'PpmFailure';
+    this.code = code;
+    this.details = details;
+  }
+}

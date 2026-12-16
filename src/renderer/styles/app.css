@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Theme toggle sets .dark on <html>; design tokens arrive in plan 4. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
