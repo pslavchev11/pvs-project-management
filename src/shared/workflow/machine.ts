@@ -23,7 +23,7 @@ export interface WorkflowTicket {
   rank: string | null;
 }
 
-export type ActionInput = Partial<Record<Requirement, string>>;
+export type ActionInput = { [K in Requirement]?: string | undefined };
 
 export const REFUSAL_CODES = [
   'UNKNOWN_ACTION',

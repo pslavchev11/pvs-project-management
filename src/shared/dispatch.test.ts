@@ -16,13 +16,15 @@ const info = {
   paths: { userData: 'C:\\u', db: 'C:\\u\\ppm.db', logs: 'C:\\u\\logs' },
 };
 
-const handlers = (over: Partial<PpmHandlers> = {}): PpmHandlers => ({
-  'app.getInfo': () => info,
-  'tools.check': () => ({ tools: [], worcaCanRun: false, checkedAt: new Date(0).toISOString() }),
-  'settings.get': ({ key }) => ({ key, found: false, value: null }),
-  'settings.set': (entry) => entry,
-  ...over,
-});
+/** Only the channels these tests call; the ticket channels have their own tests (test/tickets). */
+const handlers = (over: Partial<PpmHandlers> = {}): PpmHandlers =>
+  ({
+    'app.getInfo': () => info,
+    'tools.check': () => ({ tools: [], worcaCanRun: false, checkedAt: new Date(0).toISOString() }),
+    'settings.get': ({ key }) => ({ key, found: false, value: null }),
+    'settings.set': (entry) => entry,
+    ...over,
+  }) as PpmHandlers;
 
 describe('dispatch', () => {
   it('answers ok with the validated output', async () => {

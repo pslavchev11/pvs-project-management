@@ -1,4 +1,5 @@
-import { api, events, type PpmApi, type PpmBridge } from '../../shared/api';
+import type { z } from 'zod';
+import { api, type EventPayload, events, type PpmApi, type PpmBridge } from '../../shared/api';
 import { err, resultSchema } from '../../shared/result';
 
 /** PpmApi over the preload bridge. Main already validated both ways; this re-checks the envelope and the event. */
@@ -18,8 +19,9 @@ export function createElectronApi(bridge: PpmBridge): PpmApi {
     },
     on(event, listener) {
       return bridge.on(event, (payload) => {
-        const parsed = events[event].safeParse(payload);
-        if (parsed.success) listener(parsed.data);
+        // The cast is safe: this is the event's own schema, so the parsed data is its payload.
+        const parsed = (events[event] as z.ZodType).safeParse(payload);
+        if (parsed.success) listener(parsed.data as EventPayload<typeof event>);
         else console.error(`[ppm] dropped malformed ${event} event`, parsed.error.issues);
       });
     },

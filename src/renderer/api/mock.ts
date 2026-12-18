@@ -10,6 +10,7 @@ import {
   type ToolsReport,
 } from '../../shared/api';
 import { dispatch } from '../../shared/dispatch';
+import { PpmFailure } from '../../shared/result';
 
 type Json = SettingEntry['value'];
 
@@ -37,6 +38,17 @@ const MOCK_TOOLS: ToolsReport['tools'] = [
     message: null,
   },
 ];
+
+/** Placeholder until the mock implements tickets with the shared workflow engine. */
+const notInMockYet = <C extends keyof PpmHandlers>(channels: C[]) =>
+  Object.fromEntries(
+    channels.map((c) => [
+      c,
+      () => {
+        throw new PpmFailure('INTERNAL', `${c} is not in the browser mock yet`);
+      },
+    ]),
+  ) as unknown as Pick<PpmHandlers, C>;
 
 /**
  * An in-memory PpmApi for the renderer running in a plain browser (dev:web, design tools, component tests). It
@@ -80,6 +92,17 @@ export function createMockApi(seed: MockSeed = {}): PpmApi & { handlers: PpmHand
       emit('settings.changed', { key, value });
       return { key, value };
     },
+    ...notInMockYet([
+      'spaces.list',
+      'spaces.create',
+      'tickets.list',
+      'tickets.get',
+      'tickets.create',
+      'tickets.update',
+      'tickets.transition',
+      'tickets.reorder',
+      'tickets.events',
+    ]),
   };
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

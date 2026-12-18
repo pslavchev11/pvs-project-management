@@ -218,6 +218,31 @@ export const api = {
     output: z.object({ key: SettingKeySchema, found: z.boolean(), value: z.json() }),
   },
   'settings.set': { input: SettingEntrySchema, output: SettingEntrySchema },
+
+  'spaces.list': { input: z.null(), output: z.array(SpaceSchema) },
+  'spaces.create': {
+    input: z.object({ key: SpaceKeySchema, name: z.string().trim().min(1).max(100) }),
+    output: SpaceSchema,
+  },
+
+  /** Every ticket of a space. The board groups by status and sorts with workflow/rank.ts `sortColumn`. */
+  'tickets.list': { input: z.object({ spaceId: z.string() }), output: z.array(TicketSchema) },
+  /** The ticket plus what the local user may do with it now (drawer buttons, board drop targets). */
+  'tickets.get': { input: z.object({ id: z.string() }), output: TicketDetailsSchema },
+  'tickets.create': { input: TicketCreateSchema, output: TicketSchema },
+  'tickets.update': {
+    input: z.object({ id: z.string(), expectedVersion: z.number().int().nonnegative(), patch: TicketPatchSchema }),
+    output: TicketSchema,
+  },
+  /** Errs REFUSED (details: the engine's refusal) or CONFLICT (details.ticket: the current state). */
+  'tickets.transition': {
+    input: TicketTransitionSchema,
+    output: z.object({ ticket: TicketSchema, event: TicketEventSchema.nullable() }),
+  },
+  /** Move a card inside Backlog or Ready. */
+  'tickets.reorder': { input: TicketReorderSchema, output: TicketSchema },
+  /** The ticket's history, oldest first. */
+  'tickets.events': { input: z.object({ id: z.string() }), output: z.array(TicketEventSchema) },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
 
 export type Api = typeof api;
@@ -230,6 +255,8 @@ export type Output<C extends Channel> = z.infer<Api[C]['output']>;
 
 export const events = {
   'settings.changed': SettingEntrySchema,
+  /** After every committed ticket change. Refetch the ticket if `version` is newer than the one shown. */
+  'tickets.changed': z.object({ ticketId: z.string(), version: z.number().int().nonnegative() }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type Events = typeof events;
