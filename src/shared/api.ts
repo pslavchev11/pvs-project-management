@@ -247,7 +247,10 @@ export const api = {
 
 export type Api = typeof api;
 export type Channel = keyof Api;
+/** What a handler receives: the input after validation, with defaults filled in. */
 export type Input<C extends Channel> = z.infer<Api[C]['input']>;
+/** What a caller sends: fields with a default may be left out. */
+export type Request<C extends Channel> = z.input<Api[C]['input']>;
 export type Output<C extends Channel> = z.infer<Api[C]['output']>;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -271,7 +274,7 @@ export type PpmHandlers = { [C in Channel]: (input: Input<C>) => Output<C> | Pro
 
 /** What the renderer depends on. Never Electron directly. */
 export interface PpmApi {
-  invoke<C extends Channel>(channel: C, input: Input<C>): Promise<Result<Output<C>>>;
+  invoke<C extends Channel>(channel: C, input: Request<C>): Promise<Result<Output<C>>>;
   /** Returns the unsubscribe function. */
   on<E extends EventName>(event: E, listener: (payload: EventPayload<E>) => void): () => void;
 }

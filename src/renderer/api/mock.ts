@@ -10,13 +10,15 @@ import {
   type ToolsReport,
 } from '../../shared/api';
 import { dispatch } from '../../shared/dispatch';
-import { PpmFailure } from '../../shared/result';
+import { createMockTickets } from './mock-tickets';
 
 type Json = SettingEntry['value'];
 
 export interface MockSeed {
   settings?: Record<string, Json>;
   tools?: ToolsReport['tools'];
+  /** Seed the Travelmc space with systems and tickets. Default true. */
+  tickets?: boolean;
   /** Artificial latency, to see loading states in the browser. */
   delayMs?: number;
 }
@@ -39,29 +41,22 @@ const MOCK_TOOLS: ToolsReport['tools'] = [
   },
 ];
 
-/** Placeholder until the mock implements tickets with the shared workflow engine. */
-const notInMockYet = <C extends keyof PpmHandlers>(channels: C[]) =>
-  Object.fromEntries(
-    channels.map((c) => [
-      c,
-      () => {
-        throw new PpmFailure('INTERNAL', `${c} is not in the browser mock yet`);
-      },
-    ]),
-  ) as unknown as Pick<PpmHandlers, C>;
-
 /**
  * An in-memory PpmApi for the renderer running in a plain browser (dev:web, design tools, component tests). It
  * implements the same PpmHandlers type as main and runs through the same dispatch (zod both ways), so a contract
  * change breaks it at compile time and a bad payload fails here exactly as it would in Electron.
  */
-export function createMockApi(seed: MockSeed = {}): PpmApi & { handlers: PpmHandlers } {
+export function createMockApi(
+  seed: MockSeed = {},
+): PpmApi & { handlers: PpmHandlers; setPr: ReturnType<typeof createMockTickets>['setPr'] } {
   const settings = new Map<string, Json>(Object.entries(seed.settings ?? {}));
   const listeners = new Map<EventName, Set<(payload: unknown) => void>>();
 
   const emit = <E extends EventName>(event: E, payload: EventPayload<E>) => {
     for (const l of listeners.get(event) ?? []) l(payload);
   };
+
+  const { systems: _systems, setPr, ...ticketHandlers } = createMockTickets({ emit, seed: seed.tickets !== false });
 
   const appInfo: AppInfo = {
     name: 'ppm',
@@ -92,23 +87,14 @@ export function createMockApi(seed: MockSeed = {}): PpmApi & { handlers: PpmHand
       emit('settings.changed', { key, value });
       return { key, value };
     },
-    ...notInMockYet([
-      'spaces.list',
-      'spaces.create',
-      'tickets.list',
-      'tickets.get',
-      'tickets.create',
-      'tickets.update',
-      'tickets.transition',
-      'tickets.reorder',
-      'tickets.events',
-    ]),
+    ...ticketHandlers,
   };
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   return {
     handlers,
+    setPr,
     async invoke(channel, input) {
       if (seed.delayMs) await sleep(seed.delayMs);
       // biome-ignore lint/suspicious/noExplicitAny: dispatch validated the value with this channel's output schema
