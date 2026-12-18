@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Ticket } from '../../shared/api';
 import { createMockApi, MOCK_SPACE } from './mock';
+import { MOCK_SPACE_ID } from './mock-tickets';
 
 describe('mock PpmApi', () => {
   it('answers every channel with contract-valid Results', async () => {
@@ -34,5 +36,98 @@ describe('mock PpmApi', () => {
 
   it('has the Travelmc space for the switcher', () => {
     expect(MOCK_SPACE.name).toBe('Travelmc');
+  });
+});
+
+describe('mock tickets (same engine as main)', () => {
+  const setup = async () => {
+    const api = createMockApi();
+    const list = await api.invoke('tickets.list', { spaceId: MOCK_SPACE_ID });
+    if (!list.ok) throw new Error(list.error.message);
+    const find = (title: string) => {
+      const t = list.value.find((x) => x.title.startsWith(title));
+      if (!t) throw new Error(`no seeded ticket ${title}`);
+      return t;
+    };
+    return { api, tickets: list.value, find };
+  };
+
+  it('seeds Travelmc with two worca-ready systems, one not ready, and cards in several columns', async () => {
+    const { tickets } = await setup();
+    expect(new Set(tickets.map((t) => t.status))).toEqual(
+      new Set(['submitted', 'backlog', 'ready', 'in_progress', 'in_review']),
+    );
+    expect(tickets.map((t) => t.key)).toContain('TRV-1');
+  });
+
+  it('refuses a wrong-route move exactly like main: start_work on an agent card', async () => {
+    const { api, find } = await setup();
+    const card = find('Hotel cards');
+    expect(card).toMatchObject({ status: 'ready', route: 'agent' });
+    expect(
+      await api.invoke('tickets.transition', { id: card.id, action: 'start_work', expectedVersion: card.version }),
+    ).toMatchObject({ ok: false, error: { code: 'REFUSED', details: { code: 'WRONG_ROUTE' } } });
+    // and the drop on In progress is an agent request, not a move
+    const details = await api.invoke('tickets.get', { id: card.id });
+    expect(details.ok && details.value.drops.targets.find((d) => d.status === 'in_progress')).toMatchObject({
+      action: 'agent_starts',
+      mode: 'request',
+    });
+  });
+
+  it('dims Ready for the card whose system is not worca-ready, with the reason', async () => {
+    const { api, find } = await setup();
+    const card = find('Upgrade the payment SDK');
+    const details = await api.invoke('tickets.get', { id: card.id });
+    expect(details.ok && details.value.drops.refused).toMatchObject([
+      { status: 'ready', action: 'mark_ready', refusal: { code: 'GUARD', reason: 'NOT_READY' } },
+    ]);
+  });
+
+  it('offers merge with an open PR and mark done once it is closed', async () => {
+    const { api, find } = await setup();
+    const card = find('Fix the timezone');
+    const actions = async () => {
+      const d = await api.invoke('tickets.get', { id: card.id });
+      return d.ok ? d.value.actions.filter((a) => a.refusal === null).map((a) => a.action) : [];
+    };
+    expect(await actions()).toEqual(['merge_pr', 'request_changes']);
+    api.setPr(card.id, 'closed');
+    expect(await actions()).toEqual(['request_changes', 'mark_done']);
+  });
+
+  it('applies moves, pushes tickets.changed, and answers CONFLICT on a stale version', async () => {
+    const { api, find } = await setup();
+    const card = find('Search results flicker');
+    const seen = vi.fn();
+    api.on('tickets.changed', seen);
+    const r = await api.invoke('tickets.transition', { id: card.id, action: 'approve', expectedVersion: 0 });
+    expect(r).toMatchObject({ ok: true, value: { ticket: { status: 'backlog', version: 1 } } });
+    expect(seen).toHaveBeenCalledWith({ ticketId: card.id, version: 1 });
+    expect(await api.invoke('tickets.transition', { id: card.id, action: 'reject', expectedVersion: 0 })).toMatchObject(
+      { ok: false, error: { code: 'CONFLICT' } },
+    );
+    expect(await api.invoke('tickets.events', { id: card.id })).toMatchObject({
+      ok: true,
+      value: [{ action: 'created' }, { action: 'approve' }],
+    });
+  });
+
+  it('keeps manual order in Backlog', async () => {
+    const { api, tickets } = await setup();
+    const backlog = tickets.filter((t) => t.status === 'backlog');
+    expect(backlog).toHaveLength(2);
+    const [first, second] = backlog as [Ticket, Ticket];
+    await api.invoke('tickets.reorder', {
+      id: second.id,
+      expectedVersion: second.version,
+      prevId: null,
+      nextId: first.id,
+    });
+    const after = await api.invoke('tickets.list', { spaceId: MOCK_SPACE_ID });
+    expect(after.ok && after.value.filter((t) => t.status === 'backlog').map((t) => t.id)).toEqual([
+      second.id,
+      first.id,
+    ]);
   });
 });

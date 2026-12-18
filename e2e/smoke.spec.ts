@@ -127,6 +127,58 @@ test('a setting and the language survive a restart; the DB lives in userData', a
   }
 });
 
+test('tickets: a wrong-route move is refused, and the Backlog order survives a restart', async () => {
+  let { app, page } = await launch(userData);
+  let spaceId = '';
+  try {
+    const run = await page.evaluate(async () => {
+      // biome-ignore lint/style/noNonNullAssertion: Electron page
+      const ppm = window.ppm!;
+      type R<T> = { ok: true; value: T } | { ok: false; error: { code: string; details: unknown } };
+      const call = async <T>(channel: string, input: unknown) => (await ppm.invoke(channel, input)) as R<T>;
+      const must = <T>(r: R<T>): T => {
+        if (!r.ok) throw new Error(JSON.stringify(r.error));
+        return r.value;
+      };
+      const space = must(await call<{ id: string }>('spaces.create', { key: 'TRV', name: 'Travelmc' }));
+      const ids: string[] = [];
+      for (const title of ['A', 'B', 'C']) {
+        const t = must(
+          await call<{ id: string }>('tickets.create', { spaceId: space.id, title, type: 'chore', route: 'person' }),
+        );
+        must(await call('tickets.transition', { id: t.id, action: 'approve', expectedVersion: 0 }));
+        ids.push(t.id);
+      }
+      const [a, , c] = ids as [string, string, string];
+      must(await call('tickets.reorder', { id: c, expectedVersion: 1, prevId: null, nextId: a }));
+      // Ready → Needs info exists only on the agent route (as drawn): refused for a person card.
+      must(await call('tickets.transition', { id: a, action: 'mark_ready', expectedVersion: 1 }));
+      const wrongRoute = await call('tickets.transition', {
+        id: a,
+        action: 'ask_for_info',
+        input: { question: 'Which page?' },
+        expectedVersion: 2,
+      });
+      return { spaceId: space.id, wrongRoute };
+    });
+    spaceId = run.spaceId;
+    expect(run.wrongRoute).toMatchObject({ ok: false, error: { code: 'REFUSED', details: { code: 'WRONG_ROUTE' } } });
+  } finally {
+    await app.close();
+  }
+
+  ({ app, page } = await launch(userData));
+  try {
+    // biome-ignore lint/style/noNonNullAssertion: Electron page
+    const list = await page.evaluate((id) => window.ppm!.invoke('tickets.list', { spaceId: id }), spaceId);
+    const tickets = (list as { ok: true; value: { title: string; status: string; rank: string }[] }).value;
+    const backlog = tickets.filter((t) => t.status === 'backlog').sort((x, y) => (x.rank < y.rank ? -1 : 1));
+    expect(backlog.map((t) => t.title)).toEqual(['C', 'B']);
+  } finally {
+    await app.close();
+  }
+});
+
 test('a second launch hands over to the first window and exits', async () => {
   const { app } = await launch(userData);
   try {

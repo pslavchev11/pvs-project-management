@@ -8,9 +8,11 @@ import { checkTools } from './env/tools';
 import { createEventBus } from './events/bus';
 import { createSettingsHandlers } from './ipc/handlers/settings';
 import { createSystemHandlers } from './ipc/handlers/system';
+import { createTicketHandlers } from './ipc/handlers/tickets';
 import { registerIpc } from './ipc/register';
 import { createLogger } from './log';
 import { createAppUrlCheck, isAllowedExternalUrl } from './security';
+import { createTicketService } from './tickets/service';
 
 /** Decides the userData folder (DB, logs, single-instance lock). Do not change it once users have data. */
 export const APP_ID = 'com.pvs.ppm';
@@ -138,9 +140,13 @@ function start(): void {
         paths: { userData, db: dbFile, logs: logDir },
       });
 
+      // Every ticket change (board, and later the agent bridge) goes through this one service.
+      const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
+
       const handlers: PpmHandlers = {
         ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools() }),
         ...createSettingsHandlers({ store: createSettingsStore(db), bus }),
+        ...createTicketHandlers({ service: tickets }),
       };
       registerIpc({ ipc: ipcMain, handlers, isTrustedSender: isAppUrl, log });
 

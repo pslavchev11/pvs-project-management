@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api, type PpmHandlers } from '../../shared/api';
 import { invokeChannel } from '../../shared/ipc-channels';
+import { openDatabase } from '../db/client';
 import type { Logger } from '../log';
+import { createTicketService } from '../tickets/service';
+import { createTicketHandlers } from './handlers/tickets';
 import { registerIpc } from './register';
 
 type Listener = (event: { senderFrame?: { url: string } | null }, raw: unknown) => Promise<unknown>;
@@ -26,6 +29,7 @@ const handlers: PpmHandlers = {
   'tools.check': () => ({ tools: [], worcaCanRun: false, checkedAt: '2026-12-16T00:00:00.000Z' }),
   'settings.get': ({ key }) => ({ key, found: false, value: null }),
   'settings.set': (e) => e,
+  ...createTicketHandlers({ service: createTicketService({ db: openDatabase(':memory:').db }) }),
 };
 
 const APP = 'file:///app/index.html';

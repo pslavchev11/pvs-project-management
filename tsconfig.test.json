@@ -9,6 +9,7 @@
     "src/renderer/**/*.test.ts",
     "src/renderer/**/*.test.tsx",
     "src/renderer/env.d.ts",
+    "test/**/*.ts",
     "e2e/**/*",
     "playwright.config.ts"
   ]
