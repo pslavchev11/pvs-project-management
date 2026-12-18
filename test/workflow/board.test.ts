@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropTargets, humanActionFor, humanActionsFor } from '../../src/shared/workflow/board';
+import { dropTargets, humanActionFor, humanActionsFor, ticketMoves } from '../../src/shared/workflow/board';
 import type { WorkflowContext } from '../../src/shared/workflow/guards';
 import { localHuman, type WorkflowTicket } from '../../src/shared/workflow/machine';
 import { PR_STATES, ROUTES, STATUSES, type Status } from '../../src/shared/workflow/statuses';
@@ -106,5 +106,26 @@ describe('humanActionFor', () => {
     expect(humanActionFor('in_review', 'done', 'person', READY)).toBe('mark_done');
     expect(humanActionFor('in_progress', 'in_review', 'agent', READY)).toBe(null);
     expect(humanActionFor('done', 'submitted', 'person', READY)).toBe(null);
+  });
+});
+
+describe('ticketMoves', () => {
+  it('lists the human actions from the current status with refusals, plus the drops, as plain data', () => {
+    const view = ticketMoves(t('backlog', 'agent'), me, NOT_CONFIGURED);
+    expect(view.actions.map((a) => [a.action, a.refusal?.reason ?? null])).toEqual([
+      ['ask_for_info', null],
+      ['mark_ready', 'NOT_CONFIGURED'],
+    ]);
+    expect(view.drops.targets).toEqual([
+      { status: 'needs_info', action: 'ask_for_info', mode: 'apply', optimistic: true, requires: ['question'] },
+    ]);
+    expect(view.drops.refused.map((r) => r.status)).toEqual(['ready']);
+    expect(JSON.parse(JSON.stringify(view))).toEqual(view);
+  });
+
+  it('offers agent_starts as a request on an agent card in Ready', () => {
+    const view = ticketMoves(t('ready', 'agent'), me, READY);
+    expect(view.actions.find((a) => a.action === 'agent_starts')).toMatchObject({ mode: 'request', refusal: null });
+    expect(view.actions.some((a) => a.action === 'start_work')).toBe(false);
   });
 });

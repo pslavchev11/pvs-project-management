@@ -14,6 +14,13 @@ export const ERROR_CODES = [
   /** The request came from a frame that is not the app's own page. */
   'FORBIDDEN',
   'NOT_FOUND',
+  /**
+   * Someone else changed the record first (optimistic `version` check). `details.ticket` is the current state: show
+   * it, do not retry.
+   */
+  'CONFLICT',
+  /** The workflow refused the change. `details` says why: `{ code, reason, message }` (see workflow/machine.ts). */
+  'REFUSED',
   /** Anything a handler threw that was not a PpmFailure. */
   'INTERNAL',
 ] as const;

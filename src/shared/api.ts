@@ -6,6 +6,8 @@
  */
 import { z } from 'zod';
 import type { Result } from './result';
+import { ACTION_IDS, REQUIREMENTS } from './workflow/actions';
+import { ACTOR_KINDS, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shapes
@@ -55,6 +57,154 @@ export const SettingKeySchema = z
 
 export const SettingEntrySchema = z.object({ key: SettingKeySchema, value: z.json() });
 export type SettingEntry = z.infer<typeof SettingEntrySchema>;
+
+// --- tickets (PLAN-ticket-workflow-engine) ----------------------------------------------------------------------
+
+export const StatusSchema = z.enum(STATUSES);
+export const RouteSchema = z.enum(ROUTES);
+export const RoleSchema = z.enum(ROLES);
+export const ActorKindSchema = z.enum(ACTOR_KINDS);
+export const TicketTypeSchema = z.enum(TICKET_TYPES);
+export const ActionIdSchema = z.enum(ACTION_IDS);
+export const RequirementSchema = z.enum(REQUIREMENTS);
+export const AgentPrModeSchema = z.enum(['draft', 'ready']);
+
+export const SpaceKeySchema = z
+  .string()
+  .regex(/^[A-Z][A-Z0-9]{1,5}$/, '2–6 capitals or digits, starting with a capital');
+
+export const SpaceSchema = z.object({
+  id: z.string(),
+  key: SpaceKeySchema,
+  name: z.string().min(1).max(100),
+  createdAt: z.iso.datetime(),
+});
+export type Space = z.infer<typeof SpaceSchema>;
+
+export const TicketSchema = z.object({
+  id: z.string(),
+  spaceId: z.string(),
+  /** `TRV-12`: the space key and the ticket number. */
+  key: z.string(),
+  number: z.number().int().positive(),
+  title: z.string().min(1).max(200),
+  descriptionMd: z.string(),
+  type: TicketTypeSchema,
+  status: StatusSchema,
+  route: RouteSchema,
+  systemId: z.string().nullable(),
+  requester: z.string(),
+  owner: z.string().nullable(),
+  /** Fractional index inside Backlog/Ready; null elsewhere. */
+  rank: z.string().nullable(),
+  agentAskQuestions: z.boolean(),
+  agentPrMode: AgentPrModeSchema,
+  /** Bumped on every change. Send it back as `expectedVersion`; a stale one answers CONFLICT. */
+  version: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type Ticket = z.infer<typeof TicketSchema>;
+
+export const TicketEventSchema = z.object({
+  id: z.number().int(),
+  ticketId: z.string(),
+  at: z.iso.datetime(),
+  actorKind: ActorKindSchema,
+  actor: z.string(),
+  role: RoleSchema.nullable(),
+  /** A workflow action id, or `created` / `edited`. */
+  action: z.string(),
+  from: StatusSchema.nullable(),
+  to: StatusSchema.nullable(),
+  payload: z.record(z.string(), z.json()),
+});
+export type TicketEvent = z.infer<typeof TicketEventSchema>;
+
+export const RefusalSchema = z.object({
+  code: z.string(),
+  reason: z.string().nullable(),
+  message: z.string(),
+});
+
+/** One action button in the ticket drawer: available, or refused with the reason (for the tooltip). */
+export const ActionOptionSchema = z.object({
+  action: ActionIdSchema,
+  to: StatusSchema,
+  requires: z.array(RequirementSchema),
+  mode: z.enum(['apply', 'request']),
+  optimistic: z.boolean(),
+  refusal: RefusalSchema.nullable(),
+});
+export type ActionOption = z.infer<typeof ActionOptionSchema>;
+
+export const DropTargetSchema = z.object({
+  status: StatusSchema,
+  action: ActionIdSchema,
+  mode: z.enum(['apply', 'request']),
+  optimistic: z.boolean(),
+  requires: z.array(RequirementSchema),
+});
+
+export const TicketDetailsSchema = z.object({
+  ticket: TicketSchema,
+  /** Human actions from the ticket's current status on its route. */
+  actions: z.array(ActionOptionSchema),
+  /** Board columns the card may be dropped on, and the dimmed ones with a reason. */
+  drops: z.object({
+    targets: z.array(DropTargetSchema),
+    refused: z.array(z.object({ status: StatusSchema, action: ActionIdSchema, refusal: RefusalSchema })),
+  }),
+});
+export type TicketDetails = z.infer<typeof TicketDetailsSchema>;
+
+export const TicketCreateSchema = z.object({
+  spaceId: z.string(),
+  title: z.string().trim().min(1).max(200),
+  descriptionMd: z.string().default(''),
+  type: TicketTypeSchema,
+  route: RouteSchema,
+  systemId: z.string().nullable().default(null),
+  owner: z.string().nullable().default(null),
+  agentAskQuestions: z.boolean().default(true),
+  agentPrMode: AgentPrModeSchema.default('ready'),
+});
+/** After defaults: what main and the mock receive. */
+export type TicketCreate = z.infer<typeof TicketCreateSchema>;
+
+export const TicketPatchSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    descriptionMd: z.string(),
+    type: TicketTypeSchema,
+    /** Editable until the ticket is In progress; refused with ROUTE_LOCKED after. */
+    route: RouteSchema,
+    systemId: z.string().nullable(),
+    owner: z.string().nullable(),
+    agentAskQuestions: z.boolean(),
+    agentPrMode: AgentPrModeSchema,
+  })
+  .partial();
+export type TicketPatch = z.infer<typeof TicketPatchSchema>;
+
+/** Where a dropped card lands in Backlog/Ready: the cards just above and below it (null at either end). */
+export const DropPositionSchema = z.object({ prevId: z.string().nullable(), nextId: z.string().nullable() });
+export type DropPosition = z.infer<typeof DropPositionSchema>;
+
+export const TicketTransitionSchema = z.object({
+  id: z.string(),
+  action: ActionIdSchema,
+  input: z.object({ question: z.string(), answer: z.string(), feedback: z.string() }).partial().default({}),
+  expectedVersion: z.number().int().nonnegative(),
+  position: DropPositionSchema.nullable().default(null),
+});
+
+export const TicketReorderSchema = z.object({
+  id: z.string(),
+  expectedVersion: z.number().int().nonnegative(),
+  prevId: z.string().nullable(),
+  nextId: z.string().nullable(),
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Request/response channels (renderer → main)

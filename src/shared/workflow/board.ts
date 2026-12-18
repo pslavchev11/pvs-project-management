@@ -75,3 +75,50 @@ export function humanActionFor(from: Status, to: Status, route: Route, ctx: Work
   if (found.length > 1) throw new Error(`ambiguous: ${found.map((a) => a.id).join(', ')} all go ${from} → ${to}`);
   return found[0]?.id ?? null;
 }
+
+export interface ActionOptionView {
+  action: ActionId;
+  to: Status;
+  requires: Requirement[];
+  mode: 'apply' | 'request';
+  optimistic: boolean;
+  refusal: Refusal | null;
+}
+
+export interface TicketMovesView {
+  actions: ActionOptionView[];
+  drops: {
+    targets: (DropTarget & { status: Status; requires: Requirement[] })[];
+    refused: { status: Status; action: ActionId; refusal: Refusal }[];
+  };
+}
+
+/**
+ * What the ticket drawer and the board need, as plain JSON: the human actions from the ticket's current status on its
+ * route (each available, or refused with the reason), and the drop targets. Main and the browser mock both answer
+ * `tickets.get` with this, so the renderer never needs the context (system health, PR state) itself.
+ */
+export function ticketMoves(ticket: WorkflowTicket, actor: Actor, ctx: WorkflowContext): TicketMovesView {
+  const actions = HUMAN_ACTIONS.filter(
+    (a) => a.from.includes(ticket.status) && routesFor(a, ticket.status).includes(ticket.route),
+  ).map((a): ActionOptionView => {
+    const checked = check(ticket, a, actor, ctx, { asRequest: true });
+    const target = toTarget(a);
+    return {
+      action: a.id,
+      to: a.to,
+      requires: [...a.requires],
+      mode: target.mode,
+      optimistic: target.optimistic,
+      refusal: checked.ok ? null : checked.refusal,
+    };
+  });
+  const { targets, refused } = dropTargets(ticket, actor, ctx);
+  return {
+    actions,
+    drops: {
+      targets: [...targets].map(([status, t]) => ({ ...t, status, requires: [...t.requires] })),
+      refused: [...refused].map(([status, r]) => ({ status, ...r })),
+    },
+  };
+}
