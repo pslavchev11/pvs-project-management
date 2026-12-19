@@ -104,7 +104,7 @@ test('a setting and the language survive a restart; the DB lives in userData', a
       window.ppm!.invoke('settings.set', { key: 'e2e.probe', value: { n: 42, s: 'ok' } }),
     );
     expect(written).toMatchObject({ ok: true });
-    await page.getByRole('button', { name: 'bg', exact: true }).click();
+    await page.getByRole('radio', { name: 'BG', exact: true }).click();
     await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
       'Моите тикети',
       'Всички тикети',

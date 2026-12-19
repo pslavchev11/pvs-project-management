@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppInfo, ToolStatus, ToolsReport } from '../../shared/api';
-import { useApi } from '../app/preferences';
+import { useApi, usePreferences } from '../app/preferences';
+import { Button, Segmented } from '../components/ui';
 
 /** Dot colour per tool status; the label next to it carries the meaning. */
 const STATUS_DOT: Record<ToolStatus['status'], string> = {
@@ -72,14 +73,13 @@ function Tools() {
           <h2 className="text-heading text-fg">{t('settings.tools.title')}</h2>
           <p className="text-body text-fg-secondary">{t('settings.tools.intro')}</p>
         </div>
-        <button
-          type="button"
+        <Button
           onClick={() => void check()}
-          disabled={busy}
-          className="h-8 rounded-md border border-border-control bg-bg-control px-3 text-label text-fg hover:bg-bg-control-hover disabled:opacity-50"
+          loading={busy}
+          aria-label={busy ? t('settings.tools.checking') : undefined}
         >
-          {busy ? t('settings.tools.checking') : t('settings.tools.recheck')}
-        </button>
+          {t('settings.tools.recheck')}
+        </Button>
       </div>
 
       {error && <p className="mt-3 text-body text-danger">{t('settings.loadFailed', { message: error })}</p>}
@@ -133,6 +133,29 @@ function Tools() {
   );
 }
 
+function Appearance() {
+  const { t } = useTranslation();
+  const { themePreference, setThemePreference } = usePreferences();
+  return (
+    <section className={card} data-testid="appearance">
+      <h2 className="text-heading text-fg">{t('settings.appearance.title')}</h2>
+      <div className="mt-3 flex items-center gap-4">
+        <span className="w-48 text-body text-fg-secondary">{t('settings.appearance.theme')}</span>
+        <Segmented
+          label={t('settings.appearance.theme')}
+          value={themePreference}
+          onValueChange={setThemePreference}
+          options={[
+            { value: 'system', label: t('settings.appearance.system') },
+            { value: 'dark', label: t('settings.appearance.dark') },
+            { value: 'light', label: t('settings.appearance.light') },
+          ]}
+        />
+      </div>
+    </section>
+  );
+}
+
 export function Settings() {
   const { t } = useTranslation();
   const api = useApi();
@@ -145,6 +168,7 @@ export function Settings() {
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-6 p-8">
       <h1 className="text-title text-fg">{t('settings.title')}</h1>
+      <Appearance />
       <Tools />
       {info && <About info={info} />}
     </section>

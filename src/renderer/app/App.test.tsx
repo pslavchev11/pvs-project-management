@@ -31,14 +31,14 @@ describe('App shell on the mock API', () => {
     const api = createMockApi();
     render(<App api={api} mock />);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'bg' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'BG' }));
     });
     expect(navLabels()).toEqual(['Моите тикети', 'Всички тикети', 'Табло', 'Работен процес']);
     expect(screen.getByRole('button', { name: 'Нов тикет' })).toBeTruthy();
     expect(document.documentElement.lang).toBe('bg');
     expect(await api.invoke('settings.get', { key: 'ui.language' })).toMatchObject({ value: { value: 'bg' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'en' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'EN' }));
     });
     expect(navLabels()[2]).toBe('Board');
   });

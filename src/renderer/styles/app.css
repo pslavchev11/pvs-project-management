@@ -5,6 +5,22 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
+/*
+ * hover and focus-visible also match [data-force-state], so the Design page (#/design) can show those states
+ * without a pointer. Nothing else sets the attribute. hover keeps Tailwind's (hover: hover) guard.
+ */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-force-state~="hover"] {
+    @slot;
+  }
+}
+@custom-variant focus-visible (&:focus-visible, &[data-force-state~="focus-visible"]);
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -37,7 +53,8 @@
   }
 
   /* One focus ring for everything; components only add an offset colour when they sit on a filled surface. */
-  :focus-visible {
+  :focus-visible,
+  [data-force-state~="focus-visible"] {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }

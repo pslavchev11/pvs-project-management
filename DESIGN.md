@@ -230,7 +230,7 @@ darker (600 and 700) status shades so dots keep 3 : 1 on light columns.
 
 - Dark-first, with a light theme of the same token names behind `[data-theme="light"]`.
 - Tonal layering in cool blue-blacks; no drop shadows on in-page surfaces.
-- One accent (soft sky blue), used for the primary action, focus and workflow edges.
+- One accent (soft sky blue), used for primary actions, focus and workflow edges.
 - Status is a coloured dot plus a text label, never colour alone.
 - Small, dense type (14 px body, 13 px labels) in Inter, with tabular figures for numbers.
 
@@ -289,7 +289,9 @@ A near-monochrome blue-black room with one calm blue accent and eight small stat
 column, below the 4.5 : 1 text minimum, and several hues are worse on the light theme. Status labels are always `fg`
 or `fg-secondary`.
 
-**The One Light Rule.** Per view, only one control is filled with `accent`. Everything else is `bg-control` or ghost.
+**The One Light Rule.** Each region (the top bar, a banner, a dialog's footer) fills at most one control with
+`accent`: its main action, as with New ticket and Read the report in the mockup. Everything else is `bg-control` or
+ghost.
 
 **The Same Name Rule.** The light theme redefines the same tokens under `[data-theme="light"]`; components never
 branch on the theme. (In this file the light values carry a `light-` prefix, because frontmatter has one namespace.)
@@ -398,7 +400,7 @@ for the reason it is dimmed.
 
 - **Don't** use a status colour for text; Backlog indigo fails 4.5 : 1 on a column.
 - **Don't** add drop shadows, gradients or glows to in-page surfaces.
-- **Don't** fill more than one control per view with `accent`.
+- **Don't** fill more than one control per region with `accent`.
 - **Don't** set text below 12 px.
 - **Don't** invert the dark palette to get the light one; light values are chosen for contrast on their own.
 - **Don't** install **taste-skill** as a project skill in this repo. It is built for company websites (one section per
