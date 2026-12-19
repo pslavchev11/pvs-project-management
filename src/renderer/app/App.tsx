@@ -18,13 +18,10 @@ function Shell({ mock }: { mock: boolean }) {
   const { t } = useTranslation();
   const route = useRoute();
   return (
-    <div className="flex h-full flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex h-full flex-col bg-bg-page text-fg">
       <TopBar route={route} />
       {mock && (
-        <div
-          data-testid="mock-banner"
-          className="bg-indigo-50 px-4 py-1 text-center text-xs text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200"
-        >
+        <div data-testid="mock-banner" className="bg-bg-banner px-4 py-1 text-center text-caption text-fg-secondary">
           {t('app.mockBanner')}
         </div>
       )}

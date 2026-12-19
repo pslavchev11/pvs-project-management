@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next';
 import type { AppInfo, ToolStatus, ToolsReport } from '../../shared/api';
 import { useApi } from '../app/preferences';
 
-const STATUS_STYLE: Record<ToolStatus['status'], string> = {
-  ok: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  missing: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  'too-old': 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  error: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+/** Dot colour per tool status; the label next to it carries the meaning. */
+const STATUS_DOT: Record<ToolStatus['status'], string> = {
+  ok: 'bg-success',
+  missing: 'bg-fg-muted',
+  'too-old': 'bg-badge-attention',
+  error: 'bg-danger',
 };
 
-const card = 'rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900';
-const th = 'py-2 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
-const td = 'py-2 pr-4 align-top text-sm text-zinc-800 dark:text-zinc-200';
+const card = 'rounded-lg border border-border bg-bg-column p-5';
+const th = 'py-2 pr-4 text-left text-caption font-semibold text-fg-muted';
+const td = 'py-2 pr-4 align-top text-body text-fg';
 
 function About({ info }: { info: AppInfo }) {
   const { t } = useTranslation();
@@ -28,12 +29,12 @@ function About({ info }: { info: AppInfo }) {
   ];
   return (
     <section className={card} data-testid="about">
-      <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{t('settings.about.title')}</h2>
-      <dl className="mt-3 grid grid-cols-[12rem_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <h2 className="text-heading text-fg">{t('settings.about.title')}</h2>
+      <dl className="mt-3 grid grid-cols-[12rem_1fr] gap-x-4 gap-y-1.5 text-body">
         {rows.map(([key, value]) => (
           <div key={key} className="contents">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t(key)}</dt>
-            <dd className="break-all font-mono text-xs leading-5 text-zinc-800 dark:text-zinc-200">{value}</dd>
+            <dt className="text-fg-secondary">{t(key)}</dt>
+            <dd className="break-all font-mono text-mono text-fg">{value}</dd>
           </div>
         ))}
       </dl>
@@ -68,27 +69,25 @@ function Tools() {
     <section className={card} data-testid="tools">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{t('settings.tools.title')}</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings.tools.intro')}</p>
+          <h2 className="text-heading text-fg">{t('settings.tools.title')}</h2>
+          <p className="text-body text-fg-secondary">{t('settings.tools.intro')}</p>
         </div>
         <button
           type="button"
           onClick={() => void check()}
           disabled={busy}
-          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="h-8 rounded-md border border-border-control bg-bg-control px-3 text-label text-fg hover:bg-bg-control-hover disabled:opacity-50"
         >
           {busy ? t('settings.tools.checking') : t('settings.tools.recheck')}
         </button>
       </div>
 
-      {error && (
-        <p className="mt-3 text-sm text-red-700 dark:text-red-400">{t('settings.loadFailed', { message: error })}</p>
-      )}
+      {error && <p className="mt-3 text-body text-danger">{t('settings.loadFailed', { message: error })}</p>}
 
       {report && !report.worcaCanRun && (
         <p
           role="alert"
-          className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+          className="mt-3 rounded-md border border-group-agent-border bg-group-agent-bg p-3 text-body text-fg"
         >
           {t('settings.tools.worcaCannotRun', { min: nodeMin })}
         </p>
@@ -107,24 +106,25 @@ function Tools() {
             </thead>
             <tbody>
               {report.tools.map((tool) => (
-                <tr key={tool.name} data-tool={tool.name} className="border-t border-zinc-100 dark:border-zinc-800">
+                <tr key={tool.name} data-tool={tool.name} className="border-t border-border">
                   <td className={`${td} font-mono`}>{tool.name}</td>
                   <td className={td}>
                     <span
                       data-status={tool.status}
                       title={tool.message ?? undefined}
-                      className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_STYLE[tool.status]}`}
+                      className="inline-flex items-center gap-2 text-label text-fg-secondary"
                     >
+                      <span aria-hidden="true" className={`size-2 rounded-full ${STATUS_DOT[tool.status]}`} />
                       {t(`settings.tools.statuses.${tool.status}`)}
                     </span>
                   </td>
                   <td className={`${td} font-mono`}>{tool.version ?? '—'}</td>
-                  <td className={`${td} break-all font-mono text-xs`}>{tool.path ?? '—'}</td>
+                  <td className={`${td} break-all font-mono text-mono`}>{tool.path ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-3 text-caption text-fg-muted">
             {t('settings.tools.checkedAt', { time: new Date(report.checkedAt).toLocaleTimeString(i18n.language) })}
           </p>
         </>
@@ -144,7 +144,7 @@ export function Settings() {
 
   return (
     <section className="mx-auto flex max-w-5xl flex-col gap-6 p-8">
-      <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{t('settings.title')}</h1>
+      <h1 className="text-title text-fg">{t('settings.title')}</h1>
       <Tools />
       {info && <About info={info} />}
     </section>

@@ -40,7 +40,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "ws": "^8.23.2"
+    "ws": "^8.23.2",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "fractional-indexing": "^4.0.0",

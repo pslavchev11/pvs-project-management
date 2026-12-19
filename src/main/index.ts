@@ -1,6 +1,16 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, session, shell, webContents } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, session, shell, webContents } from 'electron';
 import type { AppInfo, PpmHandlers, ToolsReport } from '../shared/api';
+import {
+  BOOT_CHANNEL,
+  type BootInfo,
+  DEFAULT_THEME_PREFERENCE,
+  isThemePreference,
+  PAGE_BACKGROUND,
+  resolveTheme,
+  SETTING_THEME,
+  type ThemePreference,
+} from '../shared/theme';
 import { DB_FILE_NAME, openDatabase } from './db/client';
 import { createSettingsStore } from './db/settings';
 import { loadShellPath } from './env/shell-path';
@@ -45,6 +55,8 @@ function start(): void {
   const isAppUrl = createAppUrlCheck({ devServerUrl, indexHtmlPath });
 
   let mainWindow: BrowserWindow | null = null;
+  // Replaced once the database is open; until then every window starts on the default.
+  let themePreference = (): ThemePreference => DEFAULT_THEME_PREFERENCE;
 
   const openExternal = (url: string) => {
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
@@ -84,7 +96,8 @@ function start(): void {
       minWidth: 900,
       minHeight: 600,
       show: false,
-      backgroundColor: '#ffffff',
+      // The page's own background, so nothing flashes before the first paint.
+      backgroundColor: PAGE_BACKGROUND[resolveTheme(themePreference(), !nativeTheme.shouldUseDarkColors)],
       autoHideMenuBar: true,
       webPreferences: {
         preload: path.join(import.meta.dirname, '../preload/index.cjs'),
@@ -140,12 +153,23 @@ function start(): void {
         paths: { userData, db: dbFile, logs: logDir },
       });
 
+      const settings = createSettingsStore(db);
+      themePreference = () => {
+        const { value } = settings.get(SETTING_THEME);
+        return isThemePreference(value) ? value : DEFAULT_THEME_PREFERENCE;
+      };
+      // The preload asks synchronously before the page runs (see public/theme-boot.js). Only the app's own page.
+      ipcMain.on(BOOT_CHANNEL, (event) => {
+        const boot: BootInfo | null = isAppUrl(event.senderFrame?.url) ? { theme: themePreference() } : null;
+        event.returnValue = boot;
+      });
+
       // Every ticket change (board, and later the agent bridge) goes through this one service.
       const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
 
       const handlers: PpmHandlers = {
         ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools() }),
-        ...createSettingsHandlers({ store: createSettingsStore(db), bus }),
+        ...createSettingsHandlers({ store: settings, bus }),
         ...createTicketHandlers({ service: tickets }),
       };
       registerIpc({ ipc: ipcMain, handlers, isTrustedSender: isAppUrl, log });

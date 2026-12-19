@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createMockApi } from '../api/mock';
 import { initI18n } from '../i18n';
@@ -43,13 +43,35 @@ describe('App shell on the mock API', () => {
     expect(navLabels()[2]).toBe('Board');
   });
 
-  it('the theme toggle sets .dark on <html>', async () => {
-    render(<App api={createMockApi({ settings: { 'ui.theme': 'light' } })} mock />);
-    const toggle = await screen.findByTestId('theme-toggle');
+  it('the theme toggle sets data-theme on <html> and stores the choice', async () => {
+    const api = createMockApi({ settings: { 'ui.theme': 'light' } });
+    render(<App api={api} mock />);
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('light'));
     await act(async () => {
-      fireEvent.click(toggle);
+      fireEvent.click(screen.getByTestId('theme-toggle'));
     });
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(await api.invoke('settings.get', { key: 'ui.theme' })).toMatchObject({ value: { value: 'dark' } });
+  });
+
+  it.each([
+    [false, 'dark'],
+    [true, 'light'],
+  ])('the system preference follows the OS (prefers light: %s → %s)', async (prefersLight, expected) => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      ({
+        matches: query.includes('light') ? prefersLight : !prefersLight,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList) as typeof window.matchMedia;
+    try {
+      render(<App api={createMockApi({ settings: { 'ui.theme': 'system' } })} mock />);
+      await waitFor(() => expect(document.documentElement.dataset.theme).toBe(expected));
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('the settings page lists the tools from tools.check', async () => {

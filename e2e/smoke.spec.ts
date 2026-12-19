@@ -53,7 +53,7 @@ test('opens one window with the top bar, title PPM and a locked-down page', asyn
       // biome-ignore lint/style/noNonNullAssertion: the preload ran, asserted below
       ppmKeys: Object.keys(window.ppm!),
     }));
-    expect(surface).toEqual({ require: 'undefined', process: 'undefined', ppmKeys: ['invoke', 'on'] });
+    expect(surface).toEqual({ require: 'undefined', process: 'undefined', ppmKeys: ['initialTheme', 'invoke', 'on'] });
   } finally {
     await app.close();
   }
@@ -122,6 +122,41 @@ test('a setting and the language survive a restart; the DB lives in userData', a
     const read = await page.evaluate(() => window.ppm!.invoke('settings.get', { key: 'e2e.probe' }));
     expect(read).toEqual({ ok: true, value: { key: 'e2e.probe', found: true, value: { n: 42, s: 'ok' } } });
     await expect(page.getByRole('navigation').getByRole('link').nth(2)).toHaveText('Табло');
+  } finally {
+    await app.close();
+  }
+});
+
+test('the stored theme is on <html> before the app script runs, after a reload and a restart', async () => {
+  let { app, page } = await launch(userData);
+  try {
+    // A fresh profile: the preference is "system", resolved by theme-boot.js.
+    expect(await page.evaluate(() => window.ppm?.initialTheme)).toBe('system');
+    await page.evaluate(() =>
+      // biome-ignore lint/style/noNonNullAssertion: Electron page
+      window.ppm!.invoke('settings.set', { key: 'ui.theme', value: 'light' }),
+    );
+    // Record data-theme as soon as <body> exists, i.e. before the module script (React) has run.
+    await page.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState === 'interactive' && !('bootTheme' in window)) {
+          (window as { bootTheme?: string }).bootTheme = document.documentElement.dataset.theme ?? '';
+        }
+      });
+    });
+    await page.reload();
+    await expect(page.getByTestId('topbar')).toBeVisible();
+    expect(await page.evaluate(() => window.ppm?.initialTheme)).toBe('light');
+    expect(await page.evaluate(() => (window as { bootTheme?: string }).bootTheme)).toBe('light');
+  } finally {
+    await app.close();
+  }
+
+  ({ app, page } = await launch(userData));
+  try {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(bg).toBe('rgb(245, 247, 251)'); // light bg-page #f5f7fb
   } finally {
     await app.close();
   }
