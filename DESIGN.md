@@ -336,7 +336,7 @@ and one ambient shadow (`0 12px 32px rgb(2 6 13 / 0.45)`) so they separate from 
 Gently rounded and consistent: 4 px (`sm`) for small inline things such as tags and kbd hints, 6 px (`md`) for
 controls, 8 px (`lg`) for columns, cards and banners, 12 px (`xl`) for dialogs and drawers, and fully round for the
 space pill, avatars, badges and status dots. Borders are 1 px. Dashed 1 px borders are reserved for the two route
-groups (agent amber, person green) and for empty drop slots.
+groups (agent amber, person green) and for the drop target while dragging.
 
 ## Components
 
@@ -370,7 +370,9 @@ many lines as it needs (the Bulgarian report runs to two).
 
 **Avatar.** 24 px circle, `avatar` fill, initials in caption type and `on-avatar`.
 
-**Empty slot.** A `bg-column` area with a dashed `border` edge and centred `fg-muted` caption text ("No tickets").
+**Empty slot.** Centred `fg-muted` caption text ("No tickets") on the column's own `bg-column` surface, with no
+edge of its own, so the column never holds a card inside a card. While a ticket is dragged over a column that can take
+it, the slot shows a dashed 1 px `border-control` outline as the drop target.
 
 **Dialog and Drawer.** `bg-raised`, 12 px radius (drawer: square on the docked edge), heading type title, close
 button top right, focus trapped and returned to the opener, Escape closes, `scrim` behind.

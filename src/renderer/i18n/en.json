@@ -99,7 +99,8 @@
       "focus": "Focus",
       "disabled": "Disabled",
       "loading": "Loading",
-      "dimmed": "Dimmed"
+      "dimmed": "Dimmed",
+      "dropTarget": "Drop target"
     },
     "sections": {
       "buttons": "Buttons",
@@ -158,7 +159,8 @@
       "movedTitle": "Moved to Ready",
       "movedBody": "PPM-42 is queued for the agent.",
       "failedTitle": "Couldn't move the ticket",
-      "failedBody": "In review needs an open pull request. Open one, then try again."
+      "failedBody": "In review needs an open pull request. Open one, then try again.",
+      "dropHere": "Drop here"
     }
   }
 }

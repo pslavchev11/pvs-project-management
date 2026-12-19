@@ -359,14 +359,14 @@ function Columns() {
           <EmptySlot>{t('design.sample.noTickets')}</EmptySlot>
         </Column>
         <Column status="needs_human" count={0}>
-          <EmptySlot dimmed>{t('design.sample.cannotMove')}</EmptySlot>
+          <EmptySlot dropTarget>{t('design.sample.dropHere')}</EmptySlot>
         </Column>
         <Column status="in_review" count={0} dimmed>
           <EmptySlot>{t('design.sample.cannotMove')}</EmptySlot>
         </Column>
       </div>
       <p className="text-caption text-fg-muted">
-        {t('design.states.default')} · {t('design.states.dimmed')}
+        {t('design.states.default')} · {t('design.states.dropTarget')} · {t('design.states.dimmed')}
       </p>
       <div className="flex gap-2">
         <div className="w-60 rounded-lg border border-dashed border-group-agent-border bg-group-agent-bg p-3 text-caption text-fg-secondary">
@@ -486,6 +486,7 @@ export function DesignPage() {
         <Banner
           icon={<ReportIcon />}
           title={t('design.sample.reportTitle')}
+          titleLevel={3}
           action={<Button variant="primary">{t('design.sample.readReport')}</Button>}
         >
           {t('design.sample.reportBody')}

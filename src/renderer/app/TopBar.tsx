@@ -64,7 +64,7 @@ export function TopBar({ route }: { route: Match }) {
   return (
     <header
       data-testid="topbar"
-      className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-bg-header px-4"
+      className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-bg-header px-4 lg:gap-4"
     >
       <a href={href('/board')} className="flex shrink-0 items-center gap-2 rounded-md" aria-label={t('topbar.home')}>
         <Logo />
@@ -88,7 +88,8 @@ export function TopBar({ route }: { route: Match }) {
               key={r.id}
               href={href(r.path)}
               aria-current={active ? 'page' : undefined}
-              className={`min-w-0 truncate rounded-md px-3 py-1.5 text-label transition-colors duration-150 ease-standard ${
+              title={t(r.labelKey)}
+              className={`min-w-0 truncate rounded-md px-2 py-1.5 lg:px-3 text-label transition-colors duration-150 ease-standard ${
                 active
                   ? 'bg-bg-nav-active text-fg-nav-active'
                   : 'text-fg-secondary hover:bg-bg-control-hover hover:text-fg'
@@ -105,7 +106,8 @@ export function TopBar({ route }: { route: Match }) {
           {/* A disabled button gets no pointer events; the span keeps the tooltip reachable. */}
           <span tabIndex={-1} className="inline-flex">
             <Button variant="primary" disabled icon={<PlusIcon size="sm" />}>
-              {t('topbar.newTicket')}
+              {/* Icon only below 1024 px, so the nav keeps room for its (longer, in BG) labels. */}
+              <span className="max-lg:sr-only">{t('topbar.newTicket')}</span>
             </Button>
           </span>
         </Tooltip>

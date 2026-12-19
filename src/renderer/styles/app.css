@@ -69,8 +69,10 @@
     scrollbar-color: var(--color-border-control) transparent;
   }
 
+  /* Decorative motion collapses to an instant change. Essential motion (a loading spinner, which is the only sign
+     that work is happening) opts out with data-motion="essential" and slows down instead. */
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not([data-motion="essential"]),
     ::before,
     ::after {
       /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat component transitions */
@@ -81,6 +83,9 @@
       transition-duration: 0.01ms !important;
       /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat component transitions */
       scroll-behavior: auto !important;
+    }
+    [data-motion="essential"] {
+      animation-duration: 1.6s;
     }
   }
 }

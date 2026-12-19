@@ -80,10 +80,16 @@ export const PlusIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Indeterminate progress. Under reduced motion it stops (one short iteration) and stays a visible arc. */
+/** Indeterminate progress. Essential motion: under reduced motion it keeps turning, at half speed (app.css). */
 export function Spinner({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={`size-4 animate-spin ${className ?? ''}`}>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      data-motion="essential"
+      className={`size-4 animate-spin ${className ?? ''}`}
+    >
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.5" />
       <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
