@@ -21,7 +21,7 @@ shift on the rest was not checked by the tool. All hover styles change only colo
 
 | # | Dimension | Score | Key finding |
 |---|---|---|---|
-| 1 | Accessibility | 3 | Contrast proven by test in both themes; keyboard paths work. The disabled New ticket's reason is not reachable by keyboard (F5). |
+| 1 | Accessibility | 3 | Contrast proven by test in both themes; keyboard paths work. (F5, the unreachable New ticket reason, was fixed after this audit.) |
 | 2 | Performance | 3 | One 507 kB JS bundle (158 kB gzip) including Radix; fonts load per script by `unicode-range`; the Design page is lazy and absent from production. No per-route splitting yet. |
 | 3 | Theming | 4 | Tailwind's palette, sizes and radii are reset, so only tokens compile; both themes share token names; the theme is set before first paint. |
 | 4 | Responsive | 3 | Desktop window 900–1280+ px checked in EN and BG. Nothing below the 900 px minimum window. |
@@ -61,7 +61,7 @@ tool, laid out as a state matrix, and is not meant to persuade.
 | F2 | P2 | `TopBar` at 900 px, BG | Nav labels truncated to "Таб…". | **Fixed**: below 1024 px New ticket is icon-only (label kept for screen readers) and nav padding tightens; full labels also in `title`. |
 | F3 | P2 | `app.css` reduced motion | The global kill froze the loading spinner, the only sign that work is running. | **Fixed**: `data-motion="essential"` opts the spinner out; it turns at half speed. |
 | F4 | P3 | `Banner` | Title was always `h2`, so it nested wrongly inside a section. | **Fixed**: `titleLevel` prop. |
-| F5 | P3 | `TopBar` New ticket | Disabled button: its tooltip ("comes with the board") is unreachable by keyboard. | Open: goes away when plan 5 enables New ticket. |
+| F5 | P3 | `TopBar` New ticket | Disabled button: its tooltip ("comes with the board") is unreachable by keyboard. | **Fixed** (code review): `aria-disabled` keeps it focusable; the reason is also its `aria-describedby`. |
 | F6 | P3 | `TopBar` language | Segments are named "EN" / "BG" (full names only in `title`). | Open. |
 | F7 | P3 | bundle | No per-route code splitting. | Open: revisit when the board lands. |
 
