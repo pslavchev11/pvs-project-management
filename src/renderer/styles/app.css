@@ -29,6 +29,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Numbers line up in tables and timestamps; elsewhere use the tabular-nums utility (DESIGN.md, The Tabular Rule). */
+  td,
+  th,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* One focus ring for everything; components only add an offset colour when they sit on a filled surface. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
