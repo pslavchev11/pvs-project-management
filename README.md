@@ -33,7 +33,7 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
   Electron and plain-Node Vitest: the DB tests run the same driver the app uses. Same choice worca made. WAL,
   `foreign_keys=ON`, `busy_timeout=5000`; forward-only numbered migrations in `src/main/db/migrations/`.
 - **All privileged work lives in main.** The renderer is sandboxed (`contextIsolation`, no `nodeIntegration`,
-  `sandbox`), sees only `window.ppm = { invoke, on }`, and depends on the `PpmApi` interface
+  `sandbox`), sees only `window.ppm = { invoke, on, initialTheme }`, and depends on the `PpmApi` interface
   (`src/shared/api.ts`), never on Electron. Without `window.ppm` (a plain browser) it uses the mock.
 - **IPC never throws.** Every channel answers a `Result` (`{ ok, value }` or `{ ok: false, error: { code, … } }`),
   validated with the same zod schemas on input and output, in main and in the mock alike.
@@ -42,3 +42,27 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
   use another folder (the e2e tests do; it also lets you run a second, separate PPM).
 - **PATH.** On macOS/Linux, main merges the login shell's `PATH` before spawning anything, so tools installed via
   Homebrew/nvm/npm are found when the app is started from Finder or the Dock. Settings → Tools shows what was found.
+
+## Design foundation (plan 4)
+
+- **Spec:** `PRODUCT.md` (who and why) and `DESIGN.md` (tokens in YAML frontmatter, then the rules). The tokens
+  were sampled from the mockup screenshots.
+- **Tokens:** `src/renderer/styles/tokens.css`, a Tailwind v4 `@theme` block that resets the default palette, type
+  sizes and radii, so only tokens compile. Dark is the default; `[data-theme="light"]` redefines the same names.
+  `test/design-tokens.test.ts` keeps the file equal to DESIGN.md's frontmatter and checks contrast in both themes.
+- **Theme:** system / dark / light (Settings → Appearance; default system). The preload reads the stored value
+  synchronously and `public/theme-boot.js` sets `data-theme` before first paint, so a launch never flashes.
+- **Primitives:** `src/renderer/components/ui/` (Radix underneath for focus and keyboard). `npm run dev:web`, then
+  open `http://localhost:5173/#/design` (dev builds only) to see every primitive in every state; switch dark/light
+  and EN/BG there.
+- **impeccable** (pinned dev dependency, skill in `.claude/skills/impeccable`):
+  - `npx impeccable detect src/renderer` runs the source rules.
+  - `npx impeccable detect http://localhost:5173/#/design` (with `dev:web` running) runs the rendered rules.
+  - CI runs both. Ignores live in `.impeccable/config.json` and each has a reason.
+  - To get the design hook that scans every UI file Claude Code edits, run
+    `npx impeccable install -y --providers=claude --scope=project` once. It writes your untracked
+    `.claude/settings.local.json`. Then reload Claude Code.
+  - Don't define an `impeccable:manual-edit-validate` script in package.json: impeccable's live mode runs it.
+  - Last review: `docs/design/review-design-page.md`.
+- **taste-skill** is not installed here; DESIGN.md (Do's and Don'ts) explains why.
+
