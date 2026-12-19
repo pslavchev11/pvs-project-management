@@ -12,7 +12,10 @@ export const ROUTES = [
 ] as const;
 
 export type RouteId = (typeof ROUTES)[number]['id'];
-export type Match = { id: RouteId; path: string } | { id: 'notFound'; path: string };
+export type Match = { id: RouteId | 'design'; path: string } | { id: 'notFound'; path: string };
+
+/** Every UI primitive in every state (pages/DesignPage). Dev builds only: not in the nav, not in a packaged app. */
+export const DESIGN_PATH = '/design';
 
 export const DEFAULT_PATH = '/board';
 
@@ -23,7 +26,8 @@ export function pathFromHash(hash: string): string {
   return path === '' || path === '/' ? DEFAULT_PATH : path;
 }
 
-export function matchPath(path: string): Match {
+export function matchPath(path: string, dev: boolean = import.meta.env.DEV): Match {
+  if (dev && path === DESIGN_PATH) return { id: 'design', path };
   const route = ROUTES.find((r) => r.path === path);
   return route ? { id: route.id, path } : { id: 'notFound', path };
 }

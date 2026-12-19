@@ -1,34 +1,69 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { PpmApi } from '../../shared/api';
+import {
+  DEFAULT_THEME_PREFERENCE,
+  isThemePreference,
+  resolveTheme,
+  SETTING_THEME,
+  type Theme,
+  type ThemePreference,
+} from '../../shared/theme';
 import { setLanguage as applyLanguage, DEFAULT_LANGUAGE, isLanguage, type Language } from '../i18n';
 
-export type Theme = 'light' | 'dark';
-const isTheme = (v: unknown): v is Theme => v === 'light' || v === 'dark';
-
+export type { Theme, ThemePreference };
+export { SETTING_THEME };
 export const SETTING_LANGUAGE = 'ui.language';
-export const SETTING_THEME = 'ui.theme';
 
 interface Preferences {
   language: Language;
+  /** What the user chose: system, dark or light. */
+  themePreference: ThemePreference;
+  /** What is shown: the preference, with `system` resolved against the OS. */
   theme: Theme;
   setLanguage(language: Language): void;
-  setTheme(theme: Theme): void;
+  setThemePreference(preference: ThemePreference): void;
 }
 
 const PreferencesContext = createContext<Preferences | null>(null);
 
-const systemTheme = (): Theme =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+const LIGHT_QUERY = '(prefers-color-scheme: light)';
+const subscribeSystem = (onChange: () => void) => {
+  const mq = window.matchMedia?.(LIGHT_QUERY);
+  mq?.addEventListener('change', onChange);
+  return () => mq?.removeEventListener('change', onChange);
+};
+const systemPrefersLight = () => window.matchMedia?.(LIGHT_QUERY).matches ?? false;
 
+/** Same attribute public/theme-boot.js sets before first paint. */
 export function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
 }
+
+const initialPreference = (): ThemePreference => {
+  const fromPreload = typeof window !== 'undefined' ? window.ppm?.initialTheme : undefined;
+  return isThemePreference(fromPreload) ? fromPreload : DEFAULT_THEME_PREFERENCE;
+};
 
 /** Language and theme, stored through `settings.*` so they survive a restart (in Electron). */
 export function PreferencesProvider({ api, children }: { api: PpmApi; children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
-  const [theme, setThemeState] = useState<Theme>(systemTheme);
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(initialPreference);
+  const prefersLight = useSyncExternalStore(subscribeSystem, systemPrefersLight, () => false);
+  const theme = resolveTheme(themePreference, prefersLight);
+  // Set once the user picks a value, so the stored value loading late never overwrites that choice.
+  const languageChosen = useRef(false);
+  const themeChosen = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,8 +73,8 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
         api.invoke('settings.get', { key: SETTING_THEME }),
       ]);
       if (cancelled) return;
-      if (lang.ok && isLanguage(lang.value.value)) setLanguageState(lang.value.value);
-      if (th.ok && isTheme(th.value.value)) setThemeState(th.value.value);
+      if (!languageChosen.current && lang.ok && isLanguage(lang.value.value)) setLanguageState(lang.value.value);
+      if (!themeChosen.current && th.ok && isThemePreference(th.value.value)) setThemePreferenceState(th.value.value);
     })();
     return () => {
       cancelled = true;
@@ -54,20 +89,25 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
 
   const setLanguage = useCallback(
     (next: Language) => {
+      languageChosen.current = true;
       setLanguageState(next);
       void api.invoke('settings.set', { key: SETTING_LANGUAGE, value: next });
     },
     [api],
   );
-  const setTheme = useCallback(
-    (next: Theme) => {
-      setThemeState(next);
+  const setThemePreference = useCallback(
+    (next: ThemePreference) => {
+      themeChosen.current = true;
+      setThemePreferenceState(next);
       void api.invoke('settings.set', { key: SETTING_THEME, value: next });
     },
     [api],
   );
 
-  const value = useMemo(() => ({ language, theme, setLanguage, setTheme }), [language, theme, setLanguage, setTheme]);
+  const value = useMemo(
+    () => ({ language, themePreference, theme, setLanguage, setThemePreference }),
+    [language, themePreference, theme, setLanguage, setThemePreference],
+  );
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 

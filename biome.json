@@ -14,6 +14,7 @@
       "!**/playwright-report",
       "!test/fixtures",
       "!.idea",
+      "!.claude",
       "!**/package-lock.json"
     ]
   },

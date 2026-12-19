@@ -9,6 +9,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # impeccable: no update check or telemetry from CI.
+  IMPECCABLE_NO_UPDATE_CHECK: 1
+  DO_NOT_TRACK: 1
+
 jobs:
   check:
     name: ${{ matrix.os }}
@@ -29,6 +34,9 @@ jobs:
 
       - run: npm run typecheck
       - run: npm run lint
+      # impeccable's source rules. Exit 2 = findings, 1 = could not scan: both fail the step.
+      - name: Design detector (source)
+        run: npx impeccable detect --github src/renderer
       - run: npm test
       - run: npm run check:fixtures
 
@@ -54,3 +62,46 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # impeccable's rendered rules (contrast, tiny text, overflow …) need a real page: the renderer in a browser on the
+  # mock API (npm run dev:web), scanned at #/design, where every primitive is shown in every state.
+  design-rendered:
+    name: design detector (rendered)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Ubuntu 24.04 blocks the user namespaces Chrome's sandbox needs (same as the e2e job).
+      - name: Allow Chromium sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Start the renderer on the mock API
+        run: |
+          npm run dev:web > dev-web.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5173/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "dev:web did not start"; cat dev-web.log; exit 1
+
+      # Exit 2 = findings, 1 = could not scan (e.g. a blank page): both fail the job.
+      - name: Design detector (rendered #/design)
+        env:
+          IMPECCABLE_BROWSER: /usr/bin/google-chrome
+        run: npx impeccable detect --github "http://localhost:5173/#/design"
+
+      - name: Design detector (rendered board and settings)
+        env:
+          IMPECCABLE_BROWSER: /usr/bin/google-chrome
+        run: npx impeccable detect --github "http://localhost:5173/#/board" "http://localhost:5173/#/settings"
+
+      - name: dev:web log
+        if: failure()
+        run: cat dev-web.log
