@@ -30,6 +30,33 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('a loading submit button does not submit its form', () => {
+    const onSubmit = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading>
+          Send
+        </Button>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('aria-disabled keeps the button focusable but ignores clicks', () => {
+    const onClick = vi.fn();
+    render(
+      <Button aria-disabled="true" onClick={onClick}>
+        Later
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Later' });
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('defaults to type="button" so it never submits a form by accident', () => {
     render(<Button>Go</Button>);
     expect(screen.getByRole('button').getAttribute('type')).toBe('button');
@@ -57,6 +84,12 @@ describe('Badge', () => {
   ])('count %d shows %s', (count, shown) => {
     render(<Badge tone="attention" count={count} />);
     expect(screen.getByText(shown)).toBeTruthy();
+  });
+
+  it('a label replaces the bare number for screen readers', () => {
+    render(<Badge tone="attention" count={4} label="4 unread" />);
+    expect(screen.getByText('4 unread').className).toContain('sr-only');
+    expect(screen.getByText('4').getAttribute('aria-hidden')).toBe('true');
   });
 });
 

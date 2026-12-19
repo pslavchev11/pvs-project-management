@@ -10,6 +10,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   window.location.hash = '';
+  // applyTheme writes to <html>, which outlives each render: no test may inherit the last one's theme.
+  delete document.documentElement.dataset.theme;
 });
 
 const navLabels = () =>
@@ -67,11 +69,45 @@ describe('App shell on the mock API', () => {
         removeEventListener: () => {},
       }) as unknown as MediaQueryList) as typeof window.matchMedia;
     try {
+      // Start from the opposite theme, so the assertion can only pass if the provider set it.
+      document.documentElement.dataset.theme = expected === 'dark' ? 'light' : 'dark';
       render(<App api={createMockApi({ settings: { 'ui.theme': 'system' } })} mock />);
       await waitFor(() => expect(document.documentElement.dataset.theme).toBe(expected));
     } finally {
       window.matchMedia = original;
     }
+  });
+
+  it('a stored theme that loads late does not undo a choice the user already made', async () => {
+    const api = createMockApi({ settings: { 'ui.theme': 'dark' } });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const slow: typeof api = {
+      ...api,
+      // The read happens now (sees the stored "dark"); only its answer arrives late.
+      invoke: (async (channel: string, input: unknown) => {
+        const answer = await (api.invoke as (c: string, i: unknown) => Promise<unknown>)(channel, input);
+        if (channel === 'settings.get') await gate;
+        return answer;
+      }) as typeof api.invoke,
+    };
+    render(<App api={slow} mock />);
+    const toggle = await screen.findByTestId('theme-toggle');
+    // Before the stored "dark" arrives: the default resolves to light (jsdom's OS), toggle → dark → toggle → light.
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    await act(async () => {
+      fireEvent.click(toggle);
+    });
+    const chosen = document.documentElement.dataset.theme;
+    await act(async () => {
+      release();
+      await gate;
+    });
+    expect(document.documentElement.dataset.theme).toBe(chosen);
   });
 
   it('the settings page lists the tools from tools.check', async () => {

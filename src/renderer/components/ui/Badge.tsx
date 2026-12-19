@@ -4,13 +4,26 @@ import { cx } from './cx';
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   /** `attention`: a count that needs the user (amber). `neutral`: a quiet tag. */
   tone?: 'attention' | 'neutral';
-  /** Shown as a number, capped at `max` ("99+"). Give the badge an aria-label that says what is counted. */
+  /** Shown as a number, capped at `max` ("99+"). */
   count?: number;
   max?: number;
+  /**
+   * What screen readers hear instead of the bare number ("4 unread"). A span has no role, so aria-label on it is
+   * ignored: this renders visually hidden text and hides the number from assistive tech.
+   */
+  label?: string;
 }
 
-export function Badge({ tone = 'neutral', count, max = 99, className, children, ...rest }: BadgeProps) {
-  const content = count === undefined ? children : count > max ? `${max}+` : String(count);
+export function Badge({ tone = 'neutral', count, max = 99, label, className, children, ...rest }: BadgeProps) {
+  const shown = count === undefined ? children : count > max ? `${max}+` : String(count);
+  const content = label ? (
+    <>
+      <span aria-hidden="true">{shown}</span>
+      <span className="sr-only">{label}</span>
+    </>
+  ) : (
+    shown
+  );
   return (
     <span
       className={cx(

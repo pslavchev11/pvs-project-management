@@ -63,15 +63,27 @@ const COLOR_TOKENS = [
 ] as const;
 
 /** Puts `data-force-state` on the first control inside, so it renders hovered or focused. */
-function Forced({ state, target, children }: { state: State; target?: string; children: ReactNode }) {
+function Forced({
+  state,
+  target,
+  watch,
+  children,
+}: {
+  state: State;
+  target?: string;
+  /** Re-pick the target when this changes (e.g. the selected segment, which moves `target` to another element). */
+  watch?: unknown;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `watch` is only a re-run trigger
   useEffect(() => {
     const forced = state === 'hover' ? 'hover' : state === 'focus' ? 'focus-visible' : null;
     if (!forced) return;
     const el = ref.current?.querySelector(target ?? 'button, [role="combobox"], a');
     el?.setAttribute('data-force-state', forced);
     return () => el?.removeAttribute('data-force-state');
-  }, [state, target]);
+  }, [state, target, watch]);
   return (
     <div ref={ref} className="flex min-w-0 items-center">
       {children}
@@ -195,7 +207,7 @@ function Badges() {
   return (
     <div className="flex flex-wrap items-center gap-6">
       {[3, 12, 140].map((n) => (
-        <Badge key={n} tone="attention" count={n} aria-label={t('design.sample.unread', { count: n })} />
+        <Badge key={n} tone="attention" count={n} label={t('design.sample.unread', { count: n })} />
       ))}
       <span className="relative inline-flex">
         <IconButton label={t('design.sample.notifications')}>
@@ -204,7 +216,7 @@ function Badges() {
         <Badge
           tone="attention"
           count={4}
-          aria-label={t('design.sample.unread', { count: 4 })}
+          label={t('design.sample.unread', { count: 4 })}
           className="absolute -top-0.5 -right-0.5"
         />
       </span>
@@ -250,7 +262,7 @@ function SegmentedControls() {
       {NO_LOADING.map((s) => (
         <div key={s} className="contents">
           <span className="truncate text-caption text-fg-muted">{t(`design.states.${s}`)}</span>
-          <Forced state={s} target='[role="radio"][data-state="off"]'>
+          <Forced state={s} target='[role="radio"][data-state="off"]' watch={view}>
             <Segmented<View>
               label={t('design.sample.views')}
               value={view}

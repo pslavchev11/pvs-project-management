@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MOCK_SPACE } from '../api/mock';
 import { Button, ChevronDownIcon, IconButton, PlusIcon, Segmented, Tooltip } from '../components/ui';
@@ -59,6 +60,7 @@ function GearIcon() {
 export function TopBar({ route }: { route: Match }) {
   const { t } = useTranslation();
   const { language, setLanguage, theme, setThemePreference } = usePreferences();
+  const newTicketReasonId = useId();
   const themeLabel = t(theme === 'dark' ? 'topbar.theme.toLight' : 'topbar.theme.toDark');
 
   return (
@@ -102,15 +104,22 @@ export function TopBar({ route }: { route: Match }) {
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* aria-disabled, not disabled: the button stays focusable, so keyboard users get the tooltip and screen
+            readers the description saying why it is off. */}
         <Tooltip content={t('topbar.newTicketLater')}>
-          {/* A disabled button gets no pointer events; the span keeps the tooltip reachable. */}
-          <span tabIndex={-1} className="inline-flex">
-            <Button variant="primary" disabled icon={<PlusIcon size="sm" />}>
-              {/* Icon only below 1024 px, so the nav keeps room for its (longer, in BG) labels. */}
-              <span className="max-lg:sr-only">{t('topbar.newTicket')}</span>
-            </Button>
-          </span>
+          <Button
+            variant="primary"
+            aria-disabled="true"
+            aria-describedby={newTicketReasonId}
+            icon={<PlusIcon size="sm" />}
+          >
+            {/* Icon only below 1024 px, so the nav keeps room for its (longer, in BG) labels. */}
+            <span className="max-lg:sr-only">{t('topbar.newTicket')}</span>
+          </Button>
         </Tooltip>
+        <span id={newTicketReasonId} className="sr-only">
+          {t('topbar.newTicketLater')}
+        </span>
 
         <Segmented<Language>
           label={t('topbar.language')}

@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -60,6 +61,9 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(initialPreference);
   const prefersLight = useSyncExternalStore(subscribeSystem, systemPrefersLight, () => false);
   const theme = resolveTheme(themePreference, prefersLight);
+  // Set once the user picks a value, so the stored value loading late never overwrites that choice.
+  const languageChosen = useRef(false);
+  const themeChosen = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,8 +73,8 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
         api.invoke('settings.get', { key: SETTING_THEME }),
       ]);
       if (cancelled) return;
-      if (lang.ok && isLanguage(lang.value.value)) setLanguageState(lang.value.value);
-      if (th.ok && isThemePreference(th.value.value)) setThemePreferenceState(th.value.value);
+      if (!languageChosen.current && lang.ok && isLanguage(lang.value.value)) setLanguageState(lang.value.value);
+      if (!themeChosen.current && th.ok && isThemePreference(th.value.value)) setThemePreferenceState(th.value.value);
     })();
     return () => {
       cancelled = true;
@@ -85,6 +89,7 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
 
   const setLanguage = useCallback(
     (next: Language) => {
+      languageChosen.current = true;
       setLanguageState(next);
       void api.invoke('settings.set', { key: SETTING_LANGUAGE, value: next });
     },
@@ -92,6 +97,7 @@ export function PreferencesProvider({ api, children }: { api: PpmApi; children: 
   );
   const setThemePreference = useCallback(
     (next: ThemePreference) => {
+      themeChosen.current = true;
       setThemePreferenceState(next);
       void api.invoke('settings.set', { key: SETTING_THEME, value: next });
     },
