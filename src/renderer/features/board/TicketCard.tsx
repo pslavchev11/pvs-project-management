@@ -60,7 +60,7 @@ export function TicketCard({
           {ticket.owner && <Avatar name={personName(t, ticket.owner)} />}
         </span>
       </div>
-      <p className="line-clamp-2 text-body text-fg [overflow-wrap:anywhere]">{ticket.title}</p>
+      <p className="line-clamp-2 text-body text-pretty text-fg [overflow-wrap:anywhere]">{ticket.title}</p>
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <RouteBadge route={ticket.route} t={t} />
         {systemName && (

@@ -14,7 +14,7 @@ export function AgentPanel({ ticket }: { ticket: Ticket }) {
       data-testid="agent-panel"
       className="rounded-lg border border-dashed border-group-agent-border bg-group-agent-bg p-3"
     >
-      <h3 id={`agent-${ticket.id}`} className="flex items-center gap-2 text-label font-semibold text-fg">
+      <h3 id={`agent-${ticket.id}`} className="flex items-center gap-2 text-heading text-fg">
         <AgentIcon size="sm" className="text-fg-secondary" />
         {t('agentPanel.title')}
       </h3>

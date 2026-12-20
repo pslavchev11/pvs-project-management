@@ -57,7 +57,7 @@ export function ReviewPanel({
 
   return (
     <section aria-labelledby={`review-${ticket.id}`} data-testid="review-panel" className="rounded-lg bg-bg-column p-3">
-      <h3 id={`review-${ticket.id}`} className="text-label font-semibold text-fg">
+      <h3 id={`review-${ticket.id}`} className="text-heading text-fg">
         {t('review.title')}
       </h3>
       {pr ? (

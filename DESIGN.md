@@ -59,7 +59,7 @@ colors:
   light-border-control: "#748093"
   light-scrim: "#0d162666"
   light-danger: "#c70036"
-  light-success: "#00813a"
+  light-success: "#007a37"
   light-badge-attention: "#ffb900"
   light-on-badge-attention: "#1a1200"
   light-avatar: "#326ec0"

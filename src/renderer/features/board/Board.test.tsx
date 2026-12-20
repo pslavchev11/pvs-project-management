@@ -40,7 +40,7 @@ describe('Board on the mock API', () => {
     ]);
     expect(within(column('needs_info')).getByText('No tickets')).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Show rejected' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
     });
     expect(columns().at(-1)?.dataset.column).toBe('rejected');
     expect(window.location.hash).toBe('#/board?rejected=1');

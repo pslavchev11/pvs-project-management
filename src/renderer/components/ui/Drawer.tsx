@@ -42,11 +42,11 @@ export function Drawer({
         <D.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
-          className={`fixed inset-y-0 right-0 z-50 flex ${size === 'lg' ? 'w-[min(40rem,100vw)]' : 'w-[min(30rem,100vw)]'} animate-drawer-in flex-col rounded-l-xl border-l border-border bg-bg-raised text-fg shadow-overlay`}
+          className={`fixed inset-y-0 right-0 z-50 flex ${size === 'lg' ? 'w-[min(40rem,100vw)]' : 'w-[min(30rem,100vw)]'} animate-drawer-in flex-col border-l border-border bg-bg-raised text-fg shadow-overlay`}
         >
           <div className="flex items-start gap-4 border-b border-border px-6 py-4">
             <div className="min-w-0 flex-1">
-              <D.Title className="text-heading text-fg">{title}</D.Title>
+              <D.Title className="text-title text-fg">{title}</D.Title>
               {description && (
                 <D.Description className="mt-0.5 text-body text-fg-secondary">{description}</D.Description>
               )}

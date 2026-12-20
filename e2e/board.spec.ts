@@ -166,14 +166,21 @@ test.describe('board on the mock @web', () => {
 
     // Needs info → Submitted (answer), then Submitted → Backlog (approve), keyboard only.
     await page.keyboard.press('m');
+    // The menu lists the moves once the ticket's actions have loaded.
+    await expect(page.getByRole('menuitem', { name: /Submitted/ })).toBeVisible();
     await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: /Submitted/ })).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog').getByRole('textbox')).toBeFocused();
     await page.keyboard.type('Chrome and Safari');
     await page.keyboard.press('Control+Enter');
     await expect(card(page, 'TRV-1')).toHaveAttribute('data-status', 'submitted');
-    await card(page, 'TRV-1').focus();
+    await expect(card(page, 'TRV-1')).toBeFocused();
     await page.keyboard.press('m');
-    await page.getByRole('menuitem', { name: /Backlog/ }).focus();
+    await expect(page.getByRole('menuitem', { name: /Backlog/ })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: /Backlog/ })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(card(page, 'TRV-1')).toHaveAttribute('data-status', 'backlog');
 

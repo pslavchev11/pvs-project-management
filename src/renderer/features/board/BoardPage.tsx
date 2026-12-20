@@ -73,8 +73,8 @@ export function BoardPage({ route }: { route: Match }) {
         <FilterBar filters={filters} onChange={setFilters} tickets={tickets.data ?? []} systems={systems.data ?? []} />
         {!onBacklog && (
           <Button
-            variant="ghost"
-            className="ml-auto"
+            // A toggle keeps one label; aria-pressed and the pressed style say whether it is on.
+            className={cx('ml-auto', showRejected && 'border-accent bg-bg-nav-active text-fg-nav-active')}
             aria-pressed={showRejected}
             onClick={() =>
               updateHashQuery((q) => {
@@ -83,7 +83,7 @@ export function BoardPage({ route }: { route: Match }) {
               })
             }
           >
-            {t(showRejected ? 'board.hideRejected' : 'board.showRejected')}
+            {t('board.showRejected')}
           </Button>
         )}
       </div>
