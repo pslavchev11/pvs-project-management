@@ -8,7 +8,6 @@
  * - Same column: reorder in Backlog and Ready, nothing elsewhere.
  */
 import {
-  type Announcements,
   type CollisionDetection,
   closestCorners,
   DndContext,
@@ -45,6 +44,7 @@ import { type Pending, usePendingMap, useTicketWrites } from '../../data/writes'
 import { errorText, noStepText, refusalText } from '../../lib/labels';
 import { Column } from './Column';
 import { buildColumns, type ColumnView } from './columns';
+import { dndAccessibility } from './dnd-a11y';
 import { MoveToMenu } from './MoveToMenu';
 import { focusTicket, type MoveSpec, useMoves } from './moves';
 import { TicketCard } from './TicketCard';
@@ -315,18 +315,10 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
   );
 
   const name = (id: string | number) => tickets?.find((x) => x.id === id)?.key ?? String(id);
-  const where = (over: DragEndEvent['over']) => {
-    const s = statusOf(over);
-    return s ? t(`status.${s}`) : '';
-  };
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => t('board.dnd.picked', { key: name(active.id) }),
-    onDragOver: ({ active, over }) =>
-      over ? t('board.dnd.over', { key: name(active.id), column: where(over) }) : t('board.dnd.nowhere'),
-    onDragEnd: ({ active, over }) =>
-      over ? t('board.dnd.dropped', { key: name(active.id), column: where(over) }) : t('board.dnd.cancelled'),
-    onDragCancel: () => t('board.dnd.cancelled'),
-  };
+  const accessibility = dndAccessibility(t, name, (over) => {
+    const status = statusOf(over);
+    return status ? t(`status.${status}`) : '';
+  });
 
   const pick = (spec: Omit<MoveSpec, 'via'>) => void run({ ...spec, via: 'menu' });
 
@@ -341,7 +333,7 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
         setHovered(null);
       }}
       autoScroll={{ threshold: { x: 0.12, y: 0.15 }, acceleration: 12 }}
-      accessibility={{ announcements, screenReaderInstructions: { draggable: t('board.dnd.instructions') } }}
+      accessibility={accessibility}
     >
       <div
         data-testid="board"

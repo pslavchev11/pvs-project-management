@@ -443,5 +443,15 @@
     "prMode": "Отваря заявката като",
     "yes": "Да",
     "no": "Не"
+  },
+  "backlog": {
+    "dragHandle": "Пренареди {{key}} (позиция {{position}})",
+    "select": "Избери {{key}}",
+    "selectAll": "Избери всички",
+    "selectNone": "Откажи избора",
+    "markReady": "Готови за работа ({{count}})",
+    "markedReady": "Готови за работа: {{count}}",
+    "notMarked": "Не бяха преместени: {{count}}",
+    "position": "позиция {{position}}"
   }
 }

@@ -443,5 +443,15 @@
     "prMode": "Opens the PR as",
     "yes": "Yes",
     "no": "No"
+  },
+  "backlog": {
+    "dragHandle": "Reorder {{key}} (position {{position}})",
+    "select": "Select {{key}}",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "markReady": "Mark ready ({{count}})",
+    "markedReady": "Marked ready: {{count}}",
+    "notMarked": "Not marked ready: {{count}}",
+    "position": "position {{position}}"
   }
 }

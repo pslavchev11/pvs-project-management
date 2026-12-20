@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { href, type Match, updateHashQuery, useHashQuery } from '../../app/router';
 import { Button, cx, Tooltip } from '../../components/ui';
 import { useFilters } from '../../data/filters';
 import { useSystems, useTickets } from '../../data/queries';
 import { useSpace } from '../../data/space';
+import { BacklogList } from './BacklogList';
 import { Board } from './Board';
 import { FilterBar } from './FilterBar';
 
@@ -52,7 +52,7 @@ function SubTabs({ current }: { current: 'board' | 'backlog' }) {
   );
 }
 
-export function BoardPage({ route, backlog }: { route: Match; backlog?: ReactNode }) {
+export function BoardPage({ route }: { route: Match }) {
   const { t } = useTranslation();
   const { space, error } = useSpace();
   const tickets = useTickets(space?.id ?? null);
@@ -92,7 +92,7 @@ export function BoardPage({ route, backlog }: { route: Match; backlog?: ReactNod
           {t('board.loadFailed', { message: loadError })}
         </p>
       ) : onBacklog ? (
-        backlog
+        <BacklogList tickets={tickets.data} systems={systems.data ?? []} filters={filters} />
       ) : (
         <Board tickets={tickets.data} systems={systems.data ?? []} filters={filters} showRejected={showRejected} />
       )}
