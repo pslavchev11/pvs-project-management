@@ -1,5 +1,5 @@
 import { DropdownMenu as M } from 'radix-ui';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { cx } from './cx';
 import { CheckIcon } from './icons';
 
@@ -45,6 +45,7 @@ export function Menu({
   onCloseAutoFocus,
   footer,
 }: MenuProps) {
+  const labelId = useId();
   return (
     <M.Root {...(open === undefined ? {} : { open })} {...(onOpenChange ? { onOpenChange } : {})} modal={false}>
       <M.Trigger asChild>{trigger}</M.Trigger>
@@ -53,11 +54,12 @@ export function Menu({
           align={align}
           sideOffset={4}
           collisionPadding={8}
-          aria-label={label}
+          // Radix names the menu after its trigger; the label says what the menu is for.
+          {...(label ? { 'aria-labelledby': labelId } : {})}
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
           className="z-50 max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-48 max-w-80 animate-fade-in overflow-auto rounded-lg border border-border bg-bg-raised p-1 shadow-overlay"
         >
-          {label && <M.Label className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">{label}</M.Label>}
+          {label && <M.Label id={labelId} className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">{label}</M.Label>}
           {items.length === 0 && empty && <div className="px-2 py-2 text-caption text-fg-muted">{empty}</div>}
           {items.map((item) => (
             <M.Item

@@ -22,8 +22,8 @@ export interface ColumnProps {
   /** Shows the reason tooltip (the pointer is over the dimmed column). */
   showReason?: boolean;
   footer?: ReactNode;
-  onPointerEnter?(): void;
-  onPointerLeave?(): void;
+  onPointerEnter?: (() => void) | undefined;
+  onPointerLeave?: (() => void) | undefined;
   ref?: Ref<HTMLElement>;
 }
 
@@ -90,7 +90,7 @@ export function Column({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       className={cx(
-        'relative flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-bg-column outline-offset-[-1px]',
+        'relative flex min-h-0 w-72 shrink-0 flex-col rounded-lg bg-bg-column outline-offset-[-1px]',
         'transition-[outline-color] duration-150 ease-standard',
         dropTarget && over && 'outline-1 outline-accent outline-dashed',
       )}

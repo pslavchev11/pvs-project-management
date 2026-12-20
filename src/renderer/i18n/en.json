@@ -186,6 +186,19 @@
     "pending": {
       "starting": "Starting…",
       "merging": "Merging…"
+    },
+    "move": {
+      "label": "Move {{key}} to",
+      "loading": "Loading…",
+      "request": "Asks the agent to start; the card moves once it has"
+    },
+    "dnd": {
+      "instructions": "Press Enter to open the ticket, M to move it to a column. To drag, press Space, move with the arrow keys and press Space again to drop, or Escape to cancel.",
+      "picked": "Picked up {{key}}.",
+      "over": "{{key}} is over {{column}}.",
+      "nowhere": "Not over a column.",
+      "dropped": "{{key}} dropped on {{column}}.",
+      "cancelled": "Move cancelled."
     }
   },
   "people": {
@@ -245,6 +258,52 @@
     "conflict": "Changed while you were dragging",
     "agentNotConfigured": "Agent not connected yet",
     "notFound": "That ticket no longer exists.",
-    "generic": "Something went wrong: {{message}}"
+    "generic": "Something went wrong: {{message}}",
+    "conflictEdit": "Changed by someone else",
+    "conflictBody": "{{key}} was changed after you picked it up; the board shows where it is now."
+  },
+  "actionInput": {
+    "cancel": "Cancel",
+    "shortcut": "Ctrl+Enter or ⌘+Enter sends it.",
+    "default": {
+      "title": "Add a note",
+      "label": "Note",
+      "submit": "Send"
+    },
+    "ask_for_info": {
+      "title": "Ask for information",
+      "label": "What do you need to know?",
+      "submit": "Ask",
+      "placeholder": "Which pages are affected, and since when?"
+    },
+    "answered": {
+      "title": "Answer the question",
+      "label": "Your answer",
+      "submit": "Send answer"
+    },
+    "rework": {
+      "title": "Send back for more information",
+      "label": "What should the requester clarify?",
+      "submit": "Send back"
+    },
+    "request_changes": {
+      "title": "Request changes",
+      "label": "What should the agent change?",
+      "submit": "Request changes",
+      "placeholder": "The PR stays open and the agent works on the same branch."
+    }
+  },
+  "merge": {
+    "title": "Merge PR #{{number}} into {{base}} ({{method}})?",
+    "titleNoPr": "Merge the pull request ({{method}})?",
+    "body": "The ticket moves to Done once GitHub confirms the merge.",
+    "confirm": "Merge"
+  },
+  "review": {
+    "methods": {
+      "squash": "squash",
+      "merge": "merge commit",
+      "rebase": "rebase"
+    }
   }
 }
