@@ -19,4 +19,9 @@ describe('router', () => {
     expect(matchPath('/settings').id).toBe('settings');
     expect(matchPath('/nope')).toEqual({ id: 'notFound', path: '/nope' });
   });
+
+  it('the design page exists in dev builds only', () => {
+    expect(matchPath('/design', true).id).toBe('design');
+    expect(matchPath('/design', false).id).toBe('notFound');
+  });
 });

@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import type { Result } from './result';
+import type { ThemePreference } from './theme';
 import { ACTION_IDS, REQUIREMENTS } from './workflow/actions';
 import { ACTOR_KINDS, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
 
@@ -283,6 +284,8 @@ export interface PpmApi {
 export interface PpmBridge {
   invoke(channel: string, input: unknown): Promise<unknown>;
   on(event: string, listener: (payload: unknown) => void): () => void;
+  /** The stored theme preference when the page loaded, read synchronously so the first paint is right. */
+  readonly initialTheme: ThemePreference;
 }
 
 export const isChannel = (name: unknown): name is Channel => typeof name === 'string' && Object.hasOwn(api, name);
