@@ -14,10 +14,21 @@ export interface DialogProps {
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?(open: boolean): void;
+  /** `lg` for forms (New ticket); `md` for confirmations. */
+  size?: 'md' | 'lg';
 }
 
 /** Modal: focus is trapped and returns to the trigger, Escape and the close button dismiss it. */
-export function Dialog({ title, description, children, footer, trigger, open, onOpenChange }: DialogProps) {
+export function Dialog({
+  title,
+  description,
+  children,
+  footer,
+  trigger,
+  open,
+  onOpenChange,
+  size = 'md',
+}: DialogProps) {
   const { t } = useTranslation();
   return (
     <D.Root {...(open === undefined ? {} : { open })} {...(onOpenChange ? { onOpenChange } : {})}>
@@ -26,7 +37,7 @@ export function Dialog({ title, description, children, footer, trigger, open, on
         <D.Overlay className="fixed inset-0 z-40 animate-fade-in bg-scrim" />
         <D.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-4rem)] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 animate-dialog-in flex-col rounded-xl border border-border bg-bg-raised p-6 text-fg shadow-overlay"
+          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-4rem)] ${size === 'lg' ? 'w-[min(40rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]'} -translate-x-1/2 -translate-y-1/2 animate-dialog-in flex-col rounded-xl border border-border bg-bg-raised p-6 text-fg shadow-overlay`}
         >
           <div className="flex items-start gap-4">
             <D.Title className="min-w-0 flex-1 text-heading text-fg">{title}</D.Title>
@@ -37,7 +48,7 @@ export function Dialog({ title, description, children, footer, trigger, open, on
             </D.Close>
           </div>
           {description && <D.Description className="mt-1 text-body text-fg-secondary">{description}</D.Description>}
-          {children && <div className="mt-4 min-h-0 overflow-auto">{children}</div>}
+          {children && <div className="-mx-1 mt-3 min-h-0 overflow-auto px-1 py-1">{children}</div>}
           {footer && <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div>}
         </D.Content>
       </D.Portal>

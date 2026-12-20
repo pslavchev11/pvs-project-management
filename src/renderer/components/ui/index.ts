@@ -6,6 +6,7 @@ export { cx } from './cx';
 export { Dialog } from './Dialog';
 export { Drawer } from './Drawer';
 export { EmptySlot } from './EmptySlot';
+export { Checkbox, Field, SelectInput, type SelectOption, TextArea, TextInput } from './Field';
 export { FilterSelect } from './FilterSelect';
 export { IconButton } from './IconButton';
 export * from './icons';

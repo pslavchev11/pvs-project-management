@@ -59,7 +59,11 @@ export function Menu({
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
           className="z-50 max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-48 max-w-80 animate-fade-in overflow-auto rounded-lg border border-border bg-bg-raised p-1 shadow-overlay"
         >
-          {label && <M.Label id={labelId} className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">{label}</M.Label>}
+          {label && (
+            <M.Label id={labelId} className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">
+              {label}
+            </M.Label>
+          )}
           {items.length === 0 && empty && <div className="px-2 py-2 text-caption text-fg-muted">{empty}</div>}
           {items.map((item) => (
             <M.Item

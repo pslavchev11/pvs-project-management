@@ -305,5 +305,49 @@
       "merge": "merge commit",
       "rebase": "rebase"
     }
+  },
+  "markdown": {
+    "blocked": "That link can't be opened from PPM",
+    "blockedHint": "Not opened: only GitHub and local links open from PPM ({{url}})"
+  },
+  "newTicket": {
+    "title": "New ticket",
+    "description": "In {{space}}. It starts in Submitted and waits for approval.",
+    "create": "Create ticket",
+    "titleRequired": "Give the ticket a title first.",
+    "failed": "Could not create the ticket",
+    "created": "{{key}} created",
+    "titlePlaceholder": "What should change?",
+    "descriptionPlaceholder": "Context, steps, acceptance criteria. Markdown works.",
+    "descriptionView": "Description view",
+    "write": "Write",
+    "preview": "Preview",
+    "nothingToPreview": "Nothing to preview yet.",
+    "fields": {
+      "title": "Title",
+      "description": "Description",
+      "type": "Type",
+      "system": "System",
+      "route": "Who does this?"
+    },
+    "routes": {
+      "agent": "Claude agent",
+      "person": "A person"
+    },
+    "noSystems": "No systems in this space yet.",
+    "systemsLink": "Add one in Settings › Systems",
+    "askFirst": "Let the agent ask questions first",
+    "prMode": "Open the PR as",
+    "prModes": {
+      "ready": "Ready for review",
+      "draft": "Draft"
+    },
+    "agentNeedsSystem": "The agent needs a system: you can create the ticket now, but it can't be marked ready until it has one.",
+    "discard": {
+      "title": "Discard this ticket?",
+      "body": "What you typed will be lost.",
+      "keep": "Keep editing",
+      "confirm": "Discard"
+    }
   }
 }

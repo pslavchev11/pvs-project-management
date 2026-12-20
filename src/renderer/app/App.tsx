@@ -7,6 +7,7 @@ import { createQueryClient, useTicketSync } from '../data/queries';
 import { SpaceProvider } from '../data/space';
 import { PendingProvider } from '../data/writes';
 import { BoardPage } from '../features/board/BoardPage';
+import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
 import { NotFound } from '../pages/NotFound';
 import { Placeholder } from '../pages/Placeholder';
 import { Settings } from '../pages/Settings';
@@ -36,9 +37,11 @@ function Shell({ mock }: { mock: boolean }) {
   const { t } = useTranslation();
   const route = useRoute();
   useTicketSync();
+  const [newTicket, setNewTicket] = useState(false);
   return (
     <div className="flex h-full flex-col bg-bg-page text-fg">
-      <TopBar route={route} />
+      <TopBar route={route} onNewTicket={() => setNewTicket(true)} />
+      <NewTicketDialog open={newTicket} onOpenChange={setNewTicket} />
       {mock && (
         <div data-testid="mock-banner" className="bg-bg-banner px-4 py-1 text-center text-caption text-fg-secondary">
           {t('app.mockBanner')}
