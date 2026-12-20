@@ -68,6 +68,32 @@ describe('New ticket', () => {
     expect(within(dialog).getByRole('radio', { name: 'Claude agent' }).getAttribute('data-state')).toBe('on');
   });
 
+  it('the systems link asks before dropping a draft, then goes to Settings', async () => {
+    const { dialog } = await open(createMockApi({ tickets: false }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Title' }), { target: { value: 'half a thought' } });
+    await act(async () => {
+      fireEvent.click(await within(dialog).findByRole('link', { name: 'Add one in Settings › Systems' }));
+    });
+    const confirm = await screen.findByRole('dialog', { name: 'Discard this ticket?' });
+    expect(window.location.hash).toBe('#/board');
+    await act(async () => {
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+    });
+    expect(screen.getByDisplayValue('half a thought')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('link', { name: 'Add one in Settings › Systems' }));
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(await screen.findByRole('dialog', { name: 'Discard this ticket?' })).getByRole('button', {
+          name: 'Discard',
+        }),
+      );
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#/settings'));
+    expect(screen.queryByRole('dialog', { name: 'New ticket' })).toBeNull();
+  });
+
   it('the preview renders markdown without raw HTML', async () => {
     const { dialog } = await open();
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Description' }), {

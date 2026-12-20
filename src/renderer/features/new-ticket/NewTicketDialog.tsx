@@ -2,7 +2,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from '
 import { useTranslation } from 'react-i18next';
 import type { AgentPrModeSchema, Ticket } from '../../../shared/api';
 import { ROUTES, type Route, TICKET_TYPES, type TicketType } from '../../../shared/workflow/statuses';
-import { href } from '../../app/router';
+import { href, navigate } from '../../app/router';
 import {
   Button,
   Checkbox,
@@ -118,6 +118,8 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  /** Where to go once the draft is discarded (the systems link), or null to just close. */
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const ids = {
     title: useId(),
     description: useId(),
@@ -139,9 +141,24 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
   const close = () => {
     setConfirmDiscard(false);
+    setLeaveTo(null);
     onOpenChange(false);
   };
-  const requestClose = () => (dirty ? setConfirmDiscard(true) : close());
+  /** Close, asking first when there is a draft to lose; then go to `to`, if given. */
+  const requestClose = (to: string | null = null) => {
+    if (dirty) {
+      setLeaveTo(to);
+      setConfirmDiscard(true);
+      return;
+    }
+    close();
+    if (to) navigate(to);
+  };
+  const discard = () => {
+    const to = leaveTo;
+    close();
+    if (to) navigate(to);
+  };
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -184,7 +201,7 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
         description={space ? t('newTicket.description', { space: space.name }) : undefined}
         footer={
           <>
-            <Button variant="ghost" onClick={requestClose}>
+            <Button variant="ghost" onClick={() => requestClose()}>
               {t('actionInput.cancel')}
             </Button>
             <Button
@@ -245,7 +262,15 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
                 systems.isSuccess && systemList.length === 0 ? (
                   <>
                     {t('newTicket.noSystems')}{' '}
-                    <a href={href('/settings')} onClick={close} className="text-accent hover:underline">
+                    <a
+                      href={href('/settings')}
+                      onClick={(e) => {
+                        // Same rule as Cancel: a typed draft is never dropped without asking.
+                        e.preventDefault();
+                        requestClose('/settings');
+                      }}
+                      className="text-accent hover:underline"
+                    >
                       {t('newTicket.systemsLink')}
                     </a>
                   </>
@@ -306,15 +331,26 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
       </Dialog>
       <Dialog
         open={confirmDiscard}
-        onOpenChange={(next) => !next && setConfirmDiscard(false)}
+        onOpenChange={(next) => {
+          if (!next) {
+            setConfirmDiscard(false);
+            setLeaveTo(null);
+          }
+        }}
         title={t('newTicket.discard.title')}
         description={t('newTicket.discard.body')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirmDiscard(false)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setConfirmDiscard(false);
+                setLeaveTo(null);
+              }}
+            >
               {t('newTicket.discard.keep')}
             </Button>
-            <Button variant="danger" onClick={close}>
+            <Button variant="danger" onClick={discard}>
               {t('newTicket.discard.confirm')}
             </Button>
           </>
