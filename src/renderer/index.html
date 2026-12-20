@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <!-- Production CSP. The dev server widens it for Vite's websocket and HMR (see vite.shared.ts). -->
@@ -10,6 +10,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>PPM</title>
+    <!-- Sets data-theme before first paint (no inline scripts under the CSP). -->
+    <script src="./theme-boot.js"></script>
   </head>
   <body>
     <div id="root"></div>

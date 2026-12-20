@@ -1,6 +1,16 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, session, shell, webContents } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, session, shell, webContents } from 'electron';
 import type { AppInfo, PpmHandlers, ToolsReport } from '../shared/api';
+import {
+  BOOT_CHANNEL,
+  type BootInfo,
+  DEFAULT_THEME_PREFERENCE,
+  isThemePreference,
+  PAGE_BACKGROUND,
+  resolveTheme,
+  SETTING_THEME,
+  type ThemePreference,
+} from '../shared/theme';
 import { DB_FILE_NAME, openDatabase } from './db/client';
 import { createSettingsStore } from './db/settings';
 import { loadShellPath } from './env/shell-path';
@@ -45,6 +55,14 @@ function start(): void {
   const isAppUrl = createAppUrlCheck({ devServerUrl, indexHtmlPath });
 
   let mainWindow: BrowserWindow | null = null;
+  // Replaced once the database is open; until then every window starts on the default.
+  let themePreference = (): ThemePreference => DEFAULT_THEME_PREFERENCE;
+  const pageBackground = () => PAGE_BACKGROUND[resolveTheme(themePreference(), !nativeTheme.shouldUseDarkColors)];
+  /** Keeps the native background (shown while resizing) on the current theme. */
+  const syncWindowBackgrounds = () => {
+    const color = pageBackground();
+    for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(color);
+  };
 
   const openExternal = (url: string) => {
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
@@ -84,7 +102,8 @@ function start(): void {
       minWidth: 900,
       minHeight: 600,
       show: false,
-      backgroundColor: '#ffffff',
+      // The page's own background, so nothing flashes before the first paint.
+      backgroundColor: pageBackground(),
       autoHideMenuBar: true,
       webPreferences: {
         preload: path.join(import.meta.dirname, '../preload/index.cjs'),
@@ -140,12 +159,45 @@ function start(): void {
         paths: { userData, db: dbFile, logs: logDir },
       });
 
+      const store = createSettingsStore(db);
+      themePreference = () => {
+        // Never throws: a bad stored value or a DB error falls back to the default theme.
+        try {
+          const { value } = store.get(SETTING_THEME);
+          return isThemePreference(value) ? value : DEFAULT_THEME_PREFERENCE;
+        } catch (e) {
+          log.warn('could not read the theme setting; using the default', e);
+          return DEFAULT_THEME_PREFERENCE;
+        }
+      };
+      // A theme change from the page, or from the OS under "system", repaints the native window background too.
+      const settings = {
+        ...store,
+        set: (key: string, value: Parameters<typeof store.set>[1]) => {
+          store.set(key, value);
+          if (key === SETTING_THEME) syncWindowBackgrounds();
+        },
+      };
+      nativeTheme.on('updated', syncWindowBackgrounds);
+
+      // The preload asks synchronously before the page runs (see public/theme-boot.js). Only the app's own page.
+      // sendSync waits with no timeout, so this must always answer, even when something throws.
+      ipcMain.on(BOOT_CHANNEL, (event) => {
+        let boot: BootInfo | null = null;
+        try {
+          if (isAppUrl(event.senderFrame?.url)) boot = { theme: themePreference() };
+        } catch (e) {
+          log.error('ppm:boot failed', e);
+        }
+        event.returnValue = boot;
+      });
+
       // Every ticket change (board, and later the agent bridge) goes through this one service.
       const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
 
       const handlers: PpmHandlers = {
         ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools() }),
-        ...createSettingsHandlers({ store: createSettingsStore(db), bus }),
+        ...createSettingsHandlers({ store: settings, bus }),
         ...createTicketHandlers({ service: tickets }),
       };
       registerIpc({ ipc: ipcMain, handlers, isTrustedSender: isAppUrl, log });

@@ -15,7 +15,11 @@
       "toDark": "Switch to dark theme",
       "toLight": "Switch to light theme"
     },
-    "settings": "Settings"
+    "settings": "Settings",
+    "languageNames": {
+      "en": "English",
+      "bg": "Bulgarian"
+    }
   },
   "nav": {
     "myTickets": "My tickets",
@@ -62,6 +66,101 @@
         "error": "Error"
       }
     },
-    "loadFailed": "Could not load: {{message}}"
+    "loadFailed": "Could not load: {{message}}",
+    "appearance": {
+      "title": "Appearance",
+      "theme": "Theme",
+      "system": "System",
+      "dark": "Dark",
+      "light": "Light"
+    }
+  },
+  "ui": {
+    "close": "Close",
+    "notifications": "Notifications"
+  },
+  "status": {
+    "submitted": "Submitted",
+    "needs_info": "Needs info",
+    "backlog": "Backlog",
+    "ready": "Ready",
+    "in_progress": "In progress",
+    "needs_human": "Needs human",
+    "in_review": "In review",
+    "done": "Done",
+    "rejected": "Rejected"
+  },
+  "design": {
+    "title": "Design system",
+    "intro": "Every primitive in every state. Check both themes and both languages at 1280 × 800.",
+    "states": {
+      "default": "Default",
+      "hover": "Hover",
+      "focus": "Focus",
+      "disabled": "Disabled",
+      "loading": "Loading",
+      "dimmed": "Dimmed",
+      "dropTarget": "Drop target"
+    },
+    "sections": {
+      "buttons": "Buttons",
+      "iconButtons": "Icon buttons",
+      "badges": "Badges",
+      "status": "Status",
+      "segmented": "Segmented control",
+      "filters": "Filters",
+      "banner": "Banner",
+      "avatars": "Avatars",
+      "columns": "Column and empty slot",
+      "overlays": "Dialog, drawer, tooltip and toast",
+      "colors": "Colour tokens"
+    },
+    "variants": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "danger": "Danger"
+    },
+    "sample": {
+      "requestChanges": "Request changes",
+      "cancel": "Cancel",
+      "deleteTicket": "Delete ticket",
+      "notifications": "Notifications",
+      "refresh": "Refresh",
+      "more": "More actions",
+      "unread": "{{count}} unread",
+      "tagBug": "bug",
+      "tagFeature": "feature",
+      "tagLong": "needs a second opinion",
+      "views": "View",
+      "viewBoard": "Board",
+      "viewList": "List",
+      "viewReview": "Review queue",
+      "filterSystem": "System",
+      "filterWho": "Who",
+      "all": "All",
+      "agent": "Claude agent",
+      "person": "Person",
+      "reportTitle": "Weekly report",
+      "reportBody": "Agents closed 12 tickets this week. 3 are waiting for your review, and one has been in Needs human since Tuesday.",
+      "readReport": "Read the report",
+      "noTickets": "No tickets",
+      "cannotMove": "Can't move here",
+      "openDialog": "Open dialog",
+      "dialogTitle": "Send back with feedback",
+      "dialogBody": "Tell the agent what to change. The pull request stays open and the agent works on the same branch.",
+      "sendBack": "Send back",
+      "openDrawer": "Open drawer",
+      "drawerTitle": "PPM-42 · Export tickets as CSV",
+      "drawerBody": "Ticket details, the agent's progress and the conversation go here.",
+      "markDone": "Mark done",
+      "toastSuccess": "Show success toast",
+      "toastError": "Show error toast",
+      "movedTitle": "Moved to Ready",
+      "movedBody": "PPM-42 is queued for the agent.",
+      "failedTitle": "Couldn't move the ticket",
+      "failedBody": "In review needs an open pull request. Open one, then try again.",
+      "dropHere": "Drop here"
+    }
   }
 }
