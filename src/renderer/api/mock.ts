@@ -10,6 +10,7 @@ import {
   type ToolsReport,
 } from '../../shared/api';
 import { dispatch } from '../../shared/dispatch';
+import { isAllowedExternalUrl } from '../../shared/external-url';
 import { createMockTickets } from './mock-tickets';
 
 type Json = SettingEntry['value'];
@@ -72,6 +73,13 @@ export function createMockApi(
 
   const handlers: PpmHandlers = {
     'app.getInfo': () => appInfo,
+    // A plain browser has no main process: the browser's own new tab stands in for the OS browser, behind the same
+    // allow-list. Renderer code never calls window.open itself; it goes through this channel.
+    'app.openExternal': ({ url }) => {
+      if (!isAllowedExternalUrl(url) || typeof window === 'undefined') return { opened: false };
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return { opened: true };
+    },
     'tools.check': () => {
       const tools = seed.tools ?? MOCK_TOOLS;
       return {

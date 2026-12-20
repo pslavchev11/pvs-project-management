@@ -64,9 +64,13 @@ function start(): void {
     for (const win of BrowserWindow.getAllWindows()) win.setBackgroundColor(color);
   };
 
-  const openExternal = (url: string) => {
-    if (isAllowedExternalUrl(url)) void shell.openExternal(url);
-    else log.warn(`blocked external link ${url}`);
+  const openExternal = (url: string): boolean => {
+    if (isAllowedExternalUrl(url)) {
+      void shell.openExternal(url);
+      return true;
+    }
+    log.warn(`blocked external link ${url}`);
+    return false;
   };
 
   // --- navigation guards for every webContents, present and future -----------------------------------------------
@@ -196,7 +200,7 @@ function start(): void {
       const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
 
       const handlers: PpmHandlers = {
-        ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools() }),
+        ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools(), openExternal }),
         ...createSettingsHandlers({ store: settings, bus }),
         ...createTicketHandlers({ service: tickets }),
       };
