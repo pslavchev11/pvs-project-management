@@ -453,5 +453,20 @@
     "markedReady": "Marked ready: {{count}}",
     "notMarked": "Not marked ready: {{count}}",
     "position": "position {{position}}"
+  },
+  "tickets": {
+    "count": "Tickets: {{count}}",
+    "none": "No tickets match these filters.",
+    "noneMine": "No tickets where you are the requester or the owner.",
+    "columns": {
+      "key": "Key",
+      "title": "Title",
+      "status": "Status",
+      "type": "Type",
+      "system": "System",
+      "route": "Route",
+      "owner": "Owner",
+      "updated": "Updated"
+    }
   }
 }

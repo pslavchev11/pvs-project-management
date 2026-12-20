@@ -9,6 +9,7 @@ import { PendingProvider } from '../data/writes';
 import { BoardPage } from '../features/board/BoardPage';
 import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
 import { TicketDrawer } from '../features/ticket/TicketDrawer';
+import { TicketTable } from '../features/tickets/TicketTable';
 import { NotFound } from '../pages/NotFound';
 import { Placeholder } from '../pages/Placeholder';
 import { Settings } from '../pages/Settings';
@@ -30,6 +31,7 @@ function Page({ route }: { route: Match }) {
   }
   if (route.id === 'settings') return <Settings />;
   if (route.id === 'board' || route.id === 'backlog') return <BoardPage route={route} />;
+  if (route.id === 'myTickets' || route.id === 'allTickets') return <TicketTable mine={route.id === 'myTickets'} />;
   const def = ROUTES.find((r) => r.id === route.id);
   return <Placeholder titleKey={def?.labelKey ?? 'nav.board'} />;
 }
