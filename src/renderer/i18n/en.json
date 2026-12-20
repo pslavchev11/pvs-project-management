@@ -304,7 +304,17 @@
       "squash": "squash",
       "merge": "merge commit",
       "rebase": "rebase"
-    }
+    },
+    "title": "Pull request",
+    "noPr": "No pull request linked yet.",
+    "draft": "Draft",
+    "openOnGitHub": "Open on GitHub",
+    "files": "{{count}} files",
+    "checks": "Checks: {{passed}} passed, {{failed}} failed, {{pending}} running",
+    "blockers": "Why it can't merge yet",
+    "cannotMerge": "GitHub won't merge it yet.",
+    "method": "Merge method",
+    "merge": "Merge"
   },
   "markdown": {
     "blocked": "That link can't be opened from PPM",
@@ -349,5 +359,89 @@
       "keep": "Keep editing",
       "confirm": "Discard"
     }
+  },
+  "drawer": {
+    "edit": "Edit",
+    "save": "Save",
+    "noDescription": "No description.",
+    "history": "History",
+    "notFound": "No ticket {{key}} in this space."
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "reopen": "Reopen",
+    "ask_for_info": "Ask for info",
+    "answered": "Answer",
+    "mark_ready": "Mark ready",
+    "back_to_backlog": "Back to backlog",
+    "agent_starts": "Start the agent",
+    "stuck_ask_human": "Ask a human",
+    "agent_answered": "Send the agent back to work",
+    "retry": "Retry",
+    "rework": "Send back for info",
+    "pr_opened": "PR opened",
+    "start_work": "Start work",
+    "send_to_review": "Send to review",
+    "merge_pr": "Merge",
+    "pr_merged": "PR merged",
+    "request_changes": "Request changes",
+    "mark_done": "Mark done"
+  },
+  "history": {
+    "by": "by {{actor}}",
+    "byRole": "by {{actor}} as {{role}}",
+    "to": "to",
+    "roles": {
+      "R": "requester",
+      "A": "approver",
+      "O": "owner"
+    },
+    "actions": {
+      "created": "Created",
+      "edited": "Edited",
+      "approve": "Approved",
+      "reject": "Rejected",
+      "reopen": "Reopened",
+      "ask_for_info": "Asked for information",
+      "answered": "Answered",
+      "mark_ready": "Marked ready",
+      "back_to_backlog": "Moved back to Backlog",
+      "agent_starts": "Agent started",
+      "stuck_ask_human": "Agent asked for help",
+      "agent_answered": "Sent the agent back to work",
+      "retry": "Retried",
+      "rework": "Sent back for information",
+      "pr_opened": "Pull request opened",
+      "start_work": "Started work",
+      "send_to_review": "Sent to review",
+      "merge_pr": "Merged",
+      "pr_merged": "Merged on GitHub",
+      "request_changes": "Requested changes",
+      "mark_done": "Marked done"
+    },
+    "fields": {
+      "title": "title",
+      "descriptionMd": "description",
+      "type": "type",
+      "route": "route",
+      "systemId": "system",
+      "owner": "owner",
+      "agentAskQuestions": "questions first",
+      "agentPrMode": "PR mode"
+    },
+    "notes": {
+      "question": "Question",
+      "answer": "Answer",
+      "feedback": "Feedback"
+    }
+  },
+  "agentPanel": {
+    "title": "Agent",
+    "notConnected": "Agent not connected yet. The run, its questions and progress show here once the worca bridge is set up.",
+    "askFirst": "Asks questions first",
+    "prMode": "Opens the PR as",
+    "yes": "Yes",
+    "no": "No"
   }
 }

@@ -142,7 +142,11 @@ export function useTicketWrites() {
         if (r.ok) {
           const t = landed(r.value);
           if (t) patchTicket(qc, t);
-          if (ticket) void qc.invalidateQueries({ queryKey: keys.events(ticket.id) });
+          if (ticket) {
+            // The new status brings new actions and drop targets; the history has a new line.
+            void qc.invalidateQueries({ queryKey: keys.ticket(ticket.id) });
+            void qc.invalidateQueries({ queryKey: keys.events(ticket.id) });
+          }
           return r;
         }
         if (ticket) {

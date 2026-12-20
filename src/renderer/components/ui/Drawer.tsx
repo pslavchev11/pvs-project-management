@@ -12,10 +12,27 @@ export interface DrawerProps {
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?(open: boolean): void;
+  /** Where focus goes on close when there is no trigger (call preventDefault, then focus it yourself). */
+  onCloseAutoFocus?(event: Event): void;
+  /** `lg` for the ticket drawer. */
+  size?: 'md' | 'lg';
+  /** Content between the title row and the scrolling body (a status line). */
+  header?: ReactNode;
 }
 
 /** A panel docked to the right edge (the ticket drawer). Same focus rules as Dialog. */
-export function Drawer({ title, description, children, footer, trigger, open, onOpenChange }: DrawerProps) {
+export function Drawer({
+  title,
+  description,
+  children,
+  footer,
+  trigger,
+  open,
+  onOpenChange,
+  onCloseAutoFocus,
+  size = 'md',
+  header,
+}: DrawerProps) {
   const { t } = useTranslation();
   return (
     <D.Root {...(open === undefined ? {} : { open })} {...(onOpenChange ? { onOpenChange } : {})}>
@@ -24,7 +41,8 @@ export function Drawer({ title, description, children, footer, trigger, open, on
         <D.Overlay className="fixed inset-0 z-40 animate-fade-in bg-scrim" />
         <D.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className="fixed inset-y-0 right-0 z-50 flex w-[min(30rem,100vw)] animate-drawer-in flex-col rounded-l-xl border-l border-border bg-bg-raised text-fg shadow-overlay"
+          {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+          className={`fixed inset-y-0 right-0 z-50 flex ${size === 'lg' ? 'w-[min(40rem,100vw)]' : 'w-[min(30rem,100vw)]'} animate-drawer-in flex-col rounded-l-xl border-l border-border bg-bg-raised text-fg shadow-overlay`}
         >
           <div className="flex items-start gap-4 border-b border-border px-6 py-4">
             <div className="min-w-0 flex-1">
@@ -39,6 +57,7 @@ export function Drawer({ title, description, children, footer, trigger, open, on
               </IconButton>
             </D.Close>
           </div>
+          {header}
           <div className="min-h-0 flex-1 overflow-auto px-6 py-4">{children}</div>
           {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
         </D.Content>

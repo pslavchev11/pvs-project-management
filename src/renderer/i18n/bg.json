@@ -304,7 +304,17 @@
       "squash": "squash",
       "merge": "merge commit",
       "rebase": "rebase"
-    }
+    },
+    "title": "Заявка за сливане",
+    "noPr": "Още няма свързана заявка за сливане.",
+    "draft": "Чернова",
+    "openOnGitHub": "Отвори в GitHub",
+    "files": "{{count}} файла",
+    "checks": "Проверки: {{passed}} успешни, {{failed}} неуспешни, {{pending}} текущи",
+    "blockers": "Защо още не може да се слее",
+    "cannotMerge": "GitHub още не позволява сливане.",
+    "method": "Начин на сливане",
+    "merge": "Слей"
   },
   "markdown": {
     "blocked": "Тази връзка не може да се отвори от PPM",
@@ -349,5 +359,89 @@
       "keep": "Продължи редакцията",
       "confirm": "Изхвърли"
     }
+  },
+  "drawer": {
+    "edit": "Редактирай",
+    "save": "Запази",
+    "noDescription": "Няма описание.",
+    "history": "История",
+    "notFound": "Няма тикет {{key}} в това пространство."
+  },
+  "actions": {
+    "approve": "Одобри",
+    "reject": "Отхвърли",
+    "reopen": "Отвори отново",
+    "ask_for_info": "Поискай информация",
+    "answered": "Отговори",
+    "mark_ready": "Готов за работа",
+    "back_to_backlog": "Обратно в беклога",
+    "agent_starts": "Стартирай агента",
+    "stuck_ask_human": "Повикай човек",
+    "agent_answered": "Върни агента на работа",
+    "retry": "Опитай пак",
+    "rework": "Върни за информация",
+    "pr_opened": "Отворена заявка",
+    "start_work": "Започни работа",
+    "send_to_review": "Изпрати за преглед",
+    "merge_pr": "Слей",
+    "pr_merged": "Слята заявка",
+    "request_changes": "Поискай промени",
+    "mark_done": "Маркирай като готово"
+  },
+  "history": {
+    "by": "от {{actor}}",
+    "byRole": "от {{actor}} като {{role}}",
+    "to": "към",
+    "roles": {
+      "R": "заявител",
+      "A": "одобряващ",
+      "O": "отговорник"
+    },
+    "actions": {
+      "created": "Създаден",
+      "edited": "Редактиран",
+      "approve": "Одобрен",
+      "reject": "Отхвърлен",
+      "reopen": "Отворен отново",
+      "ask_for_info": "Поискана е информация",
+      "answered": "Отговорено",
+      "mark_ready": "Готов за работа",
+      "back_to_backlog": "Върнат в беклога",
+      "agent_starts": "Агентът започна",
+      "stuck_ask_human": "Агентът поиска помощ",
+      "agent_answered": "Агентът е върнат на работа",
+      "retry": "Нов опит",
+      "rework": "Върнат за информация",
+      "pr_opened": "Отворена е заявка за сливане",
+      "start_work": "Работата започна",
+      "send_to_review": "Изпратен за преглед",
+      "merge_pr": "Слят",
+      "pr_merged": "Слят в GitHub",
+      "request_changes": "Поискани са промени",
+      "mark_done": "Маркиран като готов"
+    },
+    "fields": {
+      "title": "заглавие",
+      "descriptionMd": "описание",
+      "type": "тип",
+      "route": "маршрут",
+      "systemId": "система",
+      "owner": "отговорник",
+      "agentAskQuestions": "първо въпроси",
+      "agentPrMode": "вид на заявката"
+    },
+    "notes": {
+      "question": "Въпрос",
+      "answer": "Отговор",
+      "feedback": "Обратна връзка"
+    }
+  },
+  "agentPanel": {
+    "title": "Агент",
+    "notConnected": "Агентът още не е свързан. Изпълнението, въпросите и напредъкът ще се виждат тук, когато връзката с worca е настроена.",
+    "askFirst": "Първо задава въпроси",
+    "prMode": "Отваря заявката като",
+    "yes": "Да",
+    "no": "Не"
   }
 }
