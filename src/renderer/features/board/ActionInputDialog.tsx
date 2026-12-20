@@ -14,10 +14,12 @@ export interface ActionInputDialogProps {
   request: ActionInputRequest | null;
   onSubmit(text: string): void;
   onCancel(): void;
+  /** Where focus goes once it has closed (see Dialog). */
+  onCloseAutoFocus?(event: Event): void;
 }
 
 /** Text for ask_for_info, answered, rework and request_changes. Empty or whitespace-only text cannot be sent. */
-export function ActionInputDialog({ request, onSubmit, onCancel }: ActionInputDialogProps) {
+export function ActionInputDialog({ request, onSubmit, onCancel, onCloseAutoFocus }: ActionInputDialogProps) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const fieldId = useId();
@@ -35,6 +37,7 @@ export function ActionInputDialog({ request, onSubmit, onCancel }: ActionInputDi
     <Dialog
       open={request !== null}
       onOpenChange={(open) => !open && onCancel()}
+      {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
       title={t(`actionInput.${action}.title`, { defaultValue: t('actionInput.default.title') })}
       description={request ? `${request.ticket.key} · ${request.ticket.title}` : undefined}
       footer={
@@ -77,6 +80,7 @@ export function ActionInputDialog({ request, onSubmit, onCancel }: ActionInputDi
           }}
           rows={5}
           required
+          data-autofocus
           className="mt-1.5 block w-full resize-y rounded-md border border-border-control bg-bg-control px-3 py-2 text-body text-fg placeholder:text-fg-muted"
           placeholder={t(`actionInput.${action}.placeholder`, { defaultValue: '' })}
         />

@@ -16,9 +16,14 @@ export interface DialogProps {
   onOpenChange?(open: boolean): void;
   /** `lg` for forms (New ticket); `md` for confirmations. */
   size?: 'md' | 'lg';
+  /** Where focus goes on close; call preventDefault to move it yourself (default: back to the trigger). */
+  onCloseAutoFocus?(event: Event): void;
 }
 
-/** Modal: focus is trapped and returns to the trigger, Escape and the close button dismiss it. */
+/**
+ * Modal: focus is trapped and returns to the trigger, Escape and the close button dismiss it. Focus starts on the
+ * element marked `data-autofocus` (the field to fill in), else on the first focusable one.
+ */
 export function Dialog({
   title,
   description,
@@ -28,6 +33,7 @@ export function Dialog({
   open,
   onOpenChange,
   size = 'md',
+  onCloseAutoFocus,
 }: DialogProps) {
   const { t } = useTranslation();
   return (
@@ -37,6 +43,14 @@ export function Dialog({
         <D.Overlay className="fixed inset-0 z-40 animate-fade-in bg-scrim" />
         <D.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
+          {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+          onOpenAutoFocus={(e) => {
+            const first = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[data-autofocus]');
+            if (first) {
+              e.preventDefault();
+              first.focus();
+            }
+          }}
           className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-4rem)] ${size === 'lg' ? 'w-[min(40rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]'} -translate-x-1/2 -translate-y-1/2 animate-dialog-in flex-col rounded-xl border border-border bg-bg-raised p-6 text-fg shadow-overlay`}
         >
           <div className="flex items-start gap-4">

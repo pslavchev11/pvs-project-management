@@ -30,7 +30,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useQueryClient } from '@tanstack/react-query';
-import { type KeyboardEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DropPosition, System, Ticket, TicketDetails } from '../../../shared/api';
 import { hasManualOrder } from '../../../shared/workflow/rank';
@@ -46,7 +46,7 @@ import { Column } from './Column';
 import { buildColumns, type ColumnView } from './columns';
 import { dndAccessibility } from './dnd-a11y';
 import { MoveToMenu } from './MoveToMenu';
-import { focusTicket, type MoveSpec, useMoves } from './moves';
+import { claimFocus, focusTicket, type MoveSpec, useMoves } from './moves';
 import { TicketCard } from './TicketCard';
 
 export interface BoardProps {
@@ -182,6 +182,8 @@ function DraggableCard({
     data: { status: ticket.status },
     disabled: { draggable: pending !== undefined, droppable: !sortable || !droppable },
   });
+  // A card that moved column mounts anew: take focus back if a move promised it.
+  useEffect(() => claimFocus(ticket.id), [ticket.id]);
   // The menu renders in a portal, but React still bubbles its events through the card: ignore those.
   const fromCard = (e: { target: EventTarget; currentTarget: HTMLElement }) =>
     e.currentTarget.contains(e.target as Node);

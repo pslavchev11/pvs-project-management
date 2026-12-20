@@ -32,11 +32,29 @@ export interface MoveSpec {
   via: 'drag' | 'menu' | 'button';
 }
 
-/** Put keyboard focus back on a card (after a cancelled dialog, or a menu that moved it). */
+/** A card that should have focus. A moved card remounts in its new column, so the claim outlives one frame. */
+let focusClaim: { id: string; until: number } | null = null;
+const FOCUS_CLAIM_MS = 1500;
+
+const cardElement = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-ticket-id="${CSS.escape(id)}"][tabindex]`);
+
+/** Put keyboard focus back on a card (after a dialog, or a menu that moved it), also once it has re-rendered. */
 export function focusTicket(id: string): void {
-  requestAnimationFrame(() => {
-    document.querySelector<HTMLElement>(`[data-ticket-id="${CSS.escape(id)}"][tabindex]`)?.focus();
-  });
+  focusClaim = { id, until: Date.now() + FOCUS_CLAIM_MS };
+  requestAnimationFrame(() => cardElement(id)?.focus());
+}
+
+/** Called by a card when it mounts: take focus if it was promised and nothing else has it meanwhile. */
+export function claimFocus(id: string): void {
+  if (!focusClaim || focusClaim.id !== id) return;
+  if (Date.now() > focusClaim.until) {
+    focusClaim = null;
+    return;
+  }
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected) return;
+  cardElement(id)?.focus();
 }
 
 /** Open a dialog and wait for its answer (null when cancelled). */
@@ -54,6 +72,8 @@ export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: Re
   const [merge, setMerge] = useState<MergeRequest | null>(null);
   // The answer of the dialog that is open now.
   const answer = useRef<((value: string | null) => void) | null>(null);
+  /** The move a dialog was opened for: on close, focus goes back to its card (from the board, not the drawer). */
+  const asking = useRef<Pick<MoveSpec, 'via'> & { id: string }>(null);
 
   const report = useCallback(
     (spec: MoveSpec, error: PpmError) => {
@@ -69,6 +89,7 @@ export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: Re
 
   const run = useCallback(
     async (spec: MoveSpec): Promise<boolean> => {
+      asking.current = { id: spec.ticket.id, via: spec.via };
       let outcome: Outcome<unknown>;
       if (spec.action === 'merge_pr') {
         const method = spec.method ?? spec.pr?.mergeMethod ?? 'squash';
@@ -116,10 +137,28 @@ export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: Re
     resolve?.(value);
   };
 
+  const returnFocus = (e: Event) => {
+    const from = asking.current;
+    if (!from || from.via === 'button') return;
+    e.preventDefault();
+    focusTicket(from.id);
+    cardElement(from.id)?.focus();
+  };
+
   const dialogs = (
     <>
-      <ActionInputDialog request={input} onSubmit={(text) => close(text)} onCancel={() => close(null)} />
-      <MergeDialog request={merge} onConfirm={() => close('ok')} onCancel={() => close(null)} />
+      <ActionInputDialog
+        request={input}
+        onSubmit={(text) => close(text)}
+        onCancel={() => close(null)}
+        onCloseAutoFocus={returnFocus}
+      />
+      <MergeDialog
+        request={merge}
+        onConfirm={() => close('ok')}
+        onCancel={() => close(null)}
+        onCloseAutoFocus={returnFocus}
+      />
     </>
   );
   return { run, dialogs };

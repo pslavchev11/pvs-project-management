@@ -76,8 +76,9 @@ export function MoveToMenu({
       items={items}
       empty={details.isError ? t('errors.notFound') : t('board.move.loading')}
       onCloseAutoFocus={(e) => {
-        // Back to the card, not to the hidden anchor.
+        // Back to the card, not to the hidden anchor; unless the pick opened a dialog, which owns focus now.
         e.preventDefault();
+        if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         document.querySelector<HTMLElement>(`[data-ticket-id="${CSS.escape(ticket.id)}"][tabindex]`)?.focus();
       }}
       trigger={

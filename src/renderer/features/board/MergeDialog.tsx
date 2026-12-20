@@ -16,10 +16,13 @@ export function MergeDialog({
   request,
   onConfirm,
   onCancel,
+  onCloseAutoFocus,
 }: {
   request: MergeRequest | null;
   onConfirm(): void;
   onCancel(): void;
+  /** Where focus goes once it has closed (see Dialog). */
+  onCloseAutoFocus?(event: Event): void;
 }) {
   const { t } = useTranslation();
   const pr = request?.pr;
@@ -28,6 +31,7 @@ export function MergeDialog({
     <Dialog
       open={request !== null}
       onOpenChange={(open) => !open && onCancel()}
+      {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
       title={
         pr ? t('merge.title', { number: pr.number, base: pr.baseBranch, method }) : t('merge.titleNoPr', { method })
       }

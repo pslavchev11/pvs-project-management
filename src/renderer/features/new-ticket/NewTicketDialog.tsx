@@ -217,6 +217,7 @@ export function NewTicketDialog({ open, onOpenChange }: { open: boolean; onOpenC
               maxLength={200}
               required
               autoComplete="off"
+              data-autofocus
               onChange={(e) => set('title', e.target.value)}
               placeholder={t('newTicket.titlePlaceholder')}
             />
