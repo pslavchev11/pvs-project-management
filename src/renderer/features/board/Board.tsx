@@ -87,7 +87,7 @@ const statusOf = (over: DragEndEvent['over']): Status | null => {
 };
 
 /** Where the card lands in a manually ordered column: between its new neighbours (null at either end). */
-function dropPosition(col: ColumnView | undefined, activeId: string, overId: string): DropPosition {
+export function dropPosition(col: ColumnView | undefined, activeId: string, overId: string): DropPosition {
   const ids = (col?.cards ?? []).map((c) => c.id);
   const from = ids.indexOf(activeId);
   const overIndex = ids.indexOf(overId);
@@ -102,6 +102,14 @@ function dropPosition(col: ColumnView | undefined, activeId: string, overId: str
   }
   const at = order.indexOf(activeId);
   return { prevId: order[at - 1] ?? null, nextId: order[at + 1] ?? null };
+}
+
+/** True when a card dropped in its own column lands between the neighbours it already has (nothing to write). */
+export function isSamePlace(col: ColumnView | undefined, activeId: string, position: DropPosition): boolean {
+  const ids = (col?.cards ?? []).map((c) => c.id);
+  const at = ids.indexOf(activeId);
+  if (at === -1) return false;
+  return (ids[at - 1] ?? null) === position.prevId && (ids[at + 1] ?? null) === position.nextId;
 }
 
 function DroppableColumn({
@@ -288,9 +296,10 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
       if (to === ticket.status) {
         if (!hasManualOrder(to)) return;
         const position = dropPosition(col, ticket.id, overId);
-        const ids = (col?.cards ?? []).map((c) => c.id);
-        const at = ids.indexOf(ticket.id);
-        if (ids[at - 1] === position.prevId && ids[at + 1] === position.nextId) return; // dropped where it was
+        if (isSamePlace(col, ticket.id, position)) {
+          focusTicket(ticket.id);
+          return;
+        }
         const r = await writes.reorder({ ticket, expectedVersion: version, ...position });
         if (!r.ok) toast({ tone: 'danger', title: errorText(t, r.error), description: ticket.key });
         focusTicket(ticket.id);

@@ -5,6 +5,7 @@ import { createMockApi } from '../../api/mock';
 import { App } from '../../app/App';
 import { DEFAULT_FILTERS } from '../../data/filters';
 import { initI18n } from '../../i18n';
+import { dropPosition, isSamePlace } from './Board';
 import { buildColumns } from './columns';
 
 beforeAll(() => {
@@ -130,5 +131,32 @@ describe('buildColumns', () => {
     const titles = (s: string) => cols.find((c) => c.status === s)?.cards.map((x) => x.title);
     expect(titles('backlog')).toEqual(['first', 'second']);
     expect(titles('in_review')).toEqual(['new', 'old']);
+  });
+});
+
+describe('dropping a card in its own column', () => {
+  const col = (...ids: string[]) =>
+    ({
+      status: 'backlog',
+      cards: ids.map((id) => ({ id }) as Ticket),
+      count: ids.length,
+      total: ids.length,
+      older: 0,
+    }) as const;
+  const cases: [string, string[], string, string][] = [
+    ['the first card on itself', ['a', 'b', 'c'], 'a', 'a'],
+    ['the last card on itself', ['a', 'b', 'c'], 'c', 'c'],
+    ['a middle card on itself', ['a', 'b', 'c'], 'b', 'b'],
+    ['a lone card on its empty column', ['a'], 'a', 'col:backlog'],
+  ];
+  for (const [what, ids, active, over] of cases) {
+    it(`writes nothing for ${what}`, () => {
+      const c = { ...col(...ids), cards: [...col(...ids).cards] };
+      expect(isSamePlace(c, active, dropPosition(c, active, over))).toBe(true);
+    });
+  }
+  it('still reorders a real move', () => {
+    const c = { ...col('a', 'b', 'c'), cards: [...col('a', 'b', 'c').cards] };
+    expect(isSamePlace(c, 'a', dropPosition(c, 'a', 'c'))).toBe(false);
   });
 });
