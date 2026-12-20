@@ -162,5 +162,13 @@
       "failedBody": "In review needs an open pull request. Open one, then try again.",
       "dropHere": "Drop here"
     }
+  },
+  "board": {
+    "tabs": {
+      "board": "Board",
+      "reviewQueue": "Review queue",
+      "backlog": "Backlog",
+      "soon": "Coming soon"
+    }
   }
 }

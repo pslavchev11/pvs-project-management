@@ -4,9 +4,9 @@ import { MOCK_SPACE } from '../api/mock';
 import { Button, ChevronDownIcon, IconButton, PlusIcon, Segmented, Tooltip } from '../components/ui';
 import { LANGUAGES, type Language } from '../i18n';
 import { usePreferences } from './preferences';
-import { href, type Match, ROUTES } from './router';
+import { href, type Match, NAV_IDS, navIdOf, ROUTES } from './router';
 
-const NAV = ROUTES.filter((r) => r.id !== 'settings');
+const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
 function Logo() {
   return (
@@ -84,7 +84,7 @@ export function TopBar({ route }: { route: Match }) {
 
       <nav aria-label={t('topbar.mainNav')} className="flex min-w-0 items-center gap-1">
         {NAV.map((r) => {
-          const active = route.id === r.id;
+          const active = navIdOf(route.id) === r.id;
           return (
             <a
               key={r.id}
