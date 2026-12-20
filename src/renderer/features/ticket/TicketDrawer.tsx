@@ -1,13 +1,14 @@
 /**
  * The ticket drawer, over any page: `?ticket=TRV-12`. Editable fields, the engine's actions as buttons, the review
- * panel In review, the agent panel on the agent route, and the history. Escape closes it and focus returns to the
- * card it was opened from.
+ * panel In review, the agent panel on the agent route, and the history. Escape closes it (unless a field has an edit
+ * to undo) and focus returns to the card, or to whatever opened it.
  */
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActionOption, Ticket, TicketDetails, TicketPatch } from '../../../shared/api';
 import { canEditRoute, ROUTES, type Route, TICKET_TYPES, type TicketType } from '../../../shared/workflow/statuses';
-import { updateHashQuery, useHashQuery } from '../../app/router';
+import { closeTicket, takeDrawerOpener, useHashQuery } from '../../app/router';
 import {
   Button,
   Drawer,
@@ -19,7 +20,7 @@ import {
   Tooltip,
   useToast,
 } from '../../components/ui';
-import { useSystems, useTicketDetails, useTicketEvents, useTickets } from '../../data/queries';
+import { findCachedTicket, useSystems, useTicketDetails, useTicketEvents, useTickets } from '../../data/queries';
 import { useSpace } from '../../data/space';
 import { usePendingMap, useTicketWrites } from '../../data/writes';
 import { errorText, personName, RouteBadge, refusalText } from '../../lib/labels';
@@ -34,23 +35,33 @@ const NO_SYSTEM = 'none';
 /** In review these two live in the review panel, next to the PR they act on. */
 const REVIEW_ACTIONS = new Set(['merge_pr', 'request_changes']);
 
-export const closeTicket = () => updateHashQuery((q) => q.delete('ticket'));
-
 function Description({ ticket, onSave }: { ticket: Ticket; onSave(md: string): Promise<boolean> }) {
   const { t } = useTranslation();
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(ticket.descriptionMd);
   const [busy, setBusy] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
   useEffect(() => {
     if (!editing) setText(ticket.descriptionMd);
   }, [ticket.descriptionMd, editing]);
+  useEffect(() => {
+    if (!editing && refocus.current) {
+      refocus.current = false;
+      editButton.current?.focus();
+    }
+  }, [editing]);
+  const stopEditing = () => {
+    refocus.current = true;
+    setEditing(false);
+  };
   if (!editing) {
     return (
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-label text-fg">{t('newTicket.fields.description')}</h3>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+          <Button ref={editButton} size="sm" variant="ghost" onClick={() => setEditing(true)}>
             {t('drawer.edit')}
           </Button>
         </div>
@@ -66,10 +77,11 @@ function Description({ ticket, onSave }: { ticket: Ticket; onSave(md: string): P
     setBusy(true);
     const ok = await onSave(text);
     setBusy(false);
-    if (ok) setEditing(false);
+    if (ok) stopEditing();
   };
   return (
-    <div className="flex flex-col gap-2">
+    // Escape stays here while editing: it leaves an unchanged editor, and never drops typed text by closing the drawer.
+    <div className="flex flex-col gap-2" data-own-escape="">
       <MarkdownField
         id={id}
         label={t('newTicket.fields.description')}
@@ -81,10 +93,11 @@ function Description({ ticket, onSave }: { ticket: Ticket; onSave(md: string): P
             e.preventDefault();
             void save();
           }
+          if (e.key === 'Escape' && text === ticket.descriptionMd) stopEditing();
         }}
       />
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+        <Button size="sm" variant="ghost" onClick={stopEditing}>
           {t('actionInput.cancel')}
         </Button>
         <Button size="sm" loading={busy} onClick={() => void save()}>
@@ -120,15 +133,14 @@ function Fields({ details, onPatch }: { details: TicketDetails; onPatch(patch: T
           maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={saveTitle}
+          // With an edit in it, Escape undoes the edit instead of closing the drawer.
+          {...(title !== ticket.title ? { 'data-own-escape': '' } : {})}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               saveTitle();
             }
-            if (e.key === 'Escape' && title !== ticket.title) {
-              e.stopPropagation();
-              setTitle(ticket.title);
-            }
+            if (e.key === 'Escape' && title !== ticket.title) setTitle(ticket.title);
           }}
         />
       </Field>
@@ -230,7 +242,10 @@ export function TicketDrawer() {
   const details = useTicketDetails(listed?.id ?? null);
   const events = useTicketEvents(listed?.id ?? null);
   const writes = useTicketWrites();
+  const qc = useQueryClient();
   const pending = usePendingMap();
+  /** The last field save: an action waits for it, so it sends the version that save produced. */
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const { run, dialogs } = useMoves();
   // The key the drawer was opened for, kept while it animates closed.
   const [shownKey, setShownKey] = useState(key);
@@ -242,13 +257,27 @@ export function TicketDrawer() {
   const data = details.data;
   const missing = open && tickets.isSuccess && !listed;
 
-  const patch = async (p: TicketPatch): Promise<boolean> => {
-    if (!data) return false;
-    const r = await writes.update({ ticket: data.ticket, patch: p });
-    if (!r.ok) toast({ tone: 'danger', title: errorText(t, r.error), description: data.ticket.key });
-    return r.ok;
+  /** The ticket as the cache has it now: newer than `data` right after a write. */
+  const latest = (ticket: Ticket) => findCachedTicket(qc, ticket.id) ?? ticket;
+
+  const patch = (p: TicketPatch): Promise<boolean> => {
+    if (!data) return Promise.resolve(false);
+    const id = data.ticket;
+    // Saves go one after another, each with the version the previous one left.
+    const done = saving.current.then(async () => {
+      const r = await writes.update({ ticket: latest(id), patch: p });
+      if (!r.ok) toast({ tone: 'danger', title: errorText(t, r.error), description: id.key });
+      return r.ok;
+    });
+    saving.current = done;
+    return done;
   };
-  const move = (spec: Omit<MoveSpec, 'via'>) => void run({ ...spec, via: 'button' });
+  const move = (spec: Omit<MoveSpec, 'via'>) =>
+    void saving.current.then(() => {
+      // A title saved on blur, just before this click, has moved the version on.
+      const ticket = latest(spec.ticket);
+      return run({ ...spec, ticket, expectedVersion: ticket.version, via: 'button' });
+    });
 
   return (
     <>
@@ -257,12 +286,15 @@ export function TicketDrawer() {
         open={open}
         onOpenChange={(next) => !next && closeTicket()}
         onCloseAutoFocus={(e) => {
+          // The card first (it may have remounted in another column), else what opened the drawer (a backlog row's
+          // or a table's title, the bell's menu).
           const card = shownKey
             ? document.querySelector<HTMLElement>(`[data-ticket-key="${CSS.escape(shownKey)}"][tabindex]`)
             : null;
-          if (card) {
+          const target = card ?? takeDrawerOpener();
+          if (target) {
             e.preventDefault();
-            card.focus();
+            target.focus();
           }
         }}
         title={
@@ -294,7 +326,13 @@ export function TicketDrawer() {
           <div className="flex flex-col gap-6">
             <Actions details={data} onMove={move} />
             {data.ticket.status === 'in_review' && (
-              <ReviewPanel details={data} pending={pending.get(data.ticket.id)} onMove={move} />
+              <ReviewPanel
+                // A new ticket or a new PR starts from that PR's own merge method.
+                key={`${data.ticket.id}:${data.pr?.number ?? ''}:${data.pr?.mergeMethod ?? ''}`}
+                details={data}
+                pending={pending.get(data.ticket.id)}
+                onMove={move}
+              />
             )}
             {data.ticket.route === 'agent' && <AgentPanel ticket={data.ticket} />}
             <Fields details={data} onPatch={patch} />

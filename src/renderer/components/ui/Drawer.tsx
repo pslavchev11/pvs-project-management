@@ -20,7 +20,10 @@ export interface DrawerProps {
   header?: ReactNode;
 }
 
-/** A panel docked to the right edge (the ticket drawer). Same focus rules as Dialog. */
+/**
+ * A panel docked to the right edge (the ticket drawer). Same focus rules as Dialog. Escape closes it, except inside
+ * an element marked `data-own-escape` (a field with an edit to undo), which handles Escape itself.
+ */
 export function Drawer({
   title,
   description,
@@ -42,6 +45,10 @@ export function Drawer({
         <D.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+          onEscapeKeyDown={(e) => {
+            // Radix listens on document in the capture phase, before React's handlers: decide here.
+            if (e.target instanceof Element && e.target.closest('[data-own-escape]')) e.preventDefault();
+          }}
           className={`fixed inset-y-0 right-0 z-50 flex ${size === 'lg' ? 'w-[min(40rem,100vw)]' : 'w-[min(30rem,100vw)]'} animate-drawer-in flex-col border-l border-border bg-bg-raised text-fg shadow-overlay`}
         >
           <div className="flex items-start gap-4 border-b border-border px-6 py-4">

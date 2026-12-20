@@ -18,7 +18,7 @@ import { useTickets } from '../data/queries';
 import { useSpace } from '../data/space';
 import { LANGUAGES, type Language } from '../i18n';
 import { usePreferences } from './preferences';
-import { href, type Match, NAV_IDS, navIdOf, ROUTES, updateHashQuery } from './router';
+import { href, type Match, NAV_IDS, navIdOf, openTicket, ROUTES } from './router';
 
 const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
@@ -74,7 +74,8 @@ function GearIcon() {
 /** Statuses that wait for the local user (answer, unblock the agent, review): what the bell counts. */
 export const WAITING_ON_ME: readonly Status[] = ['needs_info', 'needs_human', 'in_review'];
 
-export const openTicket = (key: string) => updateHashQuery((q) => q.set('ticket', key), { push: true });
+/** Kept here for the callers that import it from the top bar; the logic lives with the router. */
+export { openTicket };
 
 function SpaceSwitcher() {
   const { t } = useTranslation();

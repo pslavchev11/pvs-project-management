@@ -95,6 +95,100 @@ describe('Ticket drawer', () => {
     await waitFor(() => expect(document.activeElement?.getAttribute('data-ticket-key')).toBe('TRV-2'));
   });
 
+  it('Escape in an edited title undoes the edit and keeps the drawer open; in the description editor it keeps the text', async () => {
+    window.location.hash = '#/board?ticket=TRV-2';
+    render(<App api={createMockApi()} mock />);
+    const d = await screen.findByRole('dialog');
+    const title = await within(d).findByRole('textbox', { name: 'Title' });
+    fireEvent.change(title, { target: { value: 'Something else' } });
+    await act(async () => {
+      fireEvent.keyDown(title, { key: 'Escape' });
+    });
+    expect(screen.getByRole('dialog')).toBe(d);
+    expect((title as HTMLInputElement).value).toBe('Export bookings as CSV');
+    expect(window.location.hash).toBe('#/board?ticket=TRV-2');
+
+    await click(within(d).getByRole('button', { name: 'Edit' }));
+    const description = within(d).getByRole('textbox', { name: 'Description' });
+    fireEvent.change(description, { target: { value: 'Columns: date, hotel, total.' } });
+    await act(async () => {
+      fireEvent.keyDown(description, { key: 'Escape' });
+    });
+    expect(screen.getByRole('dialog')).toBe(d);
+    expect((description as HTMLTextAreaElement).value).toBe('Columns: date, hotel, total.');
+
+    // With nothing to undo, Escape closes the drawer as usual.
+    await act(async () => {
+      fireEvent.keyDown(title, { key: 'Escape' });
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('an action clicked right after a title edit waits for the save and sends its version (no false conflict)', async () => {
+    window.location.hash = '#/board?ticket=TRV-1';
+    render(<App api={createMockApi()} mock />);
+    const d = await screen.findByRole('dialog');
+    const title = await within(d).findByRole('textbox', { name: 'Title' });
+    fireEvent.change(title, { target: { value: 'Search results flicker on scroll (Safari)' } });
+    // Clicking the button blurs the field first: the save and the action leave in the same moment.
+    await act(async () => {
+      fireEvent.blur(title);
+      fireEvent.click(within(d).getByRole('button', { name: 'Approve' }));
+    });
+    await waitFor(() =>
+      expect(document.querySelector('[data-ticket-key="TRV-1"][tabindex]')?.getAttribute('data-status')).toBe(
+        'backlog',
+      ),
+    );
+    expect(screen.queryByText(/changed by someone else|Changed while/i)).toBeNull();
+    const history = within(d).getByTestId('history');
+    await waitFor(() =>
+      expect([...history.querySelectorAll('li')].map((li) => li.dataset.action)).toEqual([
+        'approve',
+        'edited',
+        'created',
+      ]),
+    );
+  });
+
+  it('closing goes back in the history instead of adding an entry', async () => {
+    window.location.hash = '#/board';
+    render(<App api={createMockApi()} mock />);
+    const card = await screen.findByText('Export bookings as CSV');
+    await act(async () => {
+      fireEvent.click(card);
+    });
+    await screen.findByRole('dialog');
+    const length = window.history.length;
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#/board'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.history.length).toBe(length);
+    // We went back, so Forward reopens the ticket.
+    await act(async () => {
+      window.history.forward();
+    });
+    await waitFor(() => expect(window.location.hash).toBe('#/board?ticket=TRV-2'));
+  });
+
+  it('opened from a table row, Escape returns focus to that row', async () => {
+    window.location.hash = '#/tickets/all';
+    render(<App api={createMockApi()} mock />);
+    const opener = await screen.findByRole('button', { name: 'Export bookings as CSV' });
+    opener.focus();
+    await act(async () => {
+      fireEvent.click(opener);
+    });
+    const d = await screen.findByRole('dialog');
+    await act(async () => {
+      fireEvent.keyDown(d, { key: 'Escape' });
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
   it('says so when the key does not exist', async () => {
     window.location.hash = '#/board?ticket=TRV-404';
     render(<App api={createMockApi()} mock />);

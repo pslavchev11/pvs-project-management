@@ -95,3 +95,38 @@ export function updateHashQuery(change: (query: URLSearchParams) => void, option
   window.history.replaceState(window.history.state, '', next);
   window.dispatchEvent(new Event(QUERY_EVENT));
 }
+
+// --- The ticket drawer in the history -------------------------------------------------------------------------------
+
+/** Marks the history entry that opening the drawer pushed, so closing it can go back instead of piling up entries. */
+const DRAWER_ENTRY = 'ppmDrawer';
+/** The element that opened the drawer, for focus to return to when no card of that ticket is on screen. */
+let drawerOpener: HTMLElement | null = null;
+
+const hasDrawerEntry = () => (window.history.state as Record<string, unknown> | null)?.[DRAWER_ENTRY] === true;
+
+/** Open a ticket in the drawer over the current page. Back closes it; a second ticket replaces the first. */
+export function openTicket(key: string): void {
+  const active = document.activeElement;
+  drawerOpener = active instanceof HTMLElement && active !== document.body ? active : null;
+  if (new URLSearchParams(queryFromHash(window.location.hash)).has('ticket')) {
+    // Already open: switch tickets in place, so one Back (or one close) still leaves the drawer.
+    updateHashQuery((q) => q.set('ticket', key));
+    return;
+  }
+  updateHashQuery((q) => q.set('ticket', key), { push: true });
+  window.history.replaceState({ ...(window.history.state ?? {}), [DRAWER_ENTRY]: true }, '');
+}
+
+/** Close the drawer: back to the entry it was opened from, or (opened from a link or a reload) drop `ticket`. */
+export function closeTicket(): void {
+  if (hasDrawerEntry()) window.history.back();
+  else updateHashQuery((q) => q.delete('ticket'));
+}
+
+/** The element that opened the drawer, if it is still on the page; cleared once read. */
+export function takeDrawerOpener(): HTMLElement | null {
+  const opener = drawerOpener;
+  drawerOpener = null;
+  return opener?.isConnected ? opener : null;
+}
