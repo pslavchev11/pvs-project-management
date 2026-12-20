@@ -66,3 +66,21 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
   - Last review: `docs/design/review-design-page.md`.
 - **taste-skill** is not installed here; DESIGN.md (Do's and Don'ts) explains why.
 
+## Board UI (plan 5)
+
+- **Screens:** the Board (`#/board`), its Backlog sub-tab (`#/board/backlog`), New ticket, the ticket drawer
+  (`?ticket=TRV-12` over any page), and My tickets / All tickets (`#/tickets/mine`, `#/tickets/all`). Filters and
+  the table sort live in the URL, so they survive a reload.
+- **Moves:** drag a card (pointer, or Space + arrows + Space), press M on a card for *Move to*, or use the drawer's
+  buttons. All three go through the workflow engine; a move it refuses dims the column with the reason. Writes are
+  optimistic and roll back on error; a ticket changed while you dragged it gives "Changed while you were dragging".
+  Starting the agent and merging a PR answer "Agent not connected yet" until plan 7 wires the bridge.
+- **Data:** TanStack Query over the PpmApi (`src/renderer/data/`); `tickets.changed` events refresh only the ticket
+  that changed.
+- **Tests:** `npm test` (unit and component tests). `npm run test:e2e` builds, then runs two Playwright projects:
+  `electron` (the built app, with its own userData per test) and `web` (tests tagged `@web`, in Chromium at
+  1280 × 800 against `npm run dev:web`, which Playwright starts). Run one with `npx playwright test --project web`.
+  The first time, run `npx playwright install chromium`.
+- **Design check:** `npx impeccable detect "http://localhost:5173/#/board"` exits 0; the last audit is in
+  `.impeccable/audit/`.
+
