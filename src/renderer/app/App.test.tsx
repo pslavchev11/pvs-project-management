@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 const navLabels = () =>
-  within(screen.getByRole('navigation'))
+  within(within(screen.getByTestId('topbar')).getByRole('navigation'))
     .getAllByRole('link')
     .map((a) => a.textContent);
 

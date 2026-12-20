@@ -6,6 +6,7 @@ import { ToastProvider, TooltipProvider } from '../components/ui';
 import { createQueryClient, useTicketSync } from '../data/queries';
 import { SpaceProvider } from '../data/space';
 import { PendingProvider } from '../data/writes';
+import { BoardPage } from '../features/board/BoardPage';
 import { NotFound } from '../pages/NotFound';
 import { Placeholder } from '../pages/Placeholder';
 import { Settings } from '../pages/Settings';
@@ -26,6 +27,7 @@ function Page({ route }: { route: Match }) {
     );
   }
   if (route.id === 'settings') return <Settings />;
+  if (route.id === 'board' || route.id === 'backlog') return <BoardPage route={route} />;
   const def = ROUTES.find((r) => r.id === route.id);
   return <Placeholder titleKey={def?.labelKey ?? 'nav.board'} />;
 }

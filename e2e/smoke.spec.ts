@@ -38,7 +38,7 @@ test('opens one window with the top bar, title PPM and a locked-down page', asyn
   try {
     await expect(page).toHaveTitle('PPM');
     expect(app.windows()).toHaveLength(1);
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
+    await expect(page.getByTestId('topbar').getByRole('navigation').getByRole('link')).toHaveText([
       'My tickets',
       'All tickets',
       'Board',
@@ -105,7 +105,7 @@ test('a setting and the language survive a restart; the DB lives in userData', a
     );
     expect(written).toMatchObject({ ok: true });
     await page.getByRole('radio', { name: 'BG', exact: true }).click();
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
+    await expect(page.getByTestId('topbar').getByRole('navigation').getByRole('link')).toHaveText([
       'Моите тикети',
       'Всички тикети',
       'Табло',
@@ -121,7 +121,7 @@ test('a setting and the language survive a restart; the DB lives in userData', a
     // biome-ignore lint/style/noNonNullAssertion: Electron page
     const read = await page.evaluate(() => window.ppm!.invoke('settings.get', { key: 'e2e.probe' }));
     expect(read).toEqual({ ok: true, value: { key: 'e2e.probe', found: true, value: { n: 42, s: 'ok' } } });
-    await expect(page.getByRole('navigation').getByRole('link').nth(2)).toHaveText('Табло');
+    await expect(page.getByTestId('topbar').getByRole('navigation').getByRole('link').nth(2)).toHaveText('Табло');
   } finally {
     await app.close();
   }

@@ -169,12 +169,82 @@
       "board": "Board",
       "reviewQueue": "Review queue",
       "backlog": "Backlog",
-      "soon": "Coming soon"
+      "soon": "Coming soon",
+      "label": "Board views"
+    },
+    "noTickets": "No tickets",
+    "dropHere": "Drop here",
+    "count": "{{count}} tickets",
+    "countFiltered": "{{count}} of {{total}} tickets shown; filters hide the rest",
+    "readyHint": "Top to bottom is the agent's queue: when a slot frees up, the top agent card starts first. Reordering reprioritises agent work.",
+    "backlogHint": "Ranked: drag cards to set the priority.",
+    "showRejected": "Show rejected",
+    "hideRejected": "Hide rejected",
+    "showOlder": "Show older ({{count}})",
+    "loadFailed": "Could not load the board: {{message}}",
+    "noStep": "{{from}} → {{to}} is not a step in the workflow.",
+    "pending": {
+      "starting": "Starting…",
+      "merging": "Merging…"
     }
   },
   "people": {
     "you": "You",
     "agent": "worca agent",
     "nobody": "Nobody"
+  },
+  "ticket": {
+    "types": {
+      "feature": "Feature",
+      "bug": "Bug",
+      "improvement": "Improvement",
+      "chore": "Chore"
+    },
+    "routes": {
+      "agent": "Agent",
+      "person": "Person"
+    }
+  },
+  "filters": {
+    "label": "Filters",
+    "system": "System",
+    "type": "Type",
+    "requester": "Requester",
+    "owner": "Owner",
+    "allSystems": "All systems",
+    "noSystem": "No system",
+    "allTypes": "All types",
+    "anyone": "Anyone",
+    "noOwner": "Unassigned",
+    "mine": "Mine",
+    "clear": "Clear filters"
+  },
+  "refusal": {
+    "WRONG_ROLE": "You don't have the role for this step.",
+    "WRONG_ROUTE": "This step is not on this ticket's route.",
+    "WRONG_STATUS": "This step does not start from the ticket's status.",
+    "WRONG_ACTOR": "Only the agent takes this step.",
+    "UNKNOWN_ACTION": "Unknown step.",
+    "ROUTE_LOCKED": "The route can't change once work has started.",
+    "NO_MANUAL_ORDER": "Only Backlog and Ready have a manual order.",
+    "guard": {
+      "NO_SYSTEM": "Pick a system first: the agent needs a repo to work in.",
+      "NOT_CONFIGURED": "The system isn't set up for the agent yet (Settings › Systems).",
+      "NOT_READY": "worca can't run on this system yet.",
+      "NO_OPEN_PR": "Needs an open pull request.",
+      "PR_OPEN": "The pull request is still open: merge it to finish.",
+      "NO_PR": "The ticket has no pull request."
+    },
+    "missing": {
+      "question": "Write the question first.",
+      "answer": "Write the answer first.",
+      "feedback": "Write the feedback first."
+    }
+  },
+  "errors": {
+    "conflict": "Changed while you were dragging",
+    "agentNotConfigured": "Agent not connected yet",
+    "notFound": "That ticket no longer exists.",
+    "generic": "Something went wrong: {{message}}"
   }
 }
