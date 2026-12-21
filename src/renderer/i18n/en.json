@@ -389,7 +389,9 @@
       "question": "Write the question first.",
       "answer": "Write the answer first.",
       "feedback": "Write the feedback first."
-    }
+    },
+    "HEAD_CHANGED": "The pull request has new commits since you reviewed it. Look again before merging.",
+    "NOT_MERGEABLE": "GitHub won't merge this pull request yet."
   },
   "errors": {
     "conflict": "Changed while you were dragging",

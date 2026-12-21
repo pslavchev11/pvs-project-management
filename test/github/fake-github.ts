@@ -35,13 +35,20 @@ export function fakeGitHub(routes: Record<string, Handler>) {
       const etag = `"${createHash('sha1')
         .update(JSON.stringify(out.body ?? null))
         .digest('hex')}"`;
-      if (headers['if-none-match'] === etag) return new Response(null, { status: 304, headers: { etag } });
+      if (headers['if-none-match'] === etag) {
+        const notModified = new Response(null, { status: 304, headers: { etag } });
+        Object.defineProperty(notModified, 'url', { value: url.href });
+        return notModified;
+      }
       Object.assign(resHeaders, { etag });
     }
-    return new Response(status === 204 || status === 304 ? null : JSON.stringify(out.body ?? null), {
+    const res = new Response(status === 204 || status === 304 ? null : JSON.stringify(out.body ?? null), {
       status,
       headers: resHeaders,
     });
+    // A real fetch answer carries its URL; pagination reads it.
+    Object.defineProperty(res, 'url', { value: url.href });
+    return res;
   }) as typeof globalThis.fetch;
   return { fetch, requests };
 }

@@ -178,6 +178,10 @@ export function rateLimitReset(e: unknown, now: () => Date = () => new Date()): 
 export function toPpmFailure(e: unknown): PpmFailure {
   if (e instanceof PpmFailure) return e;
   if (e instanceof RepoNotAllowed) return new PpmFailure('ORG_REPO', e.message, { fullName: e.fullName });
+  // pulls.ts MergeRefused, by shape (no import: pulls.ts imports this file).
+  if (e instanceof Error && e.name === 'MergeRefused' && 'reason' in e) {
+    return new PpmFailure('REFUSED', e.message, { code: String(e.reason), reason: null, message: e.message });
+  }
   const resetAt = rateLimitReset(e);
   if (resetAt)
     return new PpmFailure('RATE_LIMITED', `GitHub rate limit; retrying is possible at ${resetAt}`, { resetAt });
