@@ -18,7 +18,7 @@ import { useTickets } from '../data/queries';
 import { useSpace } from '../data/space';
 import { LANGUAGES, type Language } from '../i18n';
 import { usePreferences } from './preferences';
-import { href, type Match, NAV_IDS, navIdOf, openTicket, ROUTES } from './router';
+import { href, isSettings, type Match, NAV_IDS, navIdOf, openTicket, ROUTES } from './router';
 
 const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
@@ -229,11 +229,11 @@ export function TopBar({ route, onNewTicket }: { route: Match; onNewTicket?: () 
           <a
             href={href('/settings')}
             className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-standard ${
-              route.id === 'settings'
+              isSettings(route.id)
                 ? 'bg-bg-nav-active text-fg-nav-active'
                 : 'text-fg-secondary hover:bg-bg-control-hover hover:text-fg'
             }`}
-            aria-current={route.id === 'settings' ? 'page' : undefined}
+            aria-current={isSettings(route.id) ? 'page' : undefined}
             aria-label={t('topbar.settings')}
           >
             <GearIcon />

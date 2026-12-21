@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AppInfo, ToolStatus, ToolsReport } from '../../shared/api';
-import { useApi, usePreferences } from '../app/preferences';
-import { Button, Segmented } from '../components/ui';
+import type { AppInfo, ToolStatus, ToolsReport } from '../../../shared/api';
+import { useApi, usePreferences } from '../../app/preferences';
+import { href, type SettingsId } from '../../app/router';
+import { Button, cx, Segmented } from '../../components/ui';
+import { GitHubConnect } from './GitHubConnect';
+import { SystemsPage } from './SystemsPage';
 
 /** Dot colour per tool status; the label next to it carries the meaning. */
 const STATUS_DOT: Record<ToolStatus['status'], string> = {
@@ -156,8 +159,7 @@ function Appearance() {
   );
 }
 
-export function Settings() {
-  const { t } = useTranslation();
+function General() {
   const api = useApi();
   const [info, setInfo] = useState<AppInfo | null>(null);
 
@@ -166,11 +168,57 @@ export function Settings() {
   }, [api]);
 
   return (
-    <section className="mx-auto flex max-w-5xl flex-col gap-6 p-8">
-      <h1 className="text-title text-fg">{t('settings.title')}</h1>
+    <>
       <Appearance />
       <Tools />
       {info && <About info={info} />}
+    </>
+  );
+}
+
+const TAB = 'inline-flex h-7 items-center rounded-sm px-2.5 text-label transition-colors duration-150 ease-standard';
+
+const TABS: { id: SettingsId; path: string; labelKey: string }[] = [
+  { id: 'settings', path: '/settings', labelKey: 'settings.nav.general' },
+  { id: 'settingsGitHub', path: '/settings/github', labelKey: 'settings.nav.github' },
+  { id: 'settingsSystems', path: '/settings/systems', labelKey: 'settings.nav.systems' },
+];
+
+/** General | GitHub | Systems, as links (each is its own page), like the board's sub-tabs. */
+function SettingsTabs({ current }: { current: SettingsId }) {
+  const { t } = useTranslation();
+  return (
+    <nav aria-label={t('settings.nav.label')} className="flex items-center gap-1">
+      {TABS.map((tab) => (
+        <a
+          key={tab.id}
+          href={href(tab.path)}
+          aria-current={current === tab.id ? 'page' : undefined}
+          className={cx(
+            TAB,
+            current === tab.id
+              ? 'bg-bg-nav-active text-fg-nav-active'
+              : 'text-fg-secondary hover:bg-bg-control-hover hover:text-fg',
+          )}
+        >
+          {t(tab.labelKey)}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function SettingsPage({ id }: { id: SettingsId }) {
+  const { t } = useTranslation();
+  return (
+    <section className="mx-auto flex max-w-5xl flex-col gap-6 p-8">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-title text-fg">{t('settings.title')}</h1>
+        <SettingsTabs current={id} />
+      </div>
+      {id === 'settings' && <General />}
+      {id === 'settingsGitHub' && <GitHubConnect />}
+      {id === 'settingsSystems' && <SystemsPage />}
     </section>
   );
 }

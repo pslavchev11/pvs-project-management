@@ -74,6 +74,135 @@
       "system": "System",
       "dark": "Dark",
       "light": "Light"
+    },
+    "nav": {
+      "label": "Settings sections",
+      "general": "General",
+      "github": "GitHub",
+      "systems": "Systems"
+    },
+    "github": {
+      "title": "GitHub",
+      "intro": "PPM reads your repos and pull requests with your own GitHub sign-in. The token stays in the app's main process: it is never shown here, logged or stored in the database.",
+      "personalOnly": "Only your personal repos are listed: the ones you own, and ones you collaborate on under a user account. Organisation repos are never accessed.",
+      "signedInAs": "Signed in as {{login}}",
+      "source": {
+        "gh": "Token from GitHub CLI",
+        "pat": "Personal access token"
+      },
+      "scopes": "Scopes: {{scopes}}",
+      "noScopes": "No scopes listed (a fine-grained token).",
+      "fineGrained": "A fine-grained token covers one account only, so repos you collaborate on may be missing. The GitHub CLI or a classic token avoids that.",
+      "notConnected": "Not connected",
+      "signInHint": "Sign in with the GitHub CLI in a terminal, then check again:",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
+      "ghCli": {
+        "ok": "GitHub CLI signed in: worca can push and open pull requests.",
+        "missing": "The GitHub CLI (gh) isn't installed. worca needs it to push and open pull requests.",
+        "signedOut": "The GitHub CLI isn't signed in. worca needs it to push and open pull requests:"
+      },
+      "problem": {
+        "TOKEN_REJECTED": "GitHub refused the token. Sign in again:",
+        "RATE_LIMITED": "GitHub's rate limit is reached. Try again at {{time}}.",
+        "UNREACHABLE": "GitHub can't be reached: {{message}}"
+      },
+      "pat": {
+        "title": "Or paste a personal access token",
+        "label": "Token",
+        "hint": "Used only when the GitHub CLI has no token. Stored encrypted with your system's key store.",
+        "save": "Save token",
+        "remove": "Remove token",
+        "saved": "Token saved",
+        "removed": "Token removed",
+        "errors": {
+          "BAD_FORMAT": "That doesn't look like a GitHub token (ghp_…, github_pat_…).",
+          "ENCRYPTION_UNAVAILABLE": "Your system offers no encrypted storage, so PPM won't store the token. Use the GitHub CLI instead.",
+          "PLAINTEXT_BACKEND": "No keyring is running (GNOME Keyring or KWallet), so the token would be stored as plain text. PPM won't do that: start a keyring or use the GitHub CLI."
+        }
+      }
+    },
+    "systems": {
+      "title": "Systems of {{space}}",
+      "intro": "A system is one of your repos that this space's tickets work in. An agent ticket can run on it once it is cloned, registered in worca and healthy.",
+      "checkHealth": "Check health",
+      "empty": "No systems yet. Add one of your repos below.",
+      "reposRoot": {
+        "label": "Clone into",
+        "hint": "New clones go to <folder>/<owner>/<repo>. The folder must not be inside a git repository.",
+        "default": "Default",
+        "change": "Change",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "private": "Private",
+      "public": "Public",
+      "forkOf": "Fork of {{parent}}",
+      "openOnGitHub": "Open {{name}} on GitHub",
+      "reused": "Existing folder: PPM only reads it",
+      "worcaProject": "worca project {{name}}",
+      "ready": "Ready for the agent",
+      "notReady": "Not ready for the agent",
+      "notChecked": "Not checked yet",
+      "clone": "Clone",
+      "cloningLabel": "Cloning {{name}}",
+      "cloningPhase": "{{phase}}: {{percent}} %",
+      "cloningStarted": "Starting the clone…",
+      "cancelClone": "Cancel clone",
+      "cloneFailed": "The clone failed: {{message}}",
+      "useFolder": "Use an existing folder…",
+      "register": "Register in worca",
+      "remove": "Remove",
+      "removed": "Removed {{name}}",
+      "removedBody": "Its folder and worca project were kept.",
+      "health": {
+        "REPO_GONE": "The repo is no longer in your GitHub list.",
+        "NOT_CLONED": "No local copy yet: clone it, or use an existing folder.",
+        "PATH_MISSING": "The folder is gone.",
+        "ORIGIN_MISMATCH": "The folder is a clone of a different repo.",
+        "EMPTY_REPO": "The repo has no commits yet.",
+        "ARCHIVED": "The repo is archived.",
+        "NO_PUSH": "You can't push to this repo (read-only).",
+        "NOT_IN_WORCA": "Not registered in worca.",
+        "GH_NOT_AUTHED": "The GitHub CLI isn't signed in (gh auth login)."
+      },
+      "add": {
+        "title": "Add a repo",
+        "search": "Search repos",
+        "owner": "Owner",
+        "allOwners": "All",
+        "showArchived": "Show archived",
+        "refresh": "Refresh",
+        "fetchedAt": "Updated {{time}}",
+        "notModified": "Up to date: nothing changed on GitHub",
+        "never": "Not loaded yet",
+        "loadHint": "Refresh to load your repos from GitHub.",
+        "connectFirst": "Connect GitHub first:",
+        "count": "Showing {{shown}} of {{total}}",
+        "noMatch": "No repo matches.",
+        "add": "Add",
+        "addRepo": "Add {{name}}",
+        "added": "Added",
+        "fork": "Fork",
+        "readOnly": "Read-only",
+        "archived": "Archived"
+      }
+    },
+    "errors": {
+      "notConnected": "GitHub isn't connected (Settings › GitHub).",
+      "rateLimited": "GitHub's rate limit is reached. Try again at {{time}}.",
+      "orgRepo": "PPM only works with your personal repos.",
+      "ARCHIVED": "Archived repos can't be added.",
+      "DUPLICATE": "That repo is already a system of this space.",
+      "IN_USE": "Tickets still use this system. Move them to another system first.",
+      "NESTED_IN_REPO": "That folder is inside a git repository, and worca refuses repos nested in another repo. Pick another folder.",
+      "NOT_ABSOLUTE": "Use a full path.",
+      "DEST_EXISTS": "The clone folder already exists and holds something else.",
+      "NOT_REPO_ROOT": "That folder is not the top folder of a git clone.",
+      "ORIGIN_MISMATCH": "That folder is a clone of a different repo.",
+      "PATH_MISSING": "That folder doesn't exist.",
+      "NOT_CLONED": "Clone the repo first.",
+      "CLONING": "Wait for the clone to finish."
     }
   },
   "ui": {
