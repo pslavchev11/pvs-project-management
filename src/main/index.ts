@@ -29,6 +29,7 @@ import { createTicketHandlers } from './ipc/handlers/tickets';
 import { registerIpc } from './ipc/register';
 import { createLogger } from './log';
 import { createAppUrlCheck, isAllowedExternalUrl } from './security';
+import { createSshHostResolver } from './systems/git';
 import { createSystemService } from './systems/service';
 import { createTicketService } from './tickets/service';
 import { createWorcaCli } from './worca/cli';
@@ -213,6 +214,7 @@ function start(): void {
       const tokens = createTokenProvider({
         gh,
         pat: createPatStore({ file: path.join(userData, 'github-token.bin'), safeStorage }),
+        log,
       });
       const repoCache = createRepoCache(db);
       const github = createGitHubService({ tokens, cache: repoCache, etags: new EtagCache(), log });
@@ -221,6 +223,7 @@ function start(): void {
         repos: repoCache,
         fetchRepo: (fullName) => github.fetchRepo(fullName),
         git: toolRunner('git'),
+        sshHost: createSshHostResolver(toolRunner('ssh')),
         gh,
         worca: createWorcaCli(toolRunner('worca')),
         ghAuthOk: async () => (await tokens.ghStatus()).ok,

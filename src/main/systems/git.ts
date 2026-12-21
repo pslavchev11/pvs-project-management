@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { CloneProgress } from '../../shared/api';
-import { githubFullNameFromUrl } from '../../shared/systems';
+import { githubFullNameFromUrl, isGitHubSshHost, sshRemote } from '../../shared/systems';
 import { firstLine, type ToolRunner } from '../env/run';
 
 /** The folder's `origin` URL, or null when it has none (or is not a repo). */
@@ -14,10 +14,39 @@ export async function originUrl(git: ToolRunner, dir: string): Promise<string | 
   return r.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
 }
 
-/** `owner/repo` (lower case) that the folder's origin points at on github.com, or null. */
-export async function originFullName(git: ToolRunner, dir: string): Promise<string | null> {
+/** The real host name behind an SSH host alias, or null when it can't be told. */
+export type SshHostResolver = (alias: string) => Promise<string | null>;
+
+/** `ssh -G <alias>` prints the resolved config without connecting; its `hostname` line is the real host. Cached. */
+export function createSshHostResolver(ssh: ToolRunner): SshHostResolver {
+  const cache = new Map<string, Promise<string | null>>();
+  return (alias) => {
+    // An alias is a bare name; anything else (an option, a path) is never passed to ssh.
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(alias)) return Promise.resolve(null);
+    let hit = cache.get(alias);
+    if (!hit) {
+      hit = ssh(['-G', alias], { timeoutMs: 5_000 })
+        .then((r) => (r.code === 0 ? (/^hostname\s+(\S+)/im.exec(r.stdout)?.[1] ?? null) : null))
+        .catch(() => null);
+      cache.set(alias, hit);
+    }
+    return hit;
+  };
+}
+
+/**
+ * `owner/repo` (lower case) that the folder's origin points at on github.com, or null. With `sshHost`, an SSH host
+ * alias (`git@github-work:o/r`, common with two accounts) counts when ~/.ssh/config maps it to github.com.
+ */
+export async function originFullName(git: ToolRunner, dir: string, sshHost?: SshHostResolver): Promise<string | null> {
   const url = await originUrl(git, dir);
-  return url ? githubFullNameFromUrl(url) : null;
+  if (!url) return null;
+  const direct = githubFullNameFromUrl(url);
+  if (direct || !sshHost) return direct;
+  const remote = sshRemote(url);
+  if (!remote || isGitHubSshHost(remote.host)) return null;
+  const host = await sshHost(remote.host);
+  return host && isGitHubSshHost(host) ? remote.fullName : null;
 }
 
 /** False for an empty repo: `git rev-parse --verify HEAD` fails when there is no commit. */

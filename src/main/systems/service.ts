@@ -29,6 +29,7 @@ import {
   hasCommits,
   insideWorkTree,
   originFullName,
+  type SshHostResolver,
   samePath,
   setGhDefault,
   workTreeRoot,
@@ -52,6 +53,8 @@ export interface SystemServiceDeps {
   git: ToolRunner;
   gh: ToolRunner;
   worca: WorcaCli;
+  /** The real host of an SSH alias (`ssh -G`), so `git@github-work:o/r` counts as GitHub. Optional. */
+  sshHost?: SshHostResolver;
   /** `gh auth status` succeeds (worca pushes and opens PRs through gh). */
   ghAuthOk: () => Promise<boolean>;
   settings: SettingsStore;
@@ -95,6 +98,12 @@ export function createSystemService(deps: SystemServiceDeps) {
     ticketsUsing: db.prepare('SELECT COUNT(*) AS n FROM tickets WHERE system_id = ?'),
     remove: db.prepare('DELETE FROM systems WHERE id = ?'),
     setClone: db.prepare('UPDATE systems SET clone_state = ?, clone_error = ? WHERE id = ?'),
+    /** A clone starts: `dest` is recorded at once, so a partial clone is known to be PPM's even after a crash. */
+    startClone: db.prepare(
+      `UPDATE systems SET clone_state = 'cloning', clone_error = NULL, local_path = ?, cloned_by_ppm = 1 WHERE id = ?`,
+    ),
+    /** A clone ends without a copy. local_path stays only while a partial folder is left that PPM must delete. */
+    endClone: db.prepare('UPDATE systems SET clone_state = ?, clone_error = ?, local_path = ? WHERE id = ?'),
     setFolder: db.prepare(
       `UPDATE systems SET local_path = ?, cloned_by_ppm = ?, clone_state = 'ready', clone_error = NULL WHERE id = ?`,
     ),
@@ -105,6 +114,22 @@ export function createSystemService(deps: SystemServiceDeps) {
 
   /** Clones in flight: cancel handle, latest progress, and the job (tests wait on it). */
   const jobs = new Map<string, { controller: AbortController; progress: CloneProgress | null; done: Promise<void> }>();
+  /** setUp calls still deciding (worca list, origin checks): a second one for the same system waits its turn. */
+  const settingUp = new Set<string>();
+  const busy = (id: string) => jobs.has(id) || settingUp.has(id);
+
+  const origin = (dir: string) => originFullName(git, dir, deps.sshHost);
+
+  /** Delete a partial clone PPM made. Windows may still hold its files for a moment after git exits. */
+  const removePartial = (dir: string): boolean => {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      return true;
+    } catch (e) {
+      log.warn(`could not delete the partial clone at ${dir}`, e instanceof Error ? e.message : e);
+      return false;
+    }
+  };
 
   const row = (id: string): SystemRow => {
     const r = q.get.get(id) as SystemRow | undefined;
@@ -133,7 +158,13 @@ export function createSystemService(deps: SystemServiceDeps) {
 
   const checkRoot = async (root: string) => {
     if (!path.isAbsolute(root)) throw validation('NOT_ABSOLUTE', `the repos folder must be an absolute path: ${root}`);
-    if (await insideWorkTree(git, root)) {
+    let nested: boolean;
+    try {
+      nested = await insideWorkTree(git, root);
+    } catch (e) {
+      throw external(e, `checking ${root}`);
+    }
+    if (nested) {
       throw validation(
         'NESTED_IN_REPO',
         `${root} is inside a git repository; worca refuses to register projects nested in another repo`,
@@ -150,13 +181,27 @@ export function createSystemService(deps: SystemServiceDeps) {
     }
   };
 
+  /**
+   * worca's projects before cloning. Without worca nothing can be registered, so there is nothing to reuse; but a
+   * worca that failed may know a copy of this repo, and cloning anyway would make a second one.
+   */
+  const worcaProjectsOrFail = async (): Promise<WorcaProject[]> => {
+    try {
+      return await worca.listProjects();
+    } catch (e) {
+      if (e instanceof ToolMissing) return [];
+      if (e instanceof WorcaFailed) throw new PpmFailure('EXTERNAL', e.message, { tool: 'worca' });
+      throw external(e, 'worca list');
+    }
+  };
+
   /** A registered worca project whose folder's origin is `fullName`: step 5a, reuse instead of cloning again. */
   const findRegistered = async (fullName: string, projects: WorcaProject[]): Promise<WorcaProject | null> => {
     const want = fullName.toLowerCase();
     for (const p of projects) {
       if (p.missing || !fs.existsSync(p.path)) continue;
       try {
-        if ((await originFullName(git, p.path)) === want) return p;
+        if ((await origin(p.path)) === want) return p;
       } catch (e) {
         log.warn(`could not read origin of ${p.path}`, e instanceof Error ? e.message : e);
       }
@@ -175,8 +220,8 @@ export function createSystemService(deps: SystemServiceDeps) {
     else if (!fs.existsSync(r.local_path)) reasons.add('PATH_MISSING');
     else {
       try {
-        const origin = await originFullName(git, r.local_path);
-        if (repo && origin !== repo.full_name.toLowerCase()) reasons.add('ORIGIN_MISMATCH');
+        const actual = await origin(r.local_path);
+        if (repo && actual !== repo.full_name.toLowerCase()) reasons.add('ORIGIN_MISMATCH');
         else if (!(await hasCommits(git, r.local_path))) reasons.add('EMPTY_REPO');
       } catch (e) {
         throw external(e, `checking ${r.local_path}`);
@@ -225,7 +270,8 @@ export function createSystemService(deps: SystemServiceDeps) {
         for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base}-${i}`;
         await worca.addProject(name, dir);
         const after = await worca.listProjects();
-        if (!after.some((p) => p.name === name && samePath(p.path, dir, platform))) {
+        const want = name.toLowerCase();
+        if (!after.some((p) => p.name.toLowerCase() === want && samePath(p.path, dir, platform))) {
           throw new PpmFailure('EXTERNAL', `worca add said yes, but worca list does not show ${name}`);
         }
       }
@@ -266,15 +312,19 @@ export function createSystemService(deps: SystemServiceDeps) {
       });
     } catch (e) {
       jobs.delete(r.id);
+      const cancelled = e instanceof RunAborted;
+      const message = e instanceof Error ? e.message : String(e);
+      if (cancelled) log.info(`clone of ${repo.full_name} cancelled`);
+      else log.warn(`clone of ${repo.full_name} failed`, message);
+      const state = cancelled ? 'none' : 'error';
+      const error = cancelled ? null : message;
+      // The state first, keeping `dest`: whatever happens to the folder, the system must not stay 'cloning'.
+      q.endClone.run(state, error, dest, r.id);
       // PPM created `dest` (it did not exist), so the partial clone is PPM's to delete.
-      fs.rmSync(dest, { recursive: true, force: true });
-      if (e instanceof RunAborted) {
-        q.setClone.run('none', null, r.id);
-        log.info(`clone of ${repo.full_name} cancelled`);
-      } else {
-        const message = e instanceof Error ? e.message : String(e);
-        q.setClone.run('error', message, r.id);
-        log.warn(`clone of ${repo.full_name} failed`, message);
+      if (removePartial(dest)) q.endClone.run(state, error, null, r.id);
+      else {
+        const why = `${error ?? 'cancelled'}; the partial clone at ${dest} could not be deleted`;
+        q.endClone.run('error', why, dest, r.id);
       }
       if (q.get.get(r.id)) await checkHealth(r.id).catch(() => changed(r));
       return;
@@ -288,9 +338,81 @@ export function createSystemService(deps: SystemServiceDeps) {
       log.warn(`gh repo set-default in ${dest} failed`, e instanceof Error ? e.message : e);
     }
     await ensureSetupGit().catch((e) => log.warn('gh auth setup-git failed', e instanceof Error ? e.message : e));
+    // Removed during set-default or setup-git: nothing left to update.
+    const still = q.get.get(r.id) as SystemRow | undefined;
+    if (!still) return;
     q.setFolder.run(dest, 1, r.id);
-    changed(row(r.id));
+    changed(still);
     await finish(r.id);
+  };
+
+  /** A job never rejects: it runs on after the IPC call answered, so nobody would hear it. */
+  const startJob = (r: SystemRow, repo: GitHubRepoRow, dest: string, controller: AbortController) =>
+    runClone(r, repo, dest, controller).catch((e) => {
+      jobs.delete(r.id);
+      log.error(`clone job of ${repo.full_name} failed`, e instanceof Error ? e.message : e);
+    });
+
+  /**
+   * At start no clone is running, so a row still 'cloning' was cut off when PPM quit. Mark it failed and delete
+   * the partial folder, which would otherwise look like a finished clone of the right repo.
+   */
+  for (const r of db.prepare(`SELECT * FROM systems WHERE clone_state = 'cloning'`).all() as unknown as SystemRow[]) {
+    const left = r.local_path && r.cloned_by_ppm === 1 && fs.existsSync(r.local_path) ? r.local_path : null;
+    const deleted = left ? removePartial(left) : true;
+    const message = deleted
+      ? 'PPM closed during the clone'
+      : `PPM closed during the clone; the partial clone at ${left} could not be deleted`;
+    q.endClone.run('error', message, deleted ? null : left, r.id);
+    log.info(`system ${r.name}: an interrupted clone was reset`);
+  }
+
+  const setUpClaimed = async (r: SystemRow, repo: GitHubRepoRow): Promise<System> => {
+    const id = r.id;
+    if (r.clone_state === 'ready' && r.local_path && fs.existsSync(r.local_path)) {
+      await finish(id);
+      return view(row(id));
+    }
+    // 5a: worca already knows a folder of this repo.
+    const known = await findRegistered(repo.full_name, await worcaProjectsOrFail());
+    if (known) {
+      log.info(`reusing worca project ${known.name} at ${known.path} for ${repo.full_name}`);
+      return adopt(row(id), known.path);
+    }
+    // 5b: clone into <reposRoot>/<owner>/<repo>.
+    const root = reposRoot();
+    await checkRoot(root);
+    const dest = path.join(root, repo.owner, repo.name);
+    // A partial clone PPM left behind (failed, cancelled or cut off) is PPM's: delete it, never adopt it.
+    const current = row(id);
+    if (
+      current.clone_state !== 'ready' &&
+      current.cloned_by_ppm === 1 &&
+      current.local_path &&
+      samePath(current.local_path, dest, platform) &&
+      fs.existsSync(dest) &&
+      !removePartial(dest)
+    ) {
+      throw new PpmFailure(
+        'EXTERNAL',
+        `the partial clone at ${dest} could not be deleted; close what uses it and retry`,
+      );
+    }
+    if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) {
+      const found = await origin(dest).catch(() => null);
+      if (found === repo.full_name.toLowerCase()) return adopt(current, dest);
+      throw validation('DEST_EXISTS', `${dest} already exists and is not a clone of ${repo.full_name}`, { dest });
+    }
+    if (fs.existsSync(dest)) fs.rmdirSync(dest);
+    if (!q.get.get(id)) throw new PpmFailure('NOT_FOUND', `no system ${id}`); // removed while we looked
+    q.startClone.run(dest, id);
+    const controller = new AbortController();
+    const job = { controller, progress: null as CloneProgress | null, done: Promise.resolve() };
+    jobs.set(id, job);
+    job.done = startJob(current, repo, dest, controller);
+    const started = row(id);
+    changed(started);
+    return view(started);
   };
 
   /** Use `dir` as the system's copy (found in worca, or picked by you). Read only: nothing in it changes. */
@@ -305,7 +427,12 @@ export function createSystemService(deps: SystemServiceDeps) {
     reposRoot,
 
     async setReposRoot(root: string): Promise<string> {
-      const resolved = path.resolve(root.trim());
+      const trimmed = root.trim();
+      // Checked before resolving: path.resolve would turn `repos` into <cwd>/repos.
+      if (!path.isAbsolute(trimmed) || (platform === 'win32' && !/^([a-z]:[\\/]|\\\\)/i.test(trimmed))) {
+        throw validation('NOT_ABSOLUTE', `the repos folder must be an absolute path: ${trimmed}`);
+      }
+      const resolved = path.resolve(trimmed);
       await checkRoot(resolved);
       deps.settings.set(SETTING_REPOS_ROOT, resolved);
       return resolved;
@@ -366,36 +493,15 @@ export function createSystemService(deps: SystemServiceDeps) {
      */
     async setUp(id: string): Promise<System> {
       const r = row(id);
-      if (jobs.has(id)) return view(r);
+      if (busy(id)) return view(r);
       const repo = requireRepo(r);
-      if (r.clone_state === 'ready' && r.local_path && fs.existsSync(r.local_path)) {
-        await finish(id);
-        return view(row(id));
+      // Claimed before the first await: two calls at once would both clone into the same folder.
+      settingUp.add(id);
+      try {
+        return await setUpClaimed(r, repo);
+      } finally {
+        settingUp.delete(id);
       }
-      // 5a: worca already knows a folder of this repo.
-      const known = await findRegistered(repo.full_name, await worcaProjects());
-      if (known) {
-        log.info(`reusing worca project ${known.name} at ${known.path} for ${repo.full_name}`);
-        return adopt(r, known.path);
-      }
-      // 5b: clone into <reposRoot>/<owner>/<repo>.
-      const root = reposRoot();
-      await checkRoot(root);
-      const dest = path.join(root, repo.owner, repo.name);
-      if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) {
-        const origin = await originFullName(git, dest).catch(() => null);
-        if (origin === repo.full_name.toLowerCase()) return adopt(r, dest);
-        throw validation('DEST_EXISTS', `${dest} already exists and is not a clone of ${repo.full_name}`, { dest });
-      }
-      if (fs.existsSync(dest)) fs.rmdirSync(dest);
-      q.setClone.run('cloning', null, id);
-      const controller = new AbortController();
-      const job = { controller, progress: null as CloneProgress | null, done: Promise.resolve() };
-      jobs.set(id, job);
-      job.done = runClone(r, repo, dest, controller);
-      const started = row(id);
-      changed(started);
-      return view(started);
     },
 
     /** Stop a running clone; the partial folder is deleted. */
@@ -409,7 +515,7 @@ export function createSystemService(deps: SystemServiceDeps) {
     async adoptFolder(id: string, dir: string): Promise<System> {
       const r = row(id);
       const repo = requireRepo(r);
-      if (jobs.has(id)) throw validation('CLONING', `${r.name} is being cloned`);
+      if (busy(id)) throw validation('CLONING', `${r.name} is being cloned`);
       const resolved = path.resolve(dir);
       if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
         throw validation('PATH_MISSING', `${resolved} is not a folder`);
@@ -419,11 +525,11 @@ export function createSystemService(deps: SystemServiceDeps) {
         if (!top || !samePath(top, resolved, platform)) {
           throw validation('NOT_REPO_ROOT', `${resolved} is not the top folder of a git clone`);
         }
-        const origin = await originFullName(git, resolved);
-        if (origin !== repo.full_name.toLowerCase()) {
+        const found = await origin(resolved);
+        if (found !== repo.full_name.toLowerCase()) {
           throw validation(
             'ORIGIN_MISMATCH',
-            `${resolved} is a clone of ${origin ?? 'no GitHub repo'}, not ${repo.full_name}`,
+            `${resolved} is a clone of ${found ?? 'no GitHub repo'}, not ${repo.full_name}`,
           );
         }
       } catch (e) {

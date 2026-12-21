@@ -143,7 +143,7 @@ export type ToolRunner = (args: readonly string[], options?: RunOptions) => Prom
 
 /** A runner for one tool, looked up on PATH at each call (the PATH fix may land after startup). */
 export function toolRunner(
-  name: Extract<ToolName, 'git' | 'gh' | 'worca'>,
+  name: Extract<ToolName, 'git' | 'gh' | 'worca'> | 'ssh',
   find: (name: string) => string | null = (n) => findExecutable(n),
 ): ToolRunner {
   return (args, options) => {

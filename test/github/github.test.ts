@@ -86,6 +86,19 @@ describe('token', () => {
     expect(await noGh.getToken()).toBeNull();
   });
 
+  it('a gh that hangs or fails to start falls back to the stored PAT instead of failing', async () => {
+    const pat = createPatStore({ file: path.join(dir, 'pat.bin'), safeStorage: fakeSafeStorage(), platform: 'darwin' });
+    pat.save(GHP);
+    const warned: string[] = [];
+    const hung = createTokenProvider({
+      gh: () => Promise.reject(new Error('gh auth token --hostname github.com timed out after 15000 ms')),
+      pat,
+      log: { warn: (m: string) => void warned.push(m) },
+    });
+    expect(await hung.getToken()).toEqual({ token: GHP, source: 'pat' });
+    expect(warned).toEqual(['gh auth token failed']);
+  });
+
   it('refuses to store a PAT without real encryption, and refuses things that are not tokens', () => {
     const file = path.join(dir, 'pat.bin');
     expect(() => createPatStore({ file, safeStorage: fakeSafeStorage(false) }).save(GHP)).toThrow(PatRefused);

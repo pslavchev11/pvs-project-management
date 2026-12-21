@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { firstLine, ToolMissing, type ToolRunner } from '../env/run';
+import type { Logger } from '../log';
 
 export type TokenSourceKind = 'gh' | 'pat';
 
@@ -108,7 +109,11 @@ export interface TokenProvider {
   pat: PatStore;
 }
 
-export function createTokenProvider(deps: { gh: ToolRunner; pat: PatStore }): TokenProvider {
+export function createTokenProvider(deps: {
+  gh: ToolRunner;
+  pat: PatStore;
+  log?: Pick<Logger, 'warn'>;
+}): TokenProvider {
   return {
     async getToken() {
       try {
@@ -116,7 +121,9 @@ export function createTokenProvider(deps: { gh: ToolRunner; pat: PatStore }): To
         const token = r.stdout.trim();
         if (r.code === 0 && token) return { token, source: 'gh' };
       } catch (e) {
-        if (!(e instanceof ToolMissing)) throw e;
+        // gh missing, hung (a credential prompt, a slow keyring) or unable to start: a stored PAT still works.
+        if (!(e instanceof ToolMissing))
+          deps.log?.warn('gh auth token failed', redact(e instanceof Error ? e.message : String(e)));
       }
       const stored = deps.pat.load();
       return stored ? { token: stored, source: 'pat' } : null;

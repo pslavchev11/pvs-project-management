@@ -5,14 +5,21 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/main/db/client';
 import { createSettingsStore } from '../../src/main/db/settings';
-import { RunAborted, type RunOptions, type RunResult, runFile, type ToolRunner } from '../../src/main/env/run';
+import {
+  RunAborted,
+  type RunOptions,
+  type RunResult,
+  runFile,
+  ToolMissing,
+  type ToolRunner,
+} from '../../src/main/env/run';
 import { findExecutable } from '../../src/main/env/tools';
 import { type ApiRepo, createRepoCache } from '../../src/main/github/repos';
 import type { Logger } from '../../src/main/log';
-import { createSystemService, type SystemChange } from '../../src/main/systems/service';
+import { createSystemService, type SystemChange, type SystemServiceDeps } from '../../src/main/systems/service';
 import { createTicketService } from '../../src/main/tickets/service';
 import type { WorcaCli, WorcaProject } from '../../src/main/worca/cli';
 import { WorcaFailed } from '../../src/main/worca/cli';
@@ -24,11 +31,15 @@ const git: ToolRunner = (args, options) => runFile(gitFile as string, args, opti
 const quiet: Logger = { file: '', debug: () => {}, info: () => {}, warn: () => {}, error: () => {} };
 
 /** A local repo whose origin claims to be `fullName` on github.com. */
-async function makeRepo(dir: string, fullName: string, options: { commit?: boolean; ssh?: boolean } = {}) {
+async function makeRepo(
+  dir: string,
+  fullName: string,
+  options: { commit?: boolean; ssh?: boolean; url?: string } = {},
+) {
   fs.mkdirSync(dir, { recursive: true });
   const g = (...args: string[]) => git(['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
   await g('init', '-q');
-  const url = options.ssh ? `git@github.com:${fullName}.git` : `https://github.com/${fullName}.git`;
+  const url = options.url ?? (options.ssh ? `git@github.com:${fullName}.git` : `https://github.com/${fullName}.git`);
   await g('remote', 'add', 'origin', url);
   if (options.commit !== false) {
     fs.writeFileSync(path.join(dir, 'README.md'), '# hi\n');
@@ -42,7 +53,9 @@ interface GhCall {
   cwd: string | undefined;
 }
 
-function fakeGh(options: { empty?: Set<string>; hang?: boolean; authOk?: boolean } = {}) {
+function fakeGh(
+  options: { empty?: Set<string>; hang?: boolean; authOk?: boolean; onSetDefault?: () => Promise<void> } = {},
+) {
   const calls: GhCall[] = [];
   const run: ToolRunner = async (args, opts: RunOptions = {}) => {
     calls.push({ args, cwd: opts.cwd });
@@ -61,6 +74,7 @@ function fakeGh(options: { empty?: Set<string>; hang?: boolean; authOk?: boolean
       opts.onStderr?.('Receiving objects: 100% (2/2), done.\n');
       return ok();
     }
+    if (args[0] === 'repo' && args[1] === 'set-default') await options.onSetDefault?.();
     if (args[0] === 'auth' && args[1] === 'status')
       return options.authOk === false ? { code: 1, stdout: '', stderr: 'no' } : ok();
     return ok();
@@ -68,11 +82,14 @@ function fakeGh(options: { empty?: Set<string>; hang?: boolean; authOk?: boolean
   return { run, calls };
 }
 
-function fakeWorca(initial: WorcaProject[] = []) {
+function fakeWorca(initial: WorcaProject[] = [], options: { failList?: boolean; lowercase?: boolean } = {}) {
   const projects = [...initial];
   const cli: WorcaCli = {
     run: async () => ({ code: 0, stdout: '', stderr: '' }),
-    listProjects: async () => projects.map((p) => ({ ...p })),
+    listProjects: async () => {
+      if (options.failList) throw new WorcaFailed('list', { code: 1, stdout: '', stderr: 'worca: config is locked' });
+      return projects.map((p) => ({ ...p, name: options.lowercase ? p.name.toLowerCase() : p.name }));
+    },
     addProject: async (name, dir) => {
       if (projects.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
         throw new WorcaFailed('add', {
@@ -106,7 +123,13 @@ const old = apiRepo('me/old', { archived: true });
 const fork = apiRepo('me/lib', { fork: true });
 
 function setup(
-  options: { gh?: ReturnType<typeof fakeGh>; worca?: ReturnType<typeof fakeWorca>; listed?: ApiRepo[] } = {},
+  options: {
+    gh?: ReturnType<typeof fakeGh>;
+    worca?: ReturnType<typeof fakeWorca>;
+    listed?: ApiRepo[];
+    git?: ToolRunner;
+    sshHost?: (alias: string) => Promise<string | null>;
+  } = {},
 ) {
   const opened = openDatabase(path.join(dir, `ppm-${dbs.length}.db`));
   dbs.push(opened);
@@ -119,11 +142,12 @@ function setup(
   const home = path.join(dir, `home-${dbs.length}`);
   fs.mkdirSync(home, { recursive: true });
   const changes: SystemChange[] = [];
-  const service = createSystemService({
+  const deps: SystemServiceDeps = {
     db,
     repos,
     fetchRepo: async (fullName) => (fullName === 'me/lib' ? { parent: { full_name: 'upstream-owner/lib' } } : {}),
-    git,
+    git: options.git ?? git,
+    ...(options.sshHost ? { sshHost: options.sshHost } : {}),
     gh: gh.run,
     worca: worca.cli,
     ghAuthOk: async () => (await gh.run(['auth', 'status'])).code === 0,
@@ -131,10 +155,13 @@ function setup(
     homeDir: home,
     log: quiet,
     onChanged: (c) => changes.push(c),
-  });
+  };
+  const service = createSystemService(deps);
   const tickets = createTicketService({ db });
   const space = tickets.createSpace({ key: 'TRV', name: 'Travelmc' });
-  return { db, repos, gh, worca, service, tickets, space, home, changes, settings };
+  /** PPM started again on the same database (nothing in memory survives). */
+  const restart = () => createSystemService(deps);
+  return { db, repos, gh, worca, service, tickets, space, home, changes, settings, restart };
 }
 
 const setUpAndWait = async (s: ReturnType<typeof setup>['service'], id: string) => {
@@ -337,5 +364,123 @@ describe.skipIf(!gitFile)('systems service', () => {
     const done = await setUpAndWait(s.service, free.id);
     expect(s.service.remove(free.id)).toEqual({ removed: true });
     expect(fs.existsSync(done.localPath as string)).toBe(true);
+  });
+  describe('review fixes', () => {
+    const destOf = (s: ReturnType<typeof setup>) => path.join(s.home, 'PPM', 'repos', 'me', 'app');
+    const waitFor = async (check: () => boolean) => {
+      for (let i = 0; i < 100 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
+    };
+
+    it('a clone cut off by quitting is reset at start: marked failed, its partial folder deleted, never adopted', async () => {
+      const s = setup();
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      const dest = destOf(s);
+      // What a crash mid-clone leaves: a .git whose origin is already the right repo.
+      await makeRepo(dest, 'me/app', { commit: false });
+      s.db
+        .prepare(`UPDATE systems SET clone_state = 'cloning', local_path = ?, cloned_by_ppm = 1 WHERE id = ?`)
+        .run(dest, added.id);
+
+      const after = s.restart();
+      expect(after.get(added.id)).toMatchObject({
+        clone: { state: 'error', error: 'PPM closed during the clone' },
+        localPath: null,
+      });
+      expect(fs.existsSync(dest)).toBe(false);
+
+      await after.setUp(added.id);
+      await after.whenIdle(added.id);
+      expect(s.gh.calls.filter((c) => c.args[1] === 'clone')).toHaveLength(1);
+      expect(after.get(added.id)).toMatchObject({ clonedByPpm: true, health: { ready: true } });
+    });
+
+    it('a partial folder that cannot be deleted leaves the system failed, not cloning; the next try clones fresh', async () => {
+      const options = { hang: true };
+      const s = setup({ gh: fakeGh(options) });
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      const dest = destOf(s);
+      await s.service.setUp(added.id);
+      await waitFor(() => fs.existsSync(path.join(dest, 'partial')));
+      const rm = vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+        throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
+      });
+      try {
+        s.service.cancelClone(added.id);
+        await s.service.whenIdle(added.id); // resolves: the job never rejects
+      } finally {
+        rm.mockRestore();
+      }
+      expect(s.service.get(added.id)).toMatchObject({ clone: { state: 'error' }, localPath: dest });
+      expect(s.service.get(added.id).clone.error).toMatch(/could not be deleted/);
+
+      options.hang = false;
+      await setUpAndWait(s.service, added.id);
+      expect(s.service.get(added.id)).toMatchObject({ clonedByPpm: true, health: { ready: true } });
+      expect(fs.existsSync(path.join(dest, 'partial'))).toBe(false);
+    });
+
+    it('two setUp calls at once start one clone', async () => {
+      const s = setup();
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      await Promise.all([s.service.setUp(added.id), s.service.setUp(added.id)]);
+      await s.service.whenIdle(added.id);
+      expect(s.gh.calls.filter((c) => c.args[1] === 'clone')).toHaveLength(1);
+      expect(s.service.get(added.id)).toMatchObject({ health: { ready: true } });
+    });
+
+    it('removing a system while gh repo set-default runs ends the job quietly and keeps the clone', async () => {
+      let removeNow = () => {};
+      const s = setup({ gh: fakeGh({ onSetDefault: async () => removeNow() }) });
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      removeNow = () => void s.service.remove(added.id);
+      await s.service.setUp(added.id);
+      await s.service.whenIdle(added.id);
+      expect(() => s.service.get(added.id)).toThrow(/no system/);
+      expect(fs.existsSync(path.join(destOf(s), '.git'))).toBe(true);
+    });
+
+    it('does not clone a second copy when worca list fails: worca may already have one', async () => {
+      const s = setup({ worca: fakeWorca([], { failList: true }) });
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      await expect(s.service.setUp(added.id)).rejects.toMatchObject({ code: 'EXTERNAL', details: { tool: 'worca' } });
+      expect(s.gh.calls.some((c) => c.args[1] === 'clone')).toBe(false);
+    });
+
+    it('refuses a relative repos folder instead of resolving it against the working directory', async () => {
+      const s = setup();
+      for (const bad of ['repos', './repos', ...(process.platform === 'win32' ? ['D:', 'D:repos', '\\repos'] : [])]) {
+        await expect(s.service.setReposRoot(bad)).rejects.toMatchObject({ details: { code: 'NOT_ABSOLUTE' } });
+      }
+    });
+
+    it('registration accepts the name back in another case', async () => {
+      const upper = apiRepo('Me/Tools');
+      const s = setup({ worca: fakeWorca([], { lowercase: true }), listed: [upper] });
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: upper.id });
+      const done = await setUpAndWait(s.service, added.id);
+      expect(done).toMatchObject({ worcaProjectName: 'Me-Tools', health: { ready: true } });
+    });
+
+    it('without git, Save and Clone answer EXTERNAL naming git', async () => {
+      const noGit: ToolRunner = () => Promise.reject(new ToolMissing('git'));
+      const s = setup({ git: noGit });
+      await expect(s.service.setReposRoot(path.join(dir, 'clean'))).rejects.toMatchObject({
+        code: 'EXTERNAL',
+        details: { tool: 'git' },
+      });
+    });
+
+    it('an SSH host alias that ssh maps to github.com counts as the repo', async () => {
+      const s = setup({ sshHost: async (alias) => (alias === 'github-work' ? 'github.com' : null) });
+      const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+      const folder = path.join(dir, 'aliased');
+      await makeRepo(folder, 'me/app', { url: 'git@github-work:me/app.git' });
+      expect(await s.service.adoptFolder(added.id, folder)).toMatchObject({ health: { ready: true } });
+      const other = path.join(dir, 'other-host');
+      await makeRepo(other, 'me/app', { url: 'git@gitlab-work:me/app.git' });
+      await expect(s.service.adoptFolder(added.id, other)).rejects.toMatchObject({
+        details: { code: 'ORIGIN_MISMATCH' },
+      });
+    });
   });
 });
