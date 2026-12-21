@@ -67,7 +67,8 @@ export function MoveToMenu({
 }) {
   const { t } = useTranslation();
   const details = useTicketDetails(open ? ticket.id : null);
-  const items = details.data ? moveItems(t, details.data, statuses, onPick) : [];
+  // A cached copy may pair a new status with the old drop targets (patchTicket keeps them): list only fresh ones.
+  const items = details.data && !details.isStale ? moveItems(t, details.data, statuses, onPick) : [];
   return (
     <Menu
       open={open}
