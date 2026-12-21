@@ -80,6 +80,67 @@ export const PlusIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const BugIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="7" y="8" width="10" height="12" rx="5" />
+    <path d="M12 8v12M9 5.5l1.5 2.5M15 5.5L13.5 8M4 13h3M17 13h3M5 8.5l2.5 1.5M19 8.5L16.5 10M5 18l2.5-1.5M19 18l-2.5-1.5" />
+  </Icon>
+);
+export const SparkIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" />
+    <path d="M18.5 16v4M16.5 18h4" />
+  </Icon>
+);
+export const ArrowUpIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Icon>
+);
+export const WrenchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L11 18.8a2.1 2.1 0 0 1-3-3l8.4-8.4a4 4 0 0 0-1.9-1.9z" />
+  </Icon>
+);
+export const AgentIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="5" y="8" width="14" height="11" rx="3" />
+    <path d="M12 4.5V8M9.5 13v1M14.5 13v1M3 12.5v3M21 12.5v3" />
+  </Icon>
+);
+export const PersonIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="8.5" r="3.5" />
+    <path d="M5 19.5a7 7 0 0 1 14 0" />
+  </Icon>
+);
+export const SearchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="M20 20l-4.5-4.5" />
+  </Icon>
+);
+export const ArrowRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+export const ExternalIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14 4.5h5.5V10M19.5 4.5L11 13M17 14v5.5H4.5V7H10" />
+  </Icon>
+);
+export const DragIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="9" cy="6.5" r="1" fill="currentColor" />
+    <circle cx="15" cy="6.5" r="1" fill="currentColor" />
+    <circle cx="9" cy="12" r="1" fill="currentColor" />
+    <circle cx="15" cy="12" r="1" fill="currentColor" />
+    <circle cx="9" cy="17.5" r="1" fill="currentColor" />
+    <circle cx="15" cy="17.5" r="1" fill="currentColor" />
+  </Icon>
+);
+
 /** Indeterminate progress. Essential motion: under reduced motion it keeps turning, at half speed (app.css). */
 export function Spinner({ className }: { className?: string }) {
   return (

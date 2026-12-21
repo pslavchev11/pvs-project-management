@@ -3,23 +3,36 @@
  * src/shared/workflow engine as main (machine.apply, ticketMoves, rank), so the mock refuses exactly what Electron
  * refuses. Only the storage differs (Maps instead of SQLite).
  */
-import type { EventName, EventPayload, PpmHandlers, Space, Ticket, TicketEvent } from '../../shared/api';
+import type {
+  EventName,
+  EventPayload,
+  PpmHandlers,
+  PrSummary,
+  Space,
+  System,
+  Ticket,
+  TicketEvent,
+} from '../../shared/api';
 import { PpmFailure } from '../../shared/result';
+import { getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { SystemHealth, WorkflowContext } from '../../shared/workflow/guards';
-import { type Actor, apply, localHuman } from '../../shared/workflow/machine';
+import { type Actor, apply, check, localHuman } from '../../shared/workflow/machine';
 import { hasManualOrder, RankError, rankBetween, rankOnEntry, sortColumn } from '../../shared/workflow/rank';
 import { COLUMN_ORDER, canEditRoute, type PrState, type Status } from '../../shared/workflow/statuses';
 
 type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
+  | 'systems.list'
   | 'tickets.list'
   | 'tickets.get'
   | 'tickets.create'
   | 'tickets.update'
   | 'tickets.transition'
   | 'tickets.reorder'
+  | 'tickets.requestAgentStart'
+  | 'tickets.mergePr'
   | 'tickets.events';
 
 export interface MockSystem {
@@ -54,6 +67,8 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
   const tickets = new Map<string, Ticket>();
   const history = new Map<string, TicketEvent[]>();
   const prs = new Map<string, PrState>();
+  /** What the review panel shows; `state` is kept equal to `prs`. */
+  const prSummaries = new Map<string, PrSummary>();
   let nextEventId = 1;
 
   const load = (id: string): Ticket => {
@@ -70,6 +85,36 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     const system = t.systemId ? systems.get(t.systemId) : undefined;
     const pr = prs.get(t.id);
     return { system: system ? { id: system.id, health: system.health } : null, pr: pr ? { state: pr } : null };
+  };
+  const prSummaryFor = (t: Ticket): PrSummary | null => {
+    const state = prs.get(t.id);
+    if (!state) return null;
+    const known = prSummaries.get(t.id);
+    if (known) return { ...known, state };
+    return {
+      number: t.number + 100,
+      title: t.title,
+      url: `https://github.com/pvs/${t.systemId ?? 'repo'}/pull/${t.number + 100}`,
+      state,
+      draft: false,
+      baseBranch: 'main',
+      headBranch: `ppm/${t.key.toLowerCase()}`,
+      additions: 0,
+      deletions: 0,
+      changedFiles: 0,
+      checks: { passed: 0, failed: 0, pending: 0 },
+      canMerge: state === 'open',
+      blockers: [],
+      mergeMethod: 'squash',
+    };
+  };
+  /** Same as main until plan 7: check the version and the workflow, then say the bridge is missing. */
+  const requestExternal = (id: string, expectedVersion: number, action: 'agent_starts' | 'merge_pr'): Ticket => {
+    const current = load(id);
+    checkVersion(current, expectedVersion);
+    const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
+    if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
+    throw new PpmFailure('AGENT_NOT_CONFIGURED', 'the agent bridge is not set up yet (PLAN-worca-bridge)');
   };
   const conflict = (current: Ticket) =>
     new PpmFailure('CONFLICT', `ticket ${current.key} was changed by someone else (now version ${current.version})`, {
@@ -116,6 +161,20 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     'spaces.list': () =>
       [...spaces.values()].map(({ nextNumber: _n, ...s }) => s).sort((a, b) => a.name.localeCompare(b.name)),
     'spaces.create': ({ key, name }) => createSpace(key, name),
+    'systems.list': ({ spaceId }) => {
+      spaceOf(spaceId);
+      return [...systems.values()]
+        .filter((s) => s.spaceId === spaceId)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(
+          (s): System => ({
+            id: s.id,
+            spaceId: s.spaceId,
+            name: s.name,
+            health: s.health ? { ready: s.health.ready, reason: s.health.reason ?? null } : null,
+          }),
+        );
+    },
 
     'tickets.list': ({ spaceId }) => {
       spaceOf(spaceId);
@@ -129,7 +188,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     },
     'tickets.get': ({ id }) => {
       const t = load(id);
-      return { ticket: t, ...ticketMoves(t, actor, contextFor(t)) };
+      return { ticket: t, pr: prSummaryFor(t), ...ticketMoves(t, actor, contextFor(t)) };
     },
     'tickets.events': ({ id }) => {
       load(id);
@@ -250,6 +309,9 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
       return { ticket, event };
     },
 
+    'tickets.requestAgentStart': ({ id, expectedVersion }) => requestExternal(id, expectedVersion, 'agent_starts'),
+    'tickets.mergePr': ({ id, expectedVersion }) => requestExternal(id, expectedVersion, 'merge_pr'),
+
     'tickets.reorder': ({ id, expectedVersion, prevId, nextId }) => {
       const current = load(id);
       checkVersion(current, expectedVersion);
@@ -306,6 +368,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
       systemId: string | null,
       moves: { action: Parameters<typeof apply>[1]; input?: Record<string, string>; by?: Actor }[],
       pr?: PrState,
+      summary?: Omit<PrSummary, 'state' | 'title'>,
     ) => {
       const t = handlers['tickets.create']({
         spaceId: MOCK_SPACE_ID,
@@ -339,6 +402,8 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         current = r.ticket;
       }
       if (pr) prs.set(current.id, pr);
+      if (summary) prSummaries.set(current.id, { ...summary, title, state: pr ?? 'open' });
+      return current;
     };
     const worca: Actor = { kind: 'agent', id: 'worca' };
 
@@ -366,6 +431,20 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         { action: 'pr_opened', by: worca },
       ],
       'open',
+      {
+        number: 12,
+        url: 'https://github.com/pvs/travelmc-api/pull/12',
+        draft: false,
+        baseBranch: 'main',
+        headBranch: 'ppm/trv-6-itinerary-timezone',
+        additions: 48,
+        deletions: 11,
+        changedFiles: 3,
+        checks: { passed: 4, failed: 0, pending: 1 },
+        canMerge: false,
+        blockers: ['1 check is still running'],
+        mergeMethod: 'squash',
+      },
     );
   }
 }

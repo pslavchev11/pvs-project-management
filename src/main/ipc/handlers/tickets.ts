@@ -5,12 +5,15 @@ import type { TicketService } from '../../tickets/service';
 type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
+  | 'systems.list'
   | 'tickets.list'
   | 'tickets.get'
   | 'tickets.create'
   | 'tickets.update'
   | 'tickets.transition'
   | 'tickets.reorder'
+  | 'tickets.requestAgentStart'
+  | 'tickets.mergePr'
   | 'tickets.events';
 
 /**
@@ -26,6 +29,7 @@ export function createTicketHandlers(deps: {
   return {
     'spaces.list': () => service.listSpaces(),
     'spaces.create': (input) => service.createSpace(input),
+    'systems.list': ({ spaceId }) => service.listSystems(spaceId),
     'tickets.list': ({ spaceId }) => service.list(spaceId),
     'tickets.get': ({ id }) => service.get(id, actor),
     'tickets.create': (input) => service.create(input, actor),
@@ -33,6 +37,8 @@ export function createTicketHandlers(deps: {
     'tickets.transition': ({ id, action, input, expectedVersion, position }) =>
       service.transition({ id, action, input, expectedVersion, position }, actor),
     'tickets.reorder': (input) => service.reorder(input),
+    'tickets.requestAgentStart': (input) => service.requestAgentStart(input, actor),
+    'tickets.mergePr': (input) => service.mergePr(input, actor),
     'tickets.events': ({ id }) => service.events(id),
   };
 }

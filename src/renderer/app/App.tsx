@@ -1,7 +1,15 @@
-import { lazy, Suspense } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PpmApi } from '../../shared/api';
 import { ToastProvider, TooltipProvider } from '../components/ui';
+import { createQueryClient, useTicketSync } from '../data/queries';
+import { SpaceProvider } from '../data/space';
+import { PendingProvider } from '../data/writes';
+import { BoardPage } from '../features/board/BoardPage';
+import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
+import { TicketDrawer } from '../features/ticket/TicketDrawer';
+import { TicketTable } from '../features/tickets/TicketTable';
 import { NotFound } from '../pages/NotFound';
 import { Placeholder } from '../pages/Placeholder';
 import { Settings } from '../pages/Settings';
@@ -22,6 +30,8 @@ function Page({ route }: { route: Match }) {
     );
   }
   if (route.id === 'settings') return <Settings />;
+  if (route.id === 'board' || route.id === 'backlog') return <BoardPage route={route} />;
+  if (route.id === 'myTickets' || route.id === 'allTickets') return <TicketTable mine={route.id === 'myTickets'} />;
   const def = ROUTES.find((r) => r.id === route.id);
   return <Placeholder titleKey={def?.labelKey ?? 'nav.board'} />;
 }
@@ -29,9 +39,13 @@ function Page({ route }: { route: Match }) {
 function Shell({ mock }: { mock: boolean }) {
   const { t } = useTranslation();
   const route = useRoute();
+  useTicketSync();
+  const [newTicket, setNewTicket] = useState(false);
   return (
     <div className="flex h-full flex-col bg-bg-page text-fg">
-      <TopBar route={route} />
+      <TopBar route={route} onNewTicket={() => setNewTicket(true)} />
+      <NewTicketDialog open={newTicket} onOpenChange={setNewTicket} />
+      <TicketDrawer />
       {mock && (
         <div data-testid="mock-banner" className="bg-bg-banner px-4 py-1 text-center text-caption text-fg-secondary">
           {t('app.mockBanner')}
@@ -45,15 +59,23 @@ function Shell({ mock }: { mock: boolean }) {
 }
 
 export function App({ api, mock }: { api: PpmApi; mock: boolean }) {
+  // One cache per App (tests mount several), created once.
+  const [queryClient] = useState(createQueryClient);
   return (
     <ApiProvider value={api}>
-      <PreferencesProvider api={api}>
-        <TooltipProvider>
-          <ToastProvider>
-            <Shell mock={mock} />
-          </ToastProvider>
-        </TooltipProvider>
-      </PreferencesProvider>
+      <QueryClientProvider client={queryClient}>
+        <PreferencesProvider api={api}>
+          <SpaceProvider>
+            <PendingProvider>
+              <TooltipProvider>
+                <ToastProvider>
+                  <Shell mock={mock} />
+                </ToastProvider>
+              </TooltipProvider>
+            </PendingProvider>
+          </SpaceProvider>
+        </PreferencesProvider>
+      </QueryClientProvider>
     </ApiProvider>
   );
 }

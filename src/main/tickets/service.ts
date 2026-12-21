@@ -7,7 +7,10 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
   DropPosition,
+  MergeMethod,
+  PrSummary,
   Space,
+  System,
   Ticket,
   TicketCreate,
   TicketDetails,
@@ -15,9 +18,10 @@ import type {
   TicketPatch,
 } from '../../shared/api';
 import { PpmFailure } from '../../shared/result';
+import { getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { WorkflowContext } from '../../shared/workflow/guards';
-import { type ActionInput, type Actor, apply, type WorkflowEvent } from '../../shared/workflow/machine';
+import { type ActionInput, type Actor, apply, check, type WorkflowEvent } from '../../shared/workflow/machine';
 import { hasManualOrder, RankError, type RankPosition, rankBetween, rankOnEntry } from '../../shared/workflow/rank';
 import { canEditRoute, type Status } from '../../shared/workflow/statuses';
 import { inTransaction } from '../db/tx';
@@ -41,6 +45,8 @@ export interface TicketServiceDeps {
    * agent route is NOT_CONFIGURED until PLAN-github-systems) and knows no PR (until plan 7).
    */
   context?: (ticket: Ticket, system: SystemRow | null) => WorkflowContext;
+  /** The ticket's PR for the review panel. Plan 7 supplies it; until then no ticket has one. */
+  prSummary?: (ticket: Ticket) => PrSummary | null;
 }
 
 export interface TransitionRequest {
@@ -85,6 +91,9 @@ export const toTicket = (row: TicketWithKeyRow): Ticket => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+/** No health column yet (PLAN-github-systems adds it), so every system reads as not configured. */
+const toSystem = (row: SystemRow): System => ({ id: row.id, spaceId: row.space_id, name: row.name, health: null });
 
 const toSpace = (row: SpaceRow): Space => ({ id: row.id, key: row.key, name: row.name, createdAt: row.created_at });
 
@@ -177,12 +186,25 @@ export function createTicketService(deps: TicketServiceDeps) {
       ? { prev: neighbourRank(ticket, status, position.prevId), next: neighbourRank(ticket, status, position.nextId) }
       : null;
 
+  const requestExternal = (id: string, expectedVersion: number, action: 'agent_starts' | 'merge_pr', actor: Actor) => {
+    const current = load(id);
+    checkVersion(current, expectedVersion);
+    const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
+    if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
+    throw new PpmFailure('AGENT_NOT_CONFIGURED', 'the agent bridge is not set up yet (PLAN-worca-bridge)');
+  };
+
   const changed = (ticket: Ticket) => deps.onChanged?.({ ticketId: ticket.id, version: ticket.version });
 
   return {
     // --- spaces and systems ---------------------------------------------------------------------------------------
 
     listSpaces: (): Space[] => repo.listSpaces().map(toSpace),
+
+    listSystems(spaceId: string): System[] {
+      if (!repo.getSpace(spaceId)) throw new PpmFailure('NOT_FOUND', `no space ${spaceId}`);
+      return repo.listSystems(spaceId).map(toSystem);
+    },
 
     createSpace(input: { key: string; name: string }): Space {
       if (repo.listSpaces().some((s) => s.key === input.key)) {
@@ -210,12 +232,25 @@ export function createTicketService(deps: TicketServiceDeps) {
 
     get(id: string, actor: Actor): TicketDetails {
       const ticket = load(id);
-      return { ticket, ...ticketMoves(ticket, actor, contextFor(ticket)) };
+      return { ticket, pr: deps.prSummary?.(ticket) ?? null, ...ticketMoves(ticket, actor, contextFor(ticket)) };
     },
 
     events(id: string): TicketEvent[] {
       load(id);
       return repo.listEvents(id).map(toEvent);
+    },
+
+    /**
+     * The board's drop on In progress for an agent-route card, and the Merge button. Both need the agent bridge
+     * (plan 7), which starts the worca run or merges on GitHub and only then applies the transition. Until it exists
+     * they check what they can (the version, then the workflow, as a request) and answer AGENT_NOT_CONFIGURED.
+     */
+    requestAgentStart(req: { id: string; expectedVersion: number }, actor: Actor): Ticket {
+      return requestExternal(req.id, req.expectedVersion, 'agent_starts', actor);
+    },
+
+    mergePr(req: { id: string; expectedVersion: number; method: MergeMethod }, actor: Actor): Ticket {
+      return requestExternal(req.id, req.expectedVersion, 'merge_pr', actor);
     },
 
     // --- writes ---------------------------------------------------------------------------------------------------

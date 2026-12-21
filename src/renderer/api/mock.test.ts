@@ -130,4 +130,34 @@ describe('mock tickets (same engine as main)', () => {
       first.id,
     ]);
   });
+
+  it('lists the seeded systems, with worca health', async () => {
+    const api = createMockApi();
+    const r = await api.invoke('systems.list', { spaceId: MOCK_SPACE_ID });
+    expect(r.ok && r.value.map((s) => [s.name, s.health?.ready ?? null])).toEqual([
+      ['legacy-admin', false],
+      ['travelmc-api', true],
+      ['travelmc-web', true],
+    ]);
+  });
+
+  it('agent start and merge are checked like main, then answer AGENT_NOT_CONFIGURED', async () => {
+    const { api, find } = await setup();
+    const ready = find('Hotel cards');
+    expect(
+      await api.invoke('tickets.requestAgentStart', { id: ready.id, expectedVersion: ready.version }),
+    ).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
+    expect(
+      await api.invoke('tickets.requestAgentStart', { id: ready.id, expectedVersion: ready.version + 1 }),
+    ).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+
+    const review = find('Fix the timezone');
+    const details = await api.invoke('tickets.get', { id: review.id });
+    expect(details.ok && details.value.pr).toMatchObject({ number: 12, state: 'open', canMerge: false });
+    expect(
+      await api.invoke('tickets.mergePr', { id: review.id, expectedVersion: review.version, method: 'squash' }),
+    ).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
+    const after = await api.invoke('tickets.get', { id: review.id });
+    expect(after.ok && after.value.ticket.status).toBe('in_review');
+  });
 });

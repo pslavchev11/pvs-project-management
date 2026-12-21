@@ -26,6 +26,7 @@ const handlers: PpmHandlers = {
   'app.getInfo': () => {
     throw new Error('not in this test');
   },
+  'app.openExternal': () => ({ opened: false }),
   'tools.check': () => ({ tools: [], worcaCanRun: false, checkedAt: '2026-12-16T00:00:00.000Z' }),
   'settings.get': ({ key }) => ({ key, found: false, value: null }),
   'settings.set': (e) => e,

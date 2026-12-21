@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { Result } from './result';
 import type { ThemePreference } from './theme';
 import { ACTION_IDS, REQUIREMENTS } from './workflow/actions';
-import { ACTOR_KINDS, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
+import { ACTOR_KINDS, PR_STATES, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shapes
@@ -147,8 +147,49 @@ export const DropTargetSchema = z.object({
   requires: z.array(RequirementSchema),
 });
 
+/** A system (repo) of a space. Read-only here; PLAN-github-systems adds, edits and health-checks them. */
+export const SystemSchema = z.object({
+  id: z.string(),
+  spaceId: z.string(),
+  name: z.string(),
+  /** Whether worca can run on its clone; null until PLAN-github-systems checks it (agent route not ready). */
+  health: z.object({ ready: z.boolean(), reason: z.string().nullable() }).nullable(),
+});
+export type System = z.infer<typeof SystemSchema>;
+
+export const MERGE_METHODS = ['squash', 'merge', 'rebase'] as const;
+export const MergeMethodSchema = z.enum(MERGE_METHODS);
+export type MergeMethod = z.infer<typeof MergeMethodSchema>;
+
+/** The ticket's pull request, as the review panel shows it. Null until plan 7 links PRs to tickets. */
+export const PrSummarySchema = z.object({
+  number: z.number().int().positive(),
+  title: z.string(),
+  url: z.string(),
+  state: z.enum(PR_STATES),
+  draft: z.boolean(),
+  baseBranch: z.string(),
+  headBranch: z.string(),
+  additions: z.number().int().nonnegative(),
+  deletions: z.number().int().nonnegative(),
+  changedFiles: z.number().int().nonnegative(),
+  checks: z.object({
+    passed: z.number().int().nonnegative(),
+    failed: z.number().int().nonnegative(),
+    pending: z.number().int().nonnegative(),
+  }),
+  /** False while GitHub would refuse the merge; `blockers` says why, in GitHub's words. */
+  canMerge: z.boolean(),
+  blockers: z.array(z.string()),
+  /** The method the repo allows and PPM uses by default. */
+  mergeMethod: MergeMethodSchema,
+});
+export type PrSummary = z.infer<typeof PrSummarySchema>;
+
 export const TicketDetailsSchema = z.object({
   ticket: TicketSchema,
+  /** The ticket's PR, or null when it has none (always null until plan 7). */
+  pr: PrSummarySchema.nullable(),
   /** Human actions from the ticket's current status on its route. */
   actions: z.array(ActionOptionSchema),
   /** Board columns the card may be dropped on, and the dimmed ones with a reason. */
@@ -219,12 +260,20 @@ export const api = {
     output: z.object({ key: SettingKeySchema, found: z.boolean(), value: z.json() }),
   },
   'settings.set': { input: SettingEntrySchema, output: SettingEntrySchema },
+  /**
+   * Open a link in the OS browser. Only GitHub and loopback URLs pass (shared/external-url.ts); anything else answers
+   * `opened: false`. Markdown links go through here, never through window.open.
+   */
+  'app.openExternal': { input: z.object({ url: z.string().max(2048) }), output: z.object({ opened: z.boolean() }) },
 
   'spaces.list': { input: z.null(), output: z.array(SpaceSchema) },
   'spaces.create': {
     input: z.object({ key: SpaceKeySchema, name: z.string().trim().min(1).max(100) }),
     output: SpaceSchema,
   },
+
+  /** The space's systems, by name. */
+  'systems.list': { input: z.object({ spaceId: z.string() }), output: z.array(SystemSchema) },
 
   /** Every ticket of a space. The board groups by status and sorts with workflow/rank.ts `sortColumn`. */
   'tickets.list': { input: z.object({ spaceId: z.string() }), output: z.array(TicketSchema) },
@@ -242,6 +291,23 @@ export const api = {
   },
   /** Move a card inside Backlog or Ready. */
   'tickets.reorder': { input: TicketReorderSchema, output: TicketSchema },
+  /**
+   * Ask the agent to start on an agent-route card in Ready (the board drop on In progress). The card does not move:
+   * plan 7 moves it once worca has really started. Checks the version and the workflow first (CONFLICT, REFUSED),
+   * then answers AGENT_NOT_CONFIGURED until the bridge exists.
+   */
+  'tickets.requestAgentStart': {
+    input: z.object({ id: z.string(), expectedVersion: z.number().int().nonnegative() }),
+    output: TicketSchema,
+  },
+  /**
+   * Merge the ticket's open PR on GitHub (the Merge button, or a drop on Done). The ticket moves to Done only once
+   * GitHub confirms. Same checks as requestAgentStart, then AGENT_NOT_CONFIGURED until plan 7.
+   */
+  'tickets.mergePr': {
+    input: z.object({ id: z.string(), expectedVersion: z.number().int().nonnegative(), method: MergeMethodSchema }),
+    output: TicketSchema,
+  },
   /** The ticket's history, oldest first. */
   'tickets.events': { input: z.object({ id: z.string() }), output: z.array(TicketEventSchema) },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;

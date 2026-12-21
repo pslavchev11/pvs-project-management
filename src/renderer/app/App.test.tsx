@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 const navLabels = () =>
-  within(screen.getByRole('navigation'))
+  within(within(screen.getByTestId('topbar')).getByRole('navigation'))
     .getAllByRole('link')
     .map((a) => a.textContent);
 
@@ -26,7 +26,40 @@ describe('App shell on the mock API', () => {
     expect(navLabels()).toEqual(['My tickets', 'All tickets', 'Board', 'Workflow']);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Board');
     expect(screen.getByTestId('mock-banner')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Travelmc/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Travelmc/ })).toBeTruthy();
+  });
+
+  it('first run: creates a Default space when there is none', async () => {
+    const api = createMockApi({ tickets: false });
+    render(<App api={api} mock />);
+    expect(await screen.findByRole('button', { name: 'Space: Default' })).toBeTruthy();
+    expect(await api.invoke('spaces.list', null)).toMatchObject({ ok: true, value: [{ key: 'DEF', name: 'Default' }] });
+  });
+
+  it('the space switcher stores the choice in settings', async () => {
+    const api = createMockApi();
+    await api.invoke('spaces.create', { key: 'ACME', name: 'Acme' });
+    render(<App api={api} mock />);
+    const trigger = await screen.findByRole('button', { name: 'Space: Acme' });
+    await act(async () => {
+      fireEvent.pointerDown(trigger, { button: 0, pointerType: 'mouse' });
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('menuitem', { name: /Travelmc/ }));
+    });
+    expect(await screen.findByRole('button', { name: 'Space: Travelmc' })).toBeTruthy();
+    const stored = await api.invoke('settings.get', { key: 'ui.space' });
+    expect(stored).toMatchObject({ ok: true, value: { value: 'space-trv' } });
+  });
+
+  it('the bell counts tickets waiting on you and is hidden at zero', async () => {
+    render(<App api={createMockApi()} mock />);
+    // The seed has one ticket In review.
+    expect(await screen.findByRole('button', { name: 'Waiting on you: 1' })).toBeTruthy();
+    cleanup();
+    render(<App api={createMockApi({ tickets: false })} mock />);
+    await screen.findByRole('button', { name: 'Space: Default' });
+    expect(screen.queryByTestId('bell')).toBeNull();
   });
 
   it('switching to BG changes the labels and stores the choice', async () => {
