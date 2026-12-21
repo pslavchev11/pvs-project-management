@@ -4,6 +4,8 @@
  * Order matters: checkHealth reports them in this order, so the first reason is the one to fix first.
  */
 export const HEALTH_CODES = [
+  /** The repo is no longer in the GitHub list (deleted, access removed, or not a personal repo). Fix this first. */
+  'REPO_GONE',
   /** No local copy yet. */
   'NOT_CLONED',
   /** The stored folder is gone. */
@@ -20,8 +22,6 @@ export const HEALTH_CODES = [
   'NOT_IN_WORCA',
   /** `gh auth status` fails, so worca can neither push nor open a PR. */
   'GH_NOT_AUTHED',
-  /** The repo is no longer in the GitHub list (deleted, access removed, or not a personal repo). */
-  'REPO_GONE',
 ] as const;
 export type HealthCode = (typeof HEALTH_CODES)[number];
 

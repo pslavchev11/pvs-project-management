@@ -14,6 +14,7 @@ import type {
   TicketEvent,
 } from '../../shared/api';
 import { PpmFailure } from '../../shared/result';
+import { isHealthCode } from '../../shared/systems';
 import { getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { SystemHealth, WorkflowContext } from '../../shared/workflow/guards';
@@ -171,7 +172,23 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
             id: s.id,
             spaceId: s.spaceId,
             name: s.name,
-            health: s.health ? { ready: s.health.ready, reason: s.health.reason ?? null } : null,
+            githubRepoId: null,
+            fullName: null,
+            htmlUrl: null,
+            private: null,
+            forkOf: null,
+            localPath: null,
+            clonedByPpm: false,
+            clone: { state: 'none', error: null, progress: null },
+            worcaProjectName: null,
+            health: s.health
+              ? {
+                  ready: s.health.ready,
+                  reason: isHealthCode(s.health.reason) ? s.health.reason : null,
+                  reasons: isHealthCode(s.health.reason) ? [s.health.reason] : [],
+                  checkedAt: new Date(0).toISOString(),
+                }
+              : null,
           }),
         );
     },
@@ -359,7 +376,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     };
     const web = sys('travelmc-web', { ready: true });
     const api = sys('travelmc-api', { ready: true });
-    const admin = sys('legacy-admin', { ready: false, reason: 'worca is not initialised in this repo' });
+    const admin = sys('legacy-admin', { ready: false, reason: 'NOT_IN_WORCA' });
 
     const seed = (
       title: string,
