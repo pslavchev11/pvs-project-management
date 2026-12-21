@@ -14,18 +14,17 @@ import type {
   TicketEvent,
 } from '../../shared/api';
 import { PpmFailure } from '../../shared/result';
-import { isHealthCode } from '../../shared/systems';
 import { getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { SystemHealth, WorkflowContext } from '../../shared/workflow/guards';
 import { type Actor, apply, check, localHuman } from '../../shared/workflow/machine';
 import { hasManualOrder, RankError, rankBetween, rankOnEntry, sortColumn } from '../../shared/workflow/rank';
 import { COLUMN_ORDER, canEditRoute, type PrState, type Status } from '../../shared/workflow/statuses';
+import { MOCK_REPOS, mockSystem } from './mock-systems';
 
 type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
-  | 'systems.list'
   | 'tickets.list'
   | 'tickets.get'
   | 'tickets.create'
@@ -36,13 +35,8 @@ type TicketChannels =
   | 'tickets.mergePr'
   | 'tickets.events';
 
-export interface MockSystem {
-  id: string;
-  spaceId: string;
-  name: string;
-  /** null: not configured yet. */
-  health: SystemHealth | null;
-}
+/** A mock system is the contract's System; mock-systems.ts adds, clones and checks them. */
+export type MockSystem = System;
 
 export interface MockTicketsOptions {
   emit: <E extends EventName>(event: E, payload: EventPayload<E>) => void;
@@ -57,6 +51,9 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
   /** Tests and design tools: set or clear a ticket's PR state (plan 7 fills it in for real). */
   setPr(ticketId: string, state: PrState | null): void;
   systems: Map<string, MockSystem>;
+  spaceExists(id: string): boolean;
+  /** How many tickets point at the system (a system in use can't be removed). */
+  ticketsUsing(systemId: string): number;
 } {
   const now = () => (options.now ?? (() => new Date()))().toISOString();
   const actor: Actor = localHuman();
@@ -85,7 +82,13 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
   const contextFor = (t: Ticket): WorkflowContext => {
     const system = t.systemId ? systems.get(t.systemId) : undefined;
     const pr = prs.get(t.id);
-    return { system: system ? { id: system.id, health: system.health } : null, pr: pr ? { state: pr } : null };
+    const h = system?.health;
+    const health: SystemHealth | null = h
+      ? h.reason
+        ? { ready: h.ready, reason: h.reason }
+        : { ready: h.ready }
+      : null;
+    return { system: system ? { id: system.id, health } : null, pr: pr ? { state: pr } : null };
   };
   const prSummaryFor = (t: Ticket): PrSummary | null => {
     const state = prs.get(t.id);
@@ -162,37 +165,6 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     'spaces.list': () =>
       [...spaces.values()].map(({ nextNumber: _n, ...s }) => s).sort((a, b) => a.name.localeCompare(b.name)),
     'spaces.create': ({ key, name }) => createSpace(key, name),
-    'systems.list': ({ spaceId }) => {
-      spaceOf(spaceId);
-      return [...systems.values()]
-        .filter((s) => s.spaceId === spaceId)
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map(
-          (s): System => ({
-            id: s.id,
-            spaceId: s.spaceId,
-            name: s.name,
-            githubRepoId: null,
-            fullName: null,
-            htmlUrl: null,
-            private: null,
-            forkOf: null,
-            localPath: null,
-            clonedByPpm: false,
-            clone: { state: 'none', error: null, progress: null },
-            worcaProjectName: null,
-            health: s.health
-              ? {
-                  ready: s.health.ready,
-                  reason: isHealthCode(s.health.reason) ? s.health.reason : null,
-                  reasons: isHealthCode(s.health.reason) ? [s.health.reason] : [],
-                  checkedAt: new Date(0).toISOString(),
-                }
-              : null,
-          }),
-        );
-    },
-
     'tickets.list': ({ spaceId }) => {
       spaceOf(spaceId);
       const mine = [...tickets.values()].filter((t) => t.spaceId === spaceId);
@@ -358,6 +330,8 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
   return {
     ...handlers,
     systems,
+    spaceExists: (id) => spaces.has(id),
+    ticketsUsing: (systemId) => [...tickets.values()].filter((t) => t.systemId === systemId).length,
     setPr(ticketId, state) {
       const t = load(ticketId);
       if (state) prs.set(ticketId, state);
@@ -366,17 +340,27 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     },
   };
 
-  /** Two worca-ready systems and one that is not, and cards in several columns, so both guard paths show. */
+  /**
+   * Two worca-ready systems and one that is cloned but not registered in worca, and cards in several columns, so
+   * both guard paths show.
+   */
   function seedTravelmc(): void {
     createSpace('TRV', 'Travelmc', MOCK_SPACE_ID);
-    const sys = (name: string, health: SystemHealth | null) => {
-      const s = { id: `system-${name}`, spaceId: MOCK_SPACE_ID, name, health };
+    const sys = (name: string, worca = true) => {
+      const s = mockSystem({
+        id: `system-${name}`,
+        spaceId: MOCK_SPACE_ID,
+        name,
+        repo: MOCK_REPOS.find((r) => r.name === name),
+        cloned: true,
+        worca,
+      });
       systems.set(s.id, s);
       return s.id;
     };
-    const web = sys('travelmc-web', { ready: true });
-    const api = sys('travelmc-api', { ready: true });
-    const admin = sys('legacy-admin', { ready: false, reason: 'NOT_IN_WORCA' });
+    const web = sys('travelmc-web');
+    const api = sys('travelmc-api');
+    const admin = sys('legacy-admin', false);
 
     const seed = (
       title: string,

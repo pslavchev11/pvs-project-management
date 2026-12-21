@@ -406,7 +406,7 @@ export function createSystemService(deps: SystemServiceDeps) {
     },
 
     /** "Use an existing folder…": it must be the top of a clone whose origin is this repo. */
-    async useFolder(id: string, dir: string): Promise<System> {
+    async adoptFolder(id: string, dir: string): Promise<System> {
       const r = row(id);
       const repo = requireRepo(r);
       if (jobs.has(id)) throw validation('CLONING', `${r.name} is being cloned`);

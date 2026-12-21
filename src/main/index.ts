@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, nativeTheme, session, shell, webContents } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, safeStorage, session, shell, webContents } from 'electron';
 import type { AppInfo, PpmHandlers, ToolsReport } from '../shared/api';
 import {
   BOOT_CHANNEL,
@@ -13,16 +13,25 @@ import {
 } from '../shared/theme';
 import { DB_FILE_NAME, openDatabase } from './db/client';
 import { createSettingsStore } from './db/settings';
+import { toolRunner } from './env/run';
 import { loadShellPath } from './env/shell-path';
 import { checkTools } from './env/tools';
 import { createEventBus } from './events/bus';
+import { EtagCache } from './github/client';
+import { createRepoCache } from './github/repos';
+import { createGitHubService } from './github/service';
+import { createPatStore, createTokenProvider } from './github/token';
+import { createGitHubHandlers } from './ipc/handlers/github';
 import { createSettingsHandlers } from './ipc/handlers/settings';
 import { createSystemHandlers } from './ipc/handlers/system';
+import { createSystemsHandlers } from './ipc/handlers/systems';
 import { createTicketHandlers } from './ipc/handlers/tickets';
 import { registerIpc } from './ipc/register';
 import { createLogger } from './log';
 import { createAppUrlCheck, isAllowedExternalUrl } from './security';
+import { createSystemService } from './systems/service';
 import { createTicketService } from './tickets/service';
+import { createWorcaCli } from './worca/cli';
 
 /** Decides the userData folder (DB, logs, single-instance lock). Do not change it once users have data. */
 export const APP_ID = 'com.pvs.ppm';
@@ -199,14 +208,47 @@ function start(): void {
       // Every ticket change (board, and later the agent bridge) goes through this one service.
       const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
 
+      // GitHub and systems (PLAN-github-systems). The token stays in main: read per batch, never sent or logged.
+      const gh = toolRunner('gh');
+      const tokens = createTokenProvider({
+        gh,
+        pat: createPatStore({ file: path.join(userData, 'github-token.bin'), safeStorage }),
+      });
+      const repoCache = createRepoCache(db);
+      const github = createGitHubService({ tokens, cache: repoCache, etags: new EtagCache(), log });
+      const systems = createSystemService({
+        db,
+        repos: repoCache,
+        fetchRepo: (fullName) => github.fetchRepo(fullName),
+        git: toolRunner('git'),
+        gh,
+        worca: createWorcaCli(toolRunner('worca')),
+        ghAuthOk: async () => (await tokens.ghStatus()).ok,
+        settings: store,
+        homeDir: app.getPath('home'),
+        log,
+        onChanged: (change) => bus.emit('systems.changed', change),
+      });
+      const checkAllSystems = () =>
+        void systems.checkAll().catch((e: unknown) => log.warn('system health check failed', e));
+      const pickFolder = async (): Promise<string | null> => {
+        const options = { properties: ['openDirectory' as const] };
+        const r = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      };
+
       const handlers: PpmHandlers = {
         ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools(), openExternal }),
         ...createSettingsHandlers({ store: settings, bus }),
         ...createTicketHandlers({ service: tickets }),
+        ...createGitHubHandlers({ github, onReposRefreshed: checkAllSystems }),
+        ...createSystemsHandlers({ systems, pickFolder, hasSetting: (key) => store.get(key).found }),
       };
       registerIpc({ ipc: ipcMain, handlers, isTrustedSender: isAppUrl, log });
 
       createWindow();
+      // Health on start: folders may have moved, gh may have signed out since the last run.
+      checkAllSystems();
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
       });

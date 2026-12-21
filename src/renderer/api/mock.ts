@@ -11,6 +11,7 @@ import {
 } from '../../shared/api';
 import { dispatch } from '../../shared/dispatch';
 import { isAllowedExternalUrl } from '../../shared/external-url';
+import { createMockSystems, type MockGitHubSeed } from './mock-systems';
 import { createMockTickets } from './mock-tickets';
 
 type Json = SettingEntry['value'];
@@ -20,6 +21,8 @@ export interface MockSeed {
   tools?: ToolsReport['tools'];
   /** Seed the Travelmc space with systems and tickets. Default true. */
   tickets?: boolean;
+  /** GitHub: signed in or not, the repo list, clone speed. */
+  github?: MockGitHubSeed;
   /** Artificial latency, to see loading states in the browser. */
   delayMs?: number;
 }
@@ -57,7 +60,17 @@ export function createMockApi(
     for (const l of listeners.get(event) ?? []) l(payload);
   };
 
-  const { systems: _systems, setPr, ...ticketHandlers } = createMockTickets({ emit, seed: seed.tickets !== false });
+  const { systems, setPr, spaceExists, ticketsUsing, ...ticketHandlers } = createMockTickets({
+    emit,
+    seed: seed.tickets !== false,
+  });
+  const systemHandlers = createMockSystems({
+    emit,
+    systems,
+    spaceExists,
+    ticketsUsing,
+    ...(seed.github ? { seed: seed.github } : {}),
+  });
 
   const appInfo: AppInfo = {
     name: 'ppm',
@@ -96,6 +109,7 @@ export function createMockApi(
       return { key, value };
     },
     ...ticketHandlers,
+    ...systemHandlers,
   };
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

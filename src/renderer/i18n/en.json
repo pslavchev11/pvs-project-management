@@ -245,7 +245,16 @@
       "NOT_READY": "worca can't run on this system yet.",
       "NO_OPEN_PR": "Needs an open pull request.",
       "PR_OPEN": "The pull request is still open: merge it to finish.",
-      "NO_PR": "The ticket has no pull request."
+      "NO_PR": "The ticket has no pull request.",
+      "REPO_GONE": "The repo is no longer in your GitHub list (Settings › Systems).",
+      "NOT_CLONED": "The system has no local copy yet: clone it in Settings › Systems.",
+      "PATH_MISSING": "The system's folder is gone: clone it again or pick its folder (Settings › Systems).",
+      "ORIGIN_MISMATCH": "The system's folder is a clone of a different repo.",
+      "EMPTY_REPO": "The repo has no commits yet, so the agent has nothing to branch from.",
+      "ARCHIVED": "The repo is archived on GitHub.",
+      "NO_PUSH": "You can't push to this repo, so the agent couldn't open a pull request.",
+      "NOT_IN_WORCA": "The system isn't registered in worca yet (Settings › Systems).",
+      "GH_NOT_AUTHED": "The GitHub CLI isn't signed in: run gh auth login."
     },
     "missing": {
       "question": "Write the question first.",

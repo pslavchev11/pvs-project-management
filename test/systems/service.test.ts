@@ -209,6 +209,39 @@ describe.skipIf(!gitFile)('systems service', () => {
     expect((await setUpAndWait(s.service, ro.id)).health).toMatchObject({ ready: false, reasons: ['NO_PUSH'] });
   });
 
+  it('the engine refuses Ready for an agent ticket on an unready system, with the health reason', async () => {
+    const s = setup({ gh: fakeGh({ empty: new Set(['me/empty']) }) });
+    const e = await s.service.add({ spaceId: s.space.id, githubRepoId: empty.id });
+    await setUpAndWait(s.service, e.id);
+    const me = localHuman();
+    const t = s.tickets.create(
+      {
+        spaceId: s.space.id,
+        title: 'Agent work',
+        descriptionMd: '',
+        type: 'feature',
+        route: 'agent',
+        systemId: e.id,
+        owner: null,
+        agentAskQuestions: true,
+        agentPrMode: 'ready',
+      },
+      me,
+    );
+    const approved = s.tickets.transition({ id: t.id, action: 'approve', expectedVersion: t.version }, me).ticket;
+    const details = s.tickets.get(approved.id, me);
+    expect(details.drops.refused).toContainEqual(
+      expect.objectContaining({
+        status: 'ready',
+        refusal: expect.objectContaining({ code: 'GUARD', reason: 'EMPTY_REPO' }),
+      }),
+    );
+    const ready = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
+    await setUpAndWait(s.service, ready.id);
+    s.tickets.update(approved.id, approved.version, { systemId: ready.id }, me);
+    expect(s.tickets.get(approved.id, me).drops.targets.map((d) => d.status)).toContain('ready');
+  });
+
   it('picks a free worca name: worca refuses duplicates ignoring case', async () => {
     const worca = fakeWorca([{ name: 'ME-API', path: path.join(dir, 'elsewhere'), missing: false }]);
     const s = setup({ worca });
@@ -249,10 +282,12 @@ describe.skipIf(!gitFile)('systems service', () => {
     const added = await s.service.add({ spaceId: s.space.id, githubRepoId: mine.id });
     const wrong = path.join(dir, 'wrong');
     await makeRepo(wrong, 'me/other');
-    await expect(s.service.useFolder(added.id, wrong)).rejects.toMatchObject({ details: { code: 'ORIGIN_MISMATCH' } });
+    await expect(s.service.adoptFolder(added.id, wrong)).rejects.toMatchObject({
+      details: { code: 'ORIGIN_MISMATCH' },
+    });
     const right = path.join(dir, 'right');
     await makeRepo(right, 'me/app');
-    const done = await s.service.useFolder(added.id, right);
+    const done = await s.service.adoptFolder(added.id, right);
     expect(done).toMatchObject({ localPath: right, clonedByPpm: false, health: { ready: true } });
     expect(s.gh.calls.some((c) => c.args[1] === 'set-default')).toBe(false);
   });

@@ -351,8 +351,55 @@ export const api = {
     output: SpaceSchema,
   },
 
+  // --- GitHub (PLAN-github-systems). Personal repos only; the token never crosses to the renderer. -------------
+
+  /** Who PPM is signed in as, where the token comes from (gh or a PAT), and `gh auth status`. */
+  'github.status': { input: z.null(), output: GitHubStatusSchema },
+  /**
+   * Store a personal access token, encrypted with the OS key store. Used only when gh has no token. Errs VALIDATION
+   * with `details.code` ENCRYPTION_UNAVAILABLE, PLAINTEXT_BACKEND (Linux without a keyring) or BAD_FORMAT.
+   */
+  'github.setPat': { input: z.object({ token: z.string().max(400) }), output: GitHubStatusSchema },
+  'github.clearPat': { input: z.null(), output: GitHubStatusSchema },
+  /** The cached personal repos, newest push first. No request to GitHub. */
+  'github.repos.list': { input: z.null(), output: RepoListSchema },
+  /** Fetch the list again (ETags make an unchanged list free). Errs NOT_CONNECTED or RATE_LIMITED. */
+  'github.repos.refresh': { input: z.null(), output: RepoListSchema },
+
   /** The space's systems, by name. */
   'systems.list': { input: z.object({ spaceId: z.string() }), output: z.array(SystemSchema) },
+  /** A cached personal repo becomes a system of the space. Errs ORG_REPO, or VALIDATION (ARCHIVED, DUPLICATE). */
+  'systems.add': {
+    input: z.object({ spaceId: z.string(), githubRepoId: z.number().int().positive() }),
+    output: SystemSchema,
+  },
+  /** Errs VALIDATION (IN_USE) while tickets use it. The folder and the worca project stay. */
+  'systems.remove': { input: z.object({ id: z.string() }), output: z.object({ removed: z.literal(true) }) },
+  /**
+   * Find or clone the local copy, register it in worca, check its health. Answers at once; a clone goes on and
+   * reports progress through `systems.changed`. Errs VALIDATION (NESTED_IN_REPO, DEST_EXISTS).
+   */
+  'systems.clone': { input: z.object({ id: z.string() }), output: SystemSchema },
+  'systems.cancelClone': { input: z.object({ id: z.string() }), output: SystemSchema },
+  /**
+   * "Use an existing folder…": `path` null opens the folder picker (answers null if you cancel it). The folder must
+   * be the top of a clone of this repo (VALIDATION: NOT_REPO_ROOT, ORIGIN_MISMATCH). PPM never changes it.
+   */
+  'systems.useFolder': {
+    input: z.object({ id: z.string(), path: z.string().max(1024).nullable() }),
+    output: SystemSchema.nullable(),
+  },
+  /** Register the local copy in worca again (after fixing what made it fail). */
+  'systems.register': { input: z.object({ id: z.string() }), output: SystemSchema },
+  /** Check the health of every system of the space again. */
+  'systems.health': { input: z.object({ spaceId: z.string() }), output: z.array(SystemSchema) },
+  /** Where new clones go: `<home>/PPM/repos` unless changed. */
+  'systems.reposRoot.get': { input: z.null(), output: z.object({ path: z.string(), isDefault: z.boolean() }) },
+  /** Errs VALIDATION (NOT_ABSOLUTE, NESTED_IN_REPO: worca refuses projects nested in another repo). */
+  'systems.reposRoot.set': {
+    input: z.object({ path: z.string().trim().min(1).max(1024) }),
+    output: z.object({ path: z.string(), isDefault: z.boolean() }),
+  },
 
   /** Every ticket of a space. The board groups by status and sorts with workflow/rank.ts `sortColumn`. */
   'tickets.list': { input: z.object({ spaceId: z.string() }), output: z.array(TicketSchema) },
@@ -406,6 +453,11 @@ export const events = {
   'settings.changed': SettingEntrySchema,
   /** After every committed ticket change. Refetch the ticket if `version` is newer than the one shown. */
   'tickets.changed': z.object({ ticketId: z.string(), version: z.number().int().nonnegative() }),
+  /**
+   * A system was added, removed, cloned, registered or health-checked. During a clone it repeats with `progress`;
+   * refetch the systems (and the drop targets of tickets on it) when `progress` is null.
+   */
+  'systems.changed': z.object({ systemId: z.string(), spaceId: z.string(), progress: CloneProgressSchema.nullable() }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type Events = typeof events;

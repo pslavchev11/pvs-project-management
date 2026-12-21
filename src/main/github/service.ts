@@ -124,7 +124,16 @@ export function createGitHubService(deps: {
         refreshRepoCache({ cache, octokit, answers, ...(deps.now ? { now: deps.now } : {}) }),
       ),
 
-    /** The full repo (with `parent` for a fork); refreshes its cache row. Personal repos only. */
+    /** Store a PAT (encrypted). Throws PatRefused. The ETag cache is per token, so nothing else changes. */
+    setPat(token: string): void {
+      deps.tokens.pat.save(token);
+    },
+
+    clearPat(): void {
+      deps.tokens.pat.clear();
+    },
+
+    /** The full repo (with `parent` for a fork). Personal repos only. */
     async fetchRepo(fullName: string): Promise<ApiRepo> {
       return withClient((octokit) => getRepo(octokit, fullName));
     },
