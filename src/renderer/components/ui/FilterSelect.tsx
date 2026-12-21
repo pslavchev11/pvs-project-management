@@ -29,6 +29,8 @@ export function FilterSelect<T extends string>({
   return (
     <Select.Root value={value} onValueChange={(v) => onValueChange(v as T)} disabled={disabled}>
       <Select.Trigger
+        // A combobox does not take its name from its content: say both the label and the current value.
+        aria-label={`${label}: ${options.find((o) => o.value === value)?.label ?? value}`}
         className={cx(
           'inline-flex h-8 min-w-0 max-w-64 items-center gap-1.5 rounded-md border border-border-control bg-bg-control px-3',
           'text-label transition-colors duration-150 ease-standard hover:enabled:bg-bg-control-hover',

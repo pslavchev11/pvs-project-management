@@ -289,3 +289,70 @@ describe('update', () => {
     expect(settle(() => svc.update(t.id, 0, { title: 'x' }, me))).toMatchObject({ code: 'CONFLICT' });
   });
 });
+
+describe('requests for the agent bridge (stubs until plan 7)', () => {
+  const ready = () =>
+    connect({
+      context: (_t, system) => ({ system: system ? { id: system.id, health: { ready: true } } : null, pr: null }),
+    });
+
+  it('requestAgentStart checks the version and the workflow, then answers AGENT_NOT_CONFIGURED without moving', () => {
+    const svc = ready();
+    const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
+    const system = svc.createSystem({ spaceId: space.id, name: 'web' });
+    const t = svc.create(draft(space, { route: 'agent', systemId: system.id }), me);
+    svc.transition({ id: t.id, action: 'approve', expectedVersion: 0 }, me);
+    svc.transition({ id: t.id, action: 'mark_ready', expectedVersion: 1 }, me);
+
+    expect(settle(() => svc.requestAgentStart({ id: t.id, expectedVersion: 1 }, me))).toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(settle(() => svc.requestAgentStart({ id: t.id, expectedVersion: 2 }, me))).toMatchObject({
+      code: 'AGENT_NOT_CONFIGURED',
+    });
+    expect(svc.get(t.id, me).ticket).toMatchObject({ status: 'ready', version: 2 });
+
+    const person = svc.create(draft(space), me);
+    svc.transition({ id: person.id, action: 'approve', expectedVersion: 0 }, me);
+    svc.transition({ id: person.id, action: 'mark_ready', expectedVersion: 1 }, me);
+    expect(settle(() => svc.requestAgentStart({ id: person.id, expectedVersion: 2 }, me))).toMatchObject({
+      code: 'REFUSED',
+      details: { code: 'WRONG_ROUTE' },
+    });
+  });
+
+  it('mergePr needs an open PR, then answers AGENT_NOT_CONFIGURED', () => {
+    let pr: { state: 'open' } | null = null;
+    const svc = connect({ context: () => ({ system: null, pr }) });
+    const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
+    const t = svc.create(draft(space), me);
+    for (const [action, v] of [
+      ['approve', 0],
+      ['mark_ready', 1],
+      ['start_work', 2],
+      ['send_to_review', 3],
+    ] as const) {
+      svc.transition({ id: t.id, action, expectedVersion: v }, me);
+    }
+    expect(settle(() => svc.mergePr({ id: t.id, expectedVersion: 4, method: 'squash' }, me))).toMatchObject({
+      code: 'REFUSED',
+      details: { code: 'GUARD', reason: 'NO_OPEN_PR' },
+    });
+    pr = { state: 'open' };
+    expect(settle(() => svc.mergePr({ id: t.id, expectedVersion: 4, method: 'squash' }, me))).toMatchObject({
+      code: 'AGENT_NOT_CONFIGURED',
+    });
+    expect(svc.get(t.id, me)).toMatchObject({ ticket: { status: 'in_review' }, pr: null });
+  });
+
+  it('lists the systems of a space', () => {
+    const svc = connect();
+    const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
+    svc.createSystem({ spaceId: space.id, name: 'web' });
+    svc.createSystem({ spaceId: space.id, name: 'api' });
+    expect(svc.listSystems(space.id)).toMatchObject([
+      { name: 'api', spaceId: space.id, health: null },
+      { name: 'web', health: null },
+    ]);
+  });
+});

@@ -19,7 +19,8 @@
     "languageNames": {
       "en": "English",
       "bg": "Bulgarian"
-    }
+    },
+    "waiting": "Waiting on you: {{count}}"
   },
   "nav": {
     "myTickets": "My tickets",
@@ -161,6 +162,310 @@
       "failedTitle": "Couldn't move the ticket",
       "failedBody": "In review needs an open pull request. Open one, then try again.",
       "dropHere": "Drop here"
+    }
+  },
+  "board": {
+    "tabs": {
+      "board": "Board",
+      "reviewQueue": "Review queue",
+      "backlog": "Backlog",
+      "soon": "Coming soon",
+      "label": "Board views"
+    },
+    "noTickets": "No tickets",
+    "dropHere": "Drop here",
+    "count": "{{count}} tickets",
+    "countFiltered": "{{count}} of {{total}} tickets shown; filters hide the rest",
+    "readyHint": "Top to bottom is the agent's queue: when a slot frees up, the top agent card starts first. Reordering reprioritises agent work.",
+    "backlogHint": "Ranked: drag cards to set the priority.",
+    "showRejected": "Rejected",
+    "showOlder": "Show older ({{count}})",
+    "loadFailed": "Could not load the board: {{message}}",
+    "noStep": "{{from}} → {{to}} is not a step in the workflow.",
+    "pending": {
+      "starting": "Starting…",
+      "merging": "Merging…"
+    },
+    "move": {
+      "label": "Move {{key}} to",
+      "loading": "Loading…",
+      "request": "Asks the agent to start; the card moves once it has"
+    },
+    "dnd": {
+      "instructions": "Press Enter to open the ticket, M to move it to a column. To drag, press Space, move with the arrow keys and press Space again to drop, or Escape to cancel.",
+      "picked": "Picked up {{key}}.",
+      "over": "{{key}} is over {{column}}.",
+      "nowhere": "Not over a column.",
+      "dropped": "{{key}} dropped on {{column}}.",
+      "cancelled": "Move cancelled."
+    }
+  },
+  "people": {
+    "you": "You",
+    "agent": "worca agent",
+    "nobody": "Nobody"
+  },
+  "ticket": {
+    "types": {
+      "feature": "Feature",
+      "bug": "Bug",
+      "improvement": "Improvement",
+      "chore": "Chore"
+    },
+    "routes": {
+      "agent": "Agent",
+      "person": "Person"
+    }
+  },
+  "filters": {
+    "label": "Filters",
+    "system": "System",
+    "type": "Type",
+    "requester": "Requester",
+    "owner": "Owner",
+    "allSystems": "All systems",
+    "noSystem": "No system",
+    "allTypes": "All types",
+    "anyone": "Anyone",
+    "noOwner": "Unassigned",
+    "mine": "Mine",
+    "clear": "Clear filters"
+  },
+  "refusal": {
+    "WRONG_ROLE": "You don't have the role for this step.",
+    "WRONG_ROUTE": "This step is not on this ticket's route.",
+    "WRONG_STATUS": "This step does not start from the ticket's status.",
+    "WRONG_ACTOR": "Only the agent takes this step.",
+    "UNKNOWN_ACTION": "Unknown step.",
+    "ROUTE_LOCKED": "The route can't change once work has started.",
+    "NO_MANUAL_ORDER": "Only Backlog and Ready have a manual order.",
+    "guard": {
+      "NO_SYSTEM": "Pick a system first: the agent needs a repo to work in.",
+      "NOT_CONFIGURED": "The system isn't set up for the agent yet (Settings › Systems).",
+      "NOT_READY": "worca can't run on this system yet.",
+      "NO_OPEN_PR": "Needs an open pull request.",
+      "PR_OPEN": "The pull request is still open: merge it to finish.",
+      "NO_PR": "The ticket has no pull request."
+    },
+    "missing": {
+      "question": "Write the question first.",
+      "answer": "Write the answer first.",
+      "feedback": "Write the feedback first."
+    }
+  },
+  "errors": {
+    "conflict": "Changed while you were dragging",
+    "agentNotConfigured": "Agent not connected yet",
+    "notFound": "That ticket no longer exists.",
+    "generic": "Something went wrong: {{message}}",
+    "conflictEdit": "Changed by someone else",
+    "conflictBody": "{{key}} was changed after you picked it up; the board shows where it is now."
+  },
+  "actionInput": {
+    "cancel": "Cancel",
+    "shortcut": "Ctrl+Enter or ⌘+Enter sends it.",
+    "default": {
+      "title": "Add a note",
+      "label": "Note",
+      "submit": "Send"
+    },
+    "ask_for_info": {
+      "title": "Ask for information",
+      "label": "What do you need to know?",
+      "submit": "Ask",
+      "placeholder": "Which pages are affected, and since when?"
+    },
+    "answered": {
+      "title": "Answer the question",
+      "label": "Your answer",
+      "submit": "Send answer"
+    },
+    "rework": {
+      "title": "Send back for more information",
+      "label": "What should the requester clarify?",
+      "submit": "Send back"
+    },
+    "request_changes": {
+      "title": "Request changes",
+      "label": "What should the agent change?",
+      "submit": "Request changes",
+      "placeholder": "The PR stays open and the agent works on the same branch."
+    }
+  },
+  "merge": {
+    "title": "Merge PR #{{number}} into {{base}} ({{method}})?",
+    "titleNoPr": "Merge the pull request ({{method}})?",
+    "body": "The ticket moves to Done once GitHub confirms the merge.",
+    "confirm": "Merge"
+  },
+  "review": {
+    "methods": {
+      "squash": "squash",
+      "merge": "merge commit",
+      "rebase": "rebase"
+    },
+    "title": "Pull request",
+    "noPr": "No pull request linked yet.",
+    "draft": "Draft",
+    "openOnGitHub": "Open on GitHub",
+    "files": "{{count}} files",
+    "checks": "Checks: {{passed}} passed, {{failed}} failed, {{pending}} running",
+    "blockers": "Why it can't merge yet",
+    "cannotMerge": "GitHub won't merge it yet.",
+    "method": "Merge method",
+    "merge": "Merge"
+  },
+  "markdown": {
+    "blocked": "That link can't be opened from PPM",
+    "blockedHint": "Not opened: only GitHub and local links open from PPM ({{url}})"
+  },
+  "newTicket": {
+    "title": "New ticket",
+    "description": "In {{space}}. It starts in Submitted and waits for approval.",
+    "create": "Create ticket",
+    "titleRequired": "Give the ticket a title first.",
+    "failed": "Could not create the ticket",
+    "created": "{{key}} created",
+    "titlePlaceholder": "What should change?",
+    "descriptionPlaceholder": "Context, steps, acceptance criteria. Markdown works.",
+    "descriptionView": "Description view",
+    "write": "Write",
+    "preview": "Preview",
+    "nothingToPreview": "Nothing to preview yet.",
+    "fields": {
+      "title": "Title",
+      "description": "Description",
+      "type": "Type",
+      "system": "System",
+      "route": "Who does this?"
+    },
+    "routes": {
+      "agent": "Claude agent",
+      "person": "A person"
+    },
+    "noSystems": "No systems in this space yet.",
+    "systemsLink": "Add one in Settings › Systems",
+    "askFirst": "Let the agent ask questions first",
+    "prMode": "Open the PR as",
+    "prModes": {
+      "ready": "Ready for review",
+      "draft": "Draft"
+    },
+    "agentNeedsSystem": "The agent needs a system: you can create the ticket now, but it can't be marked ready until it has one.",
+    "discard": {
+      "title": "Discard this ticket?",
+      "body": "What you typed will be lost.",
+      "keep": "Keep editing",
+      "confirm": "Discard"
+    }
+  },
+  "drawer": {
+    "edit": "Edit",
+    "save": "Save",
+    "noDescription": "No description.",
+    "history": "History",
+    "notFound": "No ticket {{key}} in this space."
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "reopen": "Reopen",
+    "ask_for_info": "Ask for info",
+    "answered": "Answer",
+    "mark_ready": "Mark ready",
+    "back_to_backlog": "Back to backlog",
+    "agent_starts": "Start the agent",
+    "stuck_ask_human": "Ask a human",
+    "agent_answered": "Send the agent back to work",
+    "retry": "Retry",
+    "rework": "Send back for info",
+    "pr_opened": "PR opened",
+    "start_work": "Start work",
+    "send_to_review": "Send to review",
+    "merge_pr": "Merge",
+    "pr_merged": "PR merged",
+    "request_changes": "Request changes",
+    "mark_done": "Mark done"
+  },
+  "history": {
+    "by": "by {{actor}}",
+    "byRole": "by {{actor}} as {{role}}",
+    "to": "to",
+    "roles": {
+      "R": "requester",
+      "A": "approver",
+      "O": "owner"
+    },
+    "actions": {
+      "created": "Created",
+      "edited": "Edited",
+      "approve": "Approved",
+      "reject": "Rejected",
+      "reopen": "Reopened",
+      "ask_for_info": "Asked for information",
+      "answered": "Answered",
+      "mark_ready": "Marked ready",
+      "back_to_backlog": "Moved back to Backlog",
+      "agent_starts": "Agent started",
+      "stuck_ask_human": "Agent asked for help",
+      "agent_answered": "Sent the agent back to work",
+      "retry": "Retried",
+      "rework": "Sent back for information",
+      "pr_opened": "Pull request opened",
+      "start_work": "Started work",
+      "send_to_review": "Sent to review",
+      "merge_pr": "Merged",
+      "pr_merged": "Merged on GitHub",
+      "request_changes": "Requested changes",
+      "mark_done": "Marked done"
+    },
+    "fields": {
+      "title": "title",
+      "descriptionMd": "description",
+      "type": "type",
+      "route": "route",
+      "systemId": "system",
+      "owner": "owner",
+      "agentAskQuestions": "questions first",
+      "agentPrMode": "PR mode"
+    },
+    "notes": {
+      "question": "Question",
+      "answer": "Answer",
+      "feedback": "Feedback"
+    }
+  },
+  "agentPanel": {
+    "title": "Agent",
+    "notConnected": "Agent not connected yet. The run, its questions and progress show here once the worca bridge is set up.",
+    "askFirst": "Asks questions first",
+    "prMode": "Opens the PR as",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "backlog": {
+    "dragHandle": "Reorder {{key}} (position {{position}})",
+    "select": "Select {{key}}",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "markReady": "Mark ready ({{count}})",
+    "markedReady": "Marked ready: {{count}}",
+    "notMarked": "Not marked ready: {{count}}",
+    "position": "position {{position}}"
+  },
+  "tickets": {
+    "count": "Tickets: {{count}}",
+    "none": "No tickets match these filters.",
+    "noneMine": "No tickets where you are the requester or the owner.",
+    "columns": {
+      "key": "Key",
+      "title": "Title",
+      "status": "Status",
+      "type": "Type",
+      "system": "System",
+      "route": "Route",
+      "owner": "Owner",
+      "updated": "Updated"
     }
   }
 }

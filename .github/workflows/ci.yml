@@ -46,6 +46,10 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+      # The `web` Playwright project drives the renderer in Chromium on the mock API (the `electron` one needs none).
+      - name: Install Chromium for the web e2e project
+        run: npx playwright install --with-deps chromium
+
       - name: e2e (Linux, under xvfb)
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum -- npm run test:e2e
@@ -97,10 +101,12 @@ jobs:
           IMPECCABLE_BROWSER: /usr/bin/google-chrome
         run: npx impeccable detect --github "http://localhost:5173/#/design"
 
-      - name: Design detector (rendered board and settings)
+      - name: Design detector (rendered board, backlog, ticket lists and settings)
         env:
           IMPECCABLE_BROWSER: /usr/bin/google-chrome
-        run: npx impeccable detect --github "http://localhost:5173/#/board" "http://localhost:5173/#/settings"
+        run: >-
+          npx impeccable detect --github "http://localhost:5173/#/board" "http://localhost:5173/#/board/backlog"
+          "http://localhost:5173/#/tickets/all" "http://localhost:5173/#/tickets/mine" "http://localhost:5173/#/settings"
 
       - name: dev:web log
         if: failure()

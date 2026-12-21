@@ -8,17 +8,7 @@ const parse = (url: string): URL | null => {
   }
 };
 
-/**
- * Links the app may hand to the OS browser: GitHub pages and loopback services (worca's UI). Everything else is
- * dropped. `https://github.com.evil.example/` and `http://127.0.0.1.evil.example/` do not pass.
- */
-export function isAllowedExternalUrl(url: string): boolean {
-  const u = parse(url);
-  if (!u || u.username || u.password) return false;
-  if (u.protocol === 'https:' && u.hostname === 'github.com') return true;
-  if (u.protocol === 'http:' && u.hostname === '127.0.0.1') return true;
-  return false;
-}
+export { isAllowedExternalUrl } from '../shared/external-url';
 
 /**
  * Whether `url` is the app's own page. In dev that is the Vite server's origin; packaged it is the index.html file

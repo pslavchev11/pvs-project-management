@@ -21,6 +21,11 @@ export const ERROR_CODES = [
   'CONFLICT',
   /** The workflow refused the change. `details` says why: `{ code, reason, message }` (see workflow/machine.ts). */
   'REFUSED',
+  /**
+   * The request needs the agent bridge (start a worca run, merge a PR on GitHub), which is not set up yet. Until
+   * PLAN-worca-bridge, every such request answers this after the usual version and workflow checks.
+   */
+  'AGENT_NOT_CONFIGURED',
   /** Anything a handler threw that was not a PpmFailure. */
   'INTERNAL',
 ] as const;

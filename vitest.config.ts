@@ -17,6 +17,9 @@ export default defineConfig({
           name: 'web',
           environment: 'jsdom',
           include: ['src/renderer/**/*.test.{ts,tsx}'],
+          setupFiles: ['src/renderer/test-setup.ts'],
+          // Whole-app flows (render App, move a card through several columns) take a few seconds under parallel load.
+          testTimeout: 15_000,
         },
       },
     ],

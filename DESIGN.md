@@ -59,7 +59,7 @@ colors:
   light-border-control: "#748093"
   light-scrim: "#0d162666"
   light-danger: "#c70036"
-  light-success: "#00813a"
+  light-success: "#007a37"
   light-badge-attention: "#ffb900"
   light-on-badge-attention: "#1a1200"
   light-avatar: "#326ec0"
@@ -176,8 +176,35 @@ components:
   column:
     backgroundColor: "{colors.bg-column}"
     textColor: "{colors.fg}"
-    rounded: "{rounded.lg}"
     padding: "8px"
+    width: "288px"
+  ticket-card:
+    backgroundColor: "{colors.bg-control}"
+    textColor: "{colors.fg}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+    padding: "12px"
+  backlog-row:
+    backgroundColor: "{colors.bg-control}"
+    textColor: "{colors.fg}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+    padding: "8px 12px"
+  review-panel:
+    backgroundColor: "{colors.bg-column}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.lg}"
+    padding: "12px"
+  agent-panel:
+    backgroundColor: "{colors.group-agent-bg}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.lg}"
+    padding: "12px"
+  drawer:
+    backgroundColor: "{colors.bg-raised}"
+    textColor: "{colors.fg}"
+    padding: "16px 24px"
+    width: "640px"
   empty-slot:
     backgroundColor: "{colors.bg-column}"
     textColor: "{colors.fg-muted}"
@@ -266,7 +293,9 @@ A near-monochrome blue-black room with one calm blue accent and eight small stat
 
 - **Attention** (`badge-attention` #ffb900 with `on-badge-attention` #1a1200): notification counts.
 - **Avatar** (`avatar` #326ec0 with `on-avatar` #f5f8ff): user initials.
-- **Danger** (`danger` #ff6b81) and **Success** (`success` #57d38c): error and success text and icons.
+- **Danger** (`danger` #ff6b81, light #c70036) and **Success** (`success` #57d38c, light #007a37): error and success
+  text and icons, and a PR's +/− line counts. Light success is #007a37 so it holds 4.5 : 1 on the column tint the
+  review panel sits on.
 - **Agent route** (`group-agent-bg` #131518, dashed `group-agent-border` #9a7420): the "Done by a Claude agent" area.
 - **Person route** (`group-person-bg` #06171f, dashed `group-person-border` #2a8a5f): the "Done by a person" area.
 
@@ -321,7 +350,10 @@ up and counters do not jitter while they change.
 - 4 px spacing unit (`--spacing: 4px`); the common steps are 4, 8, 12, 16, 24 and 32 px.
 - Designed for a desktop window: 1280 × 800 is the reference size, 900 × 600 the minimum window.
 - Top bar 56 px high. Controls are 32 px high (28 px in dense toolbars), icon buttons 32 × 32 px.
-- Board columns sit on the page with 8 px gutters and 8 px inner padding; cards stack with 8 px gaps.
+- Board columns are 288 px lanes with 8 px gutters and 8 px inner padding; cards stack with 8 px gaps. Eight lanes
+  are wider than the window, so the board scrolls sideways (and auto-scrolls while dragging near an edge).
+- The ticket drawer is 640 px wide (`min(40rem, 100vw)`), docked right over any page; the Backlog sub-tab and the
+  ticket tables run the full width with 16 px side padding.
 - Text in fixed-width parts (column headers, filter buttons, pills, nav) truncates with an ellipsis or wraps without
   changing the height of its row: Bulgarian strings run about 30 % longer than English.
 
@@ -334,8 +366,10 @@ and one ambient shadow (`0 12px 32px rgb(2 6 13 / 0.45)`) so they separate from 
 ## Shapes
 
 Gently rounded and consistent: 4 px (`sm`) for small inline things such as tags and kbd hints, 6 px (`md`) for
-controls, 8 px (`lg`) for columns, cards and banners, 12 px (`xl`) for dialogs and drawers, and fully round for the
-space pill, avatars, badges and status dots. Borders are 1 px. Dashed 1 px borders are reserved for the two route
+controls, 8 px (`lg`) for cards, backlog rows, in-drawer panels and banners, 12 px (`xl`) for dialogs, and fully round for the
+space pill, avatars, badges and status dots. Two surfaces are square on purpose: board columns are lanes, not
+rounded containers, so a card is never a card inside a card; and the drawer is an edge panel docked to the window,
+with a single `border` on its open side. Borders are 1 px. Dashed 1 px borders are reserved for the two route
 groups (agent amber, person green) and for the drop target while dragging.
 
 ## Components
@@ -356,8 +390,8 @@ groups (agent amber, person green) and for the drop target while dragging.
 **Segmented control.** A `bg-control` track with a `border-control` edge; the selected segment is `bg-nav-active` with
 `fg-nav-active`. Arrow keys move the selection.
 
-**Filter select.** A secondary button showing the filter name and current value, opening a menu; the value
-truncates.
+**Filter select.** A secondary button showing the filter name and current value, opening a listbox; the value
+truncates. Its accessible name is "Name: value", since a combobox does not take one from its content.
 
 **Status.** An 8 px round dot in the status colour, followed by the status label in `fg-secondary`. Never the dot
 alone.
@@ -374,8 +408,35 @@ many lines as it needs (the Bulgarian report runs to two).
 edge of its own, so the column never holds a card inside a card. While a ticket is dragged over a column that can take
 it, the slot shows a dashed 1 px `border-control` outline as the drop target.
 
-**Dialog and Drawer.** `bg-raised`, 12 px radius (drawer: square on the docked edge), heading type title, close
-button top right, focus trapped and returned to the opener, Escape closes, `scrim` behind.
+**Dialog and Drawer.** `bg-raised`, close button top right, focus trapped and returned to the opener, Escape closes,
+`scrim` behind. The dialog has a 12 px radius and a heading-type title; focus starts on the field marked
+`data-autofocus` (the question box, New ticket's title), else the first control. The drawer is square, docked right,
+with a title-type title (ticket key in `fg-secondary`, then the title) and a header strip of status, route,
+requester and owner.
+
+**Ticket card.** `bg-control` with a `border` edge, 8 px radius, 12 px padding: key and type icon in caption type,
+the title in body type (two lines, `text-wrap: pretty`), then the route badge and the system pill. The whole card is
+one button: Enter opens the drawer, M opens *Move to*, Space picks it up to drag. While a move waits on the agent
+bridge the card shows a spinner and "Starting…" or "Merging…" and stays in its column.
+
+**Move to menu.** Lists every column; those the ticket cannot reach are disabled with the reason under the name.
+Text-requiring moves (a question, an answer, feedback) open a dialog that will not send blank text.
+
+**Drawer panels.** In review, the *Pull request* panel (`bg-column`, 8 px radius) shows the PR, its checks and
+blockers, the merge method and Merge, which stays focusable but off, with the reason, while GitHub will not merge.
+On the agent route, the *Agent* panel uses the agent group's dashed amber edge and tint. Panel headings are heading
+type. The history is a timeline: a 1 px `border` rail with a dot per event, newest first.
+
+**Backlog row.** The Backlog sub-tab lists the column as full-width rows (`bg-control`, `border`, 8 px radius): drag
+handle, checkbox, rank, key, type, title, system, route. Selected rows take an `accent` edge; one primary
+"Mark ready (n)" acts on the selection.
+
+**Ticket table.** My tickets and All tickets: a full-width table with caption-type headers in `fg-muted`, a
+`border` rule under each row and `bg-control-hover` on hover. Headers are sort buttons with `aria-sort` and an arrow
+on the active column; the sort lives in the URL like the filters.
+
+**Toggle.** A filter that is on or off (Mine, Rejected) is a secondary button with one fixed label and
+`aria-pressed`; pressed, it takes `bg-nav-active`, `fg-nav-active` and an `accent` edge.
 
 **Tooltip.** `bg-raised` with a `border` edge, caption type, appears after a short delay and on keyboard focus.
 

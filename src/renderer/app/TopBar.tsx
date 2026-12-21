@@ -1,12 +1,26 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MOCK_SPACE } from '../api/mock';
-import { Button, ChevronDownIcon, IconButton, PlusIcon, Segmented, Tooltip } from '../components/ui';
+import type { Status } from '../../shared/workflow/statuses';
+import {
+  Avatar,
+  Badge,
+  BellIcon,
+  Button,
+  ChevronDownIcon,
+  IconButton,
+  Menu,
+  PlusIcon,
+  Segmented,
+  StatusDot,
+  Tooltip,
+} from '../components/ui';
+import { useTickets } from '../data/queries';
+import { useSpace } from '../data/space';
 import { LANGUAGES, type Language } from '../i18n';
 import { usePreferences } from './preferences';
-import { href, type Match, ROUTES } from './router';
+import { href, type Match, NAV_IDS, navIdOf, openTicket, ROUTES } from './router';
 
-const NAV = ROUTES.filter((r) => r.id !== 'settings');
+const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
 function Logo() {
   return (
@@ -57,7 +71,76 @@ function GearIcon() {
   );
 }
 
-export function TopBar({ route }: { route: Match }) {
+/** Statuses that wait for the local user (answer, unblock the agent, review): what the bell counts. */
+export const WAITING_ON_ME: readonly Status[] = ['needs_info', 'needs_human', 'in_review'];
+
+/** Kept here for the callers that import it from the top bar; the logic lives with the router. */
+export { openTicket };
+
+function SpaceSwitcher() {
+  const { t } = useTranslation();
+  const { spaces, space, setSpace } = useSpace();
+  const name = space?.name ?? '…';
+  return (
+    <Menu
+      label={t('topbar.space')}
+      items={spaces.map((s) => ({
+        key: s.id,
+        label: s.name,
+        hint: s.key,
+        checked: s.id === space?.id,
+        onSelect: () => setSpace(s.id),
+      }))}
+      trigger={
+        <button
+          type="button"
+          aria-label={`${t('topbar.space')}: ${name}`}
+          className="flex min-w-0 shrink-0 items-center gap-1 rounded-full bg-bg-pill px-3 py-1 text-label text-fg transition-colors duration-150 ease-standard hover:bg-bg-control-hover"
+        >
+          <span className="max-w-40 truncate">{name}</span>
+          <ChevronDownIcon size="sm" className="text-fg-muted" />
+        </button>
+      }
+    />
+  );
+}
+
+/** The notifications bell is a later feature; for now it counts the tickets waiting on you and lists them. */
+function Bell() {
+  const { t } = useTranslation();
+  const { space } = useSpace();
+  const tickets = useTickets(space?.id ?? null);
+  const waiting = useMemo(() => (tickets.data ?? []).filter((x) => WAITING_ON_ME.includes(x.status)), [tickets.data]);
+  if (waiting.length === 0) return null;
+  const label = t('topbar.waiting', { count: waiting.length });
+  return (
+    <span className="relative inline-flex">
+      <Menu
+        label={label}
+        align="end"
+        items={waiting.map((x) => ({
+          key: x.id,
+          label: `${x.key} · ${x.title}`,
+          hint: <StatusDot status={x.status} />,
+          onSelect: () => openTicket(x.key),
+        }))}
+        trigger={
+          <IconButton label={label} data-testid="bell">
+            <BellIcon />
+          </IconButton>
+        }
+      />
+      <Badge
+        tone="attention"
+        count={waiting.length}
+        className="pointer-events-none absolute -top-0.5 -right-0.5"
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
+export function TopBar({ route, onNewTicket }: { route: Match; onNewTicket?: () => void }) {
   const { t } = useTranslation();
   const { language, setLanguage, theme, setThemePreference } = usePreferences();
   const newTicketReasonId = useId();
@@ -72,19 +155,11 @@ export function TopBar({ route }: { route: Match }) {
         <Logo />
       </a>
 
-      <button
-        type="button"
-        title={t('topbar.switchSpace')}
-        aria-label={`${t('topbar.space')}: ${MOCK_SPACE.name}`}
-        className="flex min-w-0 shrink-0 items-center gap-1 rounded-full bg-bg-pill px-3 py-1 text-label text-fg transition-colors duration-150 ease-standard hover:bg-bg-control-hover"
-      >
-        <span className="max-w-40 truncate">{MOCK_SPACE.name}</span>
-        <ChevronDownIcon size="sm" className="text-fg-muted" />
-      </button>
+      <SpaceSwitcher />
 
       <nav aria-label={t('topbar.mainNav')} className="flex min-w-0 items-center gap-1">
         {NAV.map((r) => {
-          const active = route.id === r.id;
+          const active = navIdOf(route.id) === r.id;
           return (
             <a
               key={r.id}
@@ -104,22 +179,31 @@ export function TopBar({ route }: { route: Match }) {
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {/* aria-disabled, not disabled: the button stays focusable, so keyboard users get the tooltip and screen
-            readers the description saying why it is off. */}
-        <Tooltip content={t('topbar.newTicketLater')}>
-          <Button
-            variant="primary"
-            aria-disabled="true"
-            aria-describedby={newTicketReasonId}
-            icon={<PlusIcon size="sm" />}
-          >
+        {onNewTicket ? (
+          <Button variant="primary" icon={<PlusIcon size="sm" />} onClick={onNewTicket} title={t('topbar.newTicket')}>
             {/* Icon only below 1024 px, so the nav keeps room for its (longer, in BG) labels. */}
             <span className="max-lg:sr-only">{t('topbar.newTicket')}</span>
           </Button>
-        </Tooltip>
-        <span id={newTicketReasonId} className="sr-only">
-          {t('topbar.newTicketLater')}
-        </span>
+        ) : (
+          // aria-disabled, not disabled: it stays focusable, so the tooltip and description say why it is off.
+          <>
+            <Tooltip content={t('topbar.newTicketLater')}>
+              <Button
+                variant="primary"
+                aria-disabled="true"
+                aria-describedby={newTicketReasonId}
+                icon={<PlusIcon size="sm" />}
+              >
+                <span className="max-lg:sr-only">{t('topbar.newTicket')}</span>
+              </Button>
+            </Tooltip>
+            <span id={newTicketReasonId} className="sr-only">
+              {t('topbar.newTicketLater')}
+            </span>
+          </>
+        )}
+
+        <Bell />
 
         <Segmented<Language>
           label={t('topbar.language')}
@@ -155,6 +239,8 @@ export function TopBar({ route }: { route: Match }) {
             <GearIcon />
           </a>
         </Tooltip>
+
+        <Avatar name={t('people.you')} />
       </div>
     </header>
   );
