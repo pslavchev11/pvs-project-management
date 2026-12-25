@@ -74,7 +74,7 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
 - **Moves:** drag a card (pointer, or Space + arrows + Space), press M on a card for *Move to*, or use the drawer's
   buttons. All three go through the workflow engine; a move it refuses dims the column with the reason. Writes are
   optimistic and roll back on error; a ticket changed while you dragged it gives "Changed while you were dragging".
-  Starting the agent and merging a PR answer "Agent not connected yet" until plan 7 wires the bridge.
+  Starting the agent and merging a PR wait for worca and GitHub: the card moves once they confirm.
 - **Data:** TanStack Query over the PpmApi (`src/renderer/data/`); `tickets.changed` events refresh only the ticket
   that changed.
 - **Tests:** `npm test` (unit and component tests). `npm run test:e2e` builds, then runs two Playwright projects:
@@ -105,6 +105,29 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
   `ARCHIVED`, `NO_PUSH`, `NOT_IN_WORCA`, `GH_NOT_AUTHED`, in fix-first order. Checked on start, after a clone,
   registration or repo refresh, and when Settings › Systems opens. An agent ticket can go to Ready only on a ready
   system; otherwise the dimmed Ready column names the first reason.
-- **Pull requests** (`src/main/github/pulls.ts`, for plan 7): find by head branch, merge readiness with reasons,
+- **Pull requests** (`src/main/github/pulls.ts`): find by head branch, merge readiness with reasons,
   ready-for-review through GraphQL, and merge pinned to the reviewed head sha. The live test runs only with
   `PPM_TEST_GITHUB_TOKEN` and `PPM_TEST_GITHUB_REPO=<you>/<throwaway repo>` set; it opens and merges a PR there.
+
+## Agents and worca (plan 7)
+
+- **Start:** drop an agent card from Ready on In progress, or press *Start the agent*. Nothing starts by itself just
+  because it is Ready. *Retry* and *Request changes* do start the agent again. At most two agents run at once
+  (Settings › worca); the rest queue in the order of the Ready column.
+- **While it runs**, the ticket follows the run: In progress, Needs human (a question, a pause, a failure), In review
+  once the PR is open, Done once it is merged, in PPM or on GitHub. Questions are answered in the drawer; the few
+  kinds PPM cannot answer open in worca. A notification appears when a ticket needs you and PPM is not in front.
+- **Request changes** works on the same branch and the same PR. PPM pushes that work itself and never forces it.
+- **Merge** sends the commit you were looking at, so GitHub refuses if something newer was pushed meanwhile. The
+  branch stays unless you turn on *Delete the branch after a merge*.
+- **worca server:** PPM uses the one that is running, else starts `worca ui` on port 4317 (or the next free one) when
+  an agent first needs it. It keeps running after PPM closes, unless you turn that off. Its output is in
+  `<userData>/logs/worca.log`.
+- **After a crash or a restart** of PPM or worca, PPM reads the runs again and repairs the board. A start that got no
+  answer is looked for by its tag (`ppm-ticket:<KEY>`) and never sent twice.
+- **Mock mode** (Settings › worca) runs worca's pretend agent: no tokens, but also no PR, so such a ticket ends in
+  Needs human with "Finished without a pull request".
+- **Code:** `src/main/worca/` (server, HTTP, WebSocket, contract), `src/main/agents/` (queue, mapping, PRs,
+  reconciler). Only main talks to worca. In `npm run dev:web` a pretend agent plays a whole run.
+- **Tests:** `test/agents` runs against a fake worca and a fake GitHub. `e2e/agent-mock.spec.ts` drives the built app
+  against your installed worca in mock mode, with its own home folder; it is skipped when worca is missing.

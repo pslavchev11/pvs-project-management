@@ -172,6 +172,19 @@ Smaller points for plan 7:
 - When PPM sets `WORCA_HOME` for anything (tests, a private worca), it must also set `HOME`/`USERPROFILE`, or
   `settings.json` lands in the real home.
 
+## Found while building the bridge
+
+Seen on worca 1.22.0, Windows 11, while implementing plan 7:
+
+- **A detached start shows a console window.** With `detached: true` the `.cmd` shim opens a visible terminal on
+  Windows. PPM starts it hidden and not detached there; the server still outlives PPM.
+- **A mock run opens no PR.** With `WORCA_MOCK=1` and `pr.open` set, the run asks its question, works, commits and ends
+  `done`, but there is no pull request. `e2e/agent-mock.spec.ts` therefore ends in Needs human (`PR_NOT_OPENED`).
+- **`hello.runs[]` carries `pendingQuestion`.** A question asked while PPM was away can be shown at once.
+- **`question-resolved` does not mean answered.** Its `reason` is `paused` when the server drains; worca asks the same
+  question again after the next start.
+- **`worca runs --tag ppm-ticket`** (the bare key) lists the runs of every ticket in one call.
+
 ## Fixture index
 
 | File | Content |

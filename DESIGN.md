@@ -416,15 +416,21 @@ requester and owner.
 
 **Ticket card.** `bg-control` with a `border` edge, 8 px radius, 12 px padding: key and type icon in caption type,
 the title in body type (two lines, `text-wrap: pretty`), then the route badge and the system pill. The whole card is
-one button: Enter opens the drawer, M opens *Move to*, Space picks it up to drag. While a move waits on the agent
-bridge the card shows a spinner and "Starting…" or "Merging…" and stays in its column.
+one button: Enter opens the drawer, M opens *Move to*, Space picks it up to drag. While a move waits on worca
+or GitHub the card shows a spinner and "Starting…" or "Merging…" and stays in its column. The end of the last row is
+the agent's: "Queued #2", a spinner with the step, or "Needs you" / "Couldn't start" in semibold `danger`, with the
+cost so far in `fg-muted`.
 
 **Move to menu.** Lists every column; those the ticket cannot reach are disabled with the reason under the name.
 Text-requiring moves (a question, an answer, feedback) open a dialog that will not send blank text.
 
 **Drawer panels.** In review, the *Pull request* panel (`bg-column`, 8 px radius) shows the PR, its checks and
 blockers, the merge method and Merge, which stays focusable but off, with the reason, while GitHub will not merge.
-On the agent route, the *Agent* panel uses the agent group's dashed amber edge and tint. Panel headings are heading
+A PR closed without a merge swaps Merge for Reopen and Mark done.
+On the agent route, the *Agent* panel uses the agent group's dashed amber edge and tint. It leads with one state line
+(semibold `danger` when it needs you), then the reason, then worca's own words in mono on `bg-column`. Questions are
+native radio groups with the recommended option picked and tagged; "Other" opens a text box. One primary button:
+Send answer, Resume, or Start over. Panel headings are heading
 type. The history is a timeline: a 1 px `border` rail with a dot per event, newest first.
 
 **Backlog row.** The Backlog sub-tab lists the column as full-width rows (`bg-control`, `border`, 8 px radius): drag
@@ -438,7 +444,10 @@ on the active column; the sort lives in the URL like the filters.
 **Toggle.** A filter that is on or off (Mine, Rejected) is a secondary button with one fixed label and
 `aria-pressed`; pressed, it takes `bg-nav-active`, `fg-nav-active` and an `accent` edge.
 
-**Settings.** Sub-tabs (General, GitHub, Systems) as links like the board's, each its own page. Sections are
+**worca banner.** A `bg-banner` line under the top bar, caption type, only while worca keeps agents from working: offline
+with runs waiting, or a version PPM was not tested with. One small action and a link to the settings.
+
+**Settings.** Sub-tabs (General, GitHub, Systems, worca) as links like the board's, each its own page. Sections are
 `bg-column` cards with an 8 px radius. A *system row* is `bg-control` with a `border` edge: name in heading type, the
 repo as a quiet external link, neutral tags (Private, Fork of …), the local path in mono, then its health as a
 success or danger dot with "Ready for the agent" / "Not ready for the agent" and every reason listed under it. A clone
