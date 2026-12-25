@@ -139,6 +139,13 @@ Answers for the other kinds, as worca's own `autoAnswerPayload` gives them (_sou
 6. **Tag values are lowercased** (see #15).
 7. **The global `worca` on Windows is a `.cmd` shim.** The probe spawns
    `node <npm root -g>/@worca/app/src/cli/worca-cc.mjs` directly, which avoids `shell: true` and quoting problems.
+8. **Without `sourceBranch` a run starts from the branch checked out in the project folder** (`resolveDefaultBranch`
+   reads HEAD first), not from the repo's default branch. _Source only._
+9. **`POST /api/stop` refuses an interrupted run**: only live and `paused` ones can be stopped. _Source only._
+10. **A failed merge-back is final for the push.** `mergeBack = { merged: false, kind, reason }` is never rewritten, so
+    `/api/push` keeps answering 409 even after someone merges the work by hand. PPM then looks at the PR's head on
+    GitHub instead. _Source only._
+11. **`/pr-auto` answers `{ prAuto: null }`** for a run without a PR record; 404 is only for an unknown run. _Source only._
 
 ## Bridge design impact
 

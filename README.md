@@ -117,6 +117,9 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
 - **While it runs**, the ticket follows the run: In progress, Needs human (a question, a pause, a failure), In review
   once the PR is open, Done once it is merged, in PPM or on GitHub. Questions are answered in the drawer; the few
   kinds PPM cannot answer open in worca. A notification appears when a ticket needs you and PPM is not in front.
+- **Taking a ticket back** (Backlog, Needs info, …) stops its run. If worca cannot be told right now, PPM remembers and
+  stops the run as soon as worca is back.
+- **A new run starts from the repo's default branch**, whatever your clone has checked out.
 - **Request changes** works on the same branch and the same PR. PPM pushes that work itself and never forces it.
 - **Merge** sends the commit you were looking at, so GitHub refuses if something newer was pushed meanwhile. The
   branch stays unless you turn on *Delete the branch after a merge*.
