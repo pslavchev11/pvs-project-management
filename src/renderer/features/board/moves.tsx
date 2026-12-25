@@ -9,6 +9,7 @@ import type { DropPosition, MergeMethod, PrSummary, Ticket } from '../../../shar
 import type { PpmError } from '../../../shared/result';
 import type { ActionId, Requirement } from '../../../shared/workflow/actions';
 import type { Status } from '../../../shared/workflow/statuses';
+import { useApi } from '../../app/preferences';
 import { useToast } from '../../components/ui';
 import { type Outcome, useTicketWrites } from '../../data/writes';
 import { errorText } from '../../lib/labels';
@@ -67,6 +68,7 @@ const ask = <T,>(answer: { current: ((value: string | null) => void) | null }, o
 export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: ReactNode } {
   const { t } = useTranslation();
   const toast = useToast();
+  const api = useApi();
   const writes = useTicketWrites();
   const [input, setInput] = useState<ActionInputRequest | null>(null);
   const [merge, setMerge] = useState<MergeRequest | null>(null);
@@ -92,13 +94,29 @@ export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: Re
       asking.current = { id: spec.ticket.id, via: spec.via };
       let outcome: Outcome<unknown>;
       if (spec.action === 'merge_pr') {
-        const method = spec.method ?? spec.pr?.mergeMethod ?? 'squash';
-        const ok = await ask<string>(answer, () => setMerge({ ticket: spec.ticket, pr: spec.pr ?? null, method }));
+        // The commit you are shown is the commit that gets merged; without one, ask GitHub first.
+        let pr = spec.pr ?? null;
+        if (!pr?.headSha) {
+          const read = await api.invoke('agents.refreshPr', { ticketId: spec.ticket.id });
+          if (!read.ok) {
+            report(spec, read.error);
+            return false;
+          }
+          pr = read.value;
+        }
+        const method = spec.method ?? pr?.mergeMethod ?? 'squash';
+        const ok = await ask<string>(answer, () => setMerge({ ticket: spec.ticket, pr, method }));
         if (ok === null) {
           focusTicket(spec.ticket.id);
           return false;
         }
-        outcome = await writes.mergePr({ ticket: spec.ticket, expectedVersion: spec.expectedVersion, method });
+        outcome = await writes.mergePr({
+          ticket: spec.ticket,
+          expectedVersion: spec.expectedVersion,
+          method,
+          sha: pr?.headSha ?? '',
+          markReady: pr?.draft ?? false,
+        });
       } else if (spec.mode === 'request') {
         outcome = await writes.requestAgentStart({ ticket: spec.ticket, expectedVersion: spec.expectedVersion });
       } else {
@@ -126,7 +144,7 @@ export function useMoves(): { run(spec: MoveSpec): Promise<boolean>; dialogs: Re
       if (spec.via !== 'button') focusTicket(spec.ticket.id);
       return outcome.ok;
     },
-    [writes, report],
+    [api, writes, report],
   );
 
   const close = (value: string | null) => {

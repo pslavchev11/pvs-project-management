@@ -79,7 +79,8 @@
       "label": "Settings sections",
       "general": "General",
       "github": "GitHub",
-      "systems": "Systems"
+      "systems": "Systems",
+      "worca": "worca"
     },
     "github": {
       "title": "GitHub",
@@ -203,6 +204,41 @@
       "PATH_MISSING": "That folder doesn't exist.",
       "NOT_CLONED": "Clone the repo first.",
       "CLONING": "Wait for the clone to finish."
+    },
+    "worca": {
+      "title": "worca",
+      "intro": "Agents run on worca, a server on this computer. PPM uses the one that is running, or starts it when a ticket needs it.",
+      "start": "Start worca",
+      "doctor": "Run worca doctor",
+      "doctorOk": "worca doctor found no problems.",
+      "doctorBad": "worca doctor found problems:",
+      "version": "Version",
+      "port": "Port",
+      "home": "Data folder",
+      "states": {
+        "offline": "Not running. PPM starts it when an agent has work.",
+        "starting": "Starting…",
+        "online": "Running"
+      },
+      "origin": {
+        "attached": "Running (it was already on)",
+        "started": "Running (started by PPM)"
+      },
+      "problems": {
+        "NOT_INSTALLED": "worca isn't installed, or isn't on your PATH.",
+        "NO_PORT": "No free port for worca: other programs use all the ones PPM tries.",
+        "START_FAILED": "worca didn't start:",
+        "UNSUPPORTED_VERSION": "This version of worca isn't supported. PPM works with {{supported}}."
+      },
+      "agents": "Agents",
+      "maxConcurrent": "Agents at the same time",
+      "maxConcurrentHint": "Further tickets queue, in the order of the Ready column.",
+      "deleteBranch": "Delete the branch after a merge",
+      "deleteBranchHint": "Only on GitHub, and only when you merge from PPM.",
+      "keepRunning": "Keep worca running when PPM closes",
+      "keepRunningHint": "Agents carry on without PPM. Off: PPM stops the worca it started, and runs go on at the next start.",
+      "mockMode": "Mock mode",
+      "mockModeHint": "New runs use worca's pretend agent: no tokens are spent, and no real work is done."
     }
   },
   "ui": {
@@ -383,7 +419,8 @@
       "ARCHIVED": "The repo is archived on GitHub.",
       "NO_PUSH": "You can't push to this repo, so the agent couldn't open a pull request.",
       "NOT_IN_WORCA": "The system isn't registered in worca yet (Settings › Systems).",
-      "GH_NOT_AUTHED": "The GitHub CLI isn't signed in: run gh auth login."
+      "GH_NOT_AUTHED": "The GitHub CLI isn't signed in: run gh auth login.",
+      "AGENT_NOT_AT_WORK": "Answer the agent's question or resume the run; the card follows."
     },
     "missing": {
       "question": "Write the question first.",
@@ -391,11 +428,16 @@
       "feedback": "Write the feedback first."
     },
     "HEAD_CHANGED": "The pull request has new commits since you reviewed it. Look again before merging.",
-    "NOT_MERGEABLE": "GitHub won't merge this pull request yet."
+    "NOT_MERGEABLE": "GitHub won't merge this pull request yet.",
+    "STALE": "That question is no longer open.",
+    "STOP_ANSWERED": "That question is no longer open.",
+    "NOT_RUNNING": "The agent isn't running on this ticket.",
+    "STARTING": "The run is still starting. Try again in a moment.",
+    "PROJECT_DIR_INVALID": "The system's folder is gone or isn't a git repo (Settings › Systems)."
   },
   "errors": {
     "conflict": "Changed while you were dragging",
-    "agentNotConfigured": "Agent not connected yet",
+    "agentNotConfigured": "worca isn't running",
     "notFound": "That ticket no longer exists.",
     "generic": "Something went wrong: {{message}}",
     "conflictEdit": "Changed by someone else",
@@ -436,7 +478,9 @@
     "title": "Merge PR #{{number}} into {{base}} ({{method}})?",
     "titleNoPr": "Merge the pull request ({{method}})?",
     "body": "The ticket moves to Done once GitHub confirms the merge.",
-    "confirm": "Merge"
+    "confirm": "Merge",
+    "titleDraft": "Mark PR #{{number}} ready for review and merge it into {{base}} ({{method}})?",
+    "confirmDraft": "Mark ready and merge"
   },
   "review": {
     "methods": {
@@ -453,7 +497,27 @@
     "blockers": "Why it can't merge yet",
     "cannotMerge": "GitHub won't merge it yet.",
     "method": "Merge method",
-    "merge": "Merge"
+    "merge": "Merge",
+    "reasons": {
+      "DRAFT": "It is a draft",
+      "CONFLICTS": "It has conflicts with the base branch",
+      "CHECKS_FAILING": "A check has failed",
+      "CHECKS_PENDING": "Checks are still running",
+      "BLOCKED_BY_PROTECTION": "A branch protection rule blocks it (a required review, or an out-of-date branch)",
+      "NOT_MERGEABLE_YET": "GitHub is still checking whether it can merge",
+      "CLOSED": "The pull request is closed"
+    },
+    "states": {
+      "closed": "Closed",
+      "merged": "Merged"
+    },
+    "updatedBy": {
+      "new": "Opened by run {{attempt}}",
+      "changes": "Updated by run {{attempt}} · requested changes"
+    },
+    "reopen": "Reopen pull request",
+    "refresh": "Refresh",
+    "refreshFailed": "This is the last known state. {{message}}"
   },
   "markdown": {
     "blocked": "That link can't be opened from PPM",
@@ -573,15 +637,50 @@
       "question": "Question",
       "answer": "Answer",
       "feedback": "Feedback"
+    },
+    "pr": "PR #{{number}}",
+    "prUpdated": "PR #{{number}} updated",
+    "viaWorca": "answered in worca",
+    "reasons": {
+      "QUESTION": "has a question",
+      "PAUSED": "paused",
+      "INTERRUPTED": "interrupted",
+      "STOPPED": "stopped",
+      "ERROR": "failed"
     }
   },
   "agentPanel": {
     "title": "Agent",
-    "notConnected": "Agent not connected yet. The run, its questions and progress show here once the worca bridge is set up.",
     "askFirst": "Asks questions first",
     "prMode": "Opens the PR as",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "notStarted": "Not started yet. Drag the card to In progress, or use Start the agent once the ticket is Ready.",
+    "cost": "Cost",
+    "time": "Working time",
+    "branch": "Branch",
+    "pr": "Pull request",
+    "openPr": "Open pull request #{{number}} on GitHub",
+    "attempt": "Run {{number}}",
+    "earlier": "Earlier runs",
+    "mock": "Mock run",
+    "resume": "Resume",
+    "startOver": "Start over",
+    "finish": {
+      "PR_NOT_OPENED": "Look for the pull request again",
+      "NOT_MERGED_BACK": "Look again",
+      "PUSH_FAILED": "Push again"
+    },
+    "openInWorca": "Open in worca",
+    "leaveQueue": "Take out of the queue",
+    "stop": "Stop the agent",
+    "stopTitle": "Stop the agent on {{key}}?",
+    "stopBody": "A stopped run can't be resumed. Starting again begins a new run; what this one committed stays on its branch.",
+    "answer": "Send answer",
+    "answerInWorca": "This question can only be answered in worca. PPM carries on when you have.",
+    "recommended": "Recommended",
+    "other": "Other",
+    "otherLabel": "Your own answer: {{question}}"
   },
   "backlog": {
     "dragHandle": "Reorder {{key}} (position {{position}})",
@@ -607,5 +706,75 @@
       "owner": "Owner",
       "updated": "Updated"
     }
+  },
+  "agent": {
+    "queued": "Queued #{{position}}",
+    "working": "Working: {{step}}",
+    "offline": "Waiting for worca",
+    "needsYou": "Needs you",
+    "couldNotStart": "Couldn't start",
+    "states": {
+      "starting": "Starting…",
+      "waiting": "Has a question for you",
+      "paused": "Paused",
+      "interrupted": "Interrupted",
+      "stopped": "Stopped",
+      "error": "Failed",
+      "done": "Done"
+    },
+    "steps": {
+      "working": "working",
+      "clarify": "questions",
+      "planner": "planning",
+      "refiner": "refining the plan",
+      "implementer": "writing code",
+      "reviewer": "reviewing"
+    },
+    "duration": {
+      "seconds": "{{count}} s",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h {{minutes}} min"
+    },
+    "pause": {
+      "drain": "worca stopped in the middle of the run. The run goes on by itself when worca is back.",
+      "usage_limit": "Claude's usage limit is reached. It resets at {{time}}; resume after that.",
+      "usage_limitNoTime": "Claude's usage limit is reached. Resume once it has reset.",
+      "cost_pipeline": "The run reached worca's cost limit for one run.",
+      "cost_total": "worca's total cost limit is reached.",
+      "error": "A step failed. Resume tries it again.",
+      "interrupted": "worca stopped without finishing the run. Resume goes on where it was."
+    },
+    "problems": {
+      "WORCA_UNAVAILABLE": "worca isn't available",
+      "START_REFUSED": "worca refused to start",
+      "START_NOT_CONFIRMED": "worca didn't confirm the start",
+      "PROJECT_DIR_INVALID": "The system's folder can't be used",
+      "PR_NOT_OPENED": "Finished without a pull request",
+      "PR_BRANCH_MOVED": "The pull request's branch moved",
+      "NOT_MERGED_BACK": "The work isn't on the pull request's branch",
+      "PUSH_FAILED": "The changes couldn't be pushed",
+      "PR_NOT_UPDATED": "Finished without a change",
+      "PR_NOT_OPEN": "The pull request is no longer open"
+    },
+    "fix": {
+      "WORCA_UNAVAILABLE": "Look in Settings › worca, then start the agent again.",
+      "START_REFUSED": "This is worca's answer:",
+      "START_NOT_CONFIRMED": "PPM asked once and won't ask again by itself. Check in worca that the run isn't there before you start it again.",
+      "PROJECT_DIR_INVALID": "Clone the system again or pick its folder in Settings › Systems.",
+      "PR_NOT_OPENED": "The work is safe on its branch. Open the pull request on GitHub, or check that the GitHub CLI is signed in, then look again.",
+      "PR_BRANCH_MOVED": "The pull request's branch has other commits, so the agent's work doesn't fit on top. PPM never force-pushes. Start over to work from the new state.",
+      "NOT_MERGED_BACK": "The work is committed, but worca couldn't put it on the pull request's branch in your local copy. Merge it there and push, then look again.",
+      "PUSH_FAILED": "The work is committed in your local copy, but GitHub didn't take the push.",
+      "PR_NOT_UPDATED": "The run ended without a new commit on the pull request.",
+      "PR_NOT_OPEN": "It was closed or merged on GitHub before the agent could work on it."
+    }
+  },
+  "worcaBanner": {
+    "offline": "worca is offline. Agents go on when it is back; no ticket has moved.",
+    "starting": "Starting worca…",
+    "unsupported": "worca {{version}} isn't supported (PPM works with {{supported}}), so no agent will start.",
+    "untested": "PPM wasn't tested with worca {{version}} (tested: {{supported}}). Agents may misbehave.",
+    "start": "Start worca",
+    "settings": "worca settings"
   }
 }

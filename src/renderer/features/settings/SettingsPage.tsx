@@ -6,6 +6,7 @@ import { href, type SettingsId } from '../../app/router';
 import { Button, cx, Segmented } from '../../components/ui';
 import { GitHubConnect } from './GitHubConnect';
 import { SystemsPage } from './SystemsPage';
+import { WorcaSettings } from './WorcaSettings';
 
 /** Dot colour per tool status; the label next to it carries the meaning. */
 const STATUS_DOT: Record<ToolStatus['status'], string> = {
@@ -182,9 +183,10 @@ const TABS: { id: SettingsId; path: string; labelKey: string }[] = [
   { id: 'settings', path: '/settings', labelKey: 'settings.nav.general' },
   { id: 'settingsGitHub', path: '/settings/github', labelKey: 'settings.nav.github' },
   { id: 'settingsSystems', path: '/settings/systems', labelKey: 'settings.nav.systems' },
+  { id: 'settingsWorca', path: '/settings/worca', labelKey: 'settings.nav.worca' },
 ];
 
-/** General | GitHub | Systems, as links (each is its own page), like the board's sub-tabs. */
+/** General | GitHub | Systems | worca, as links (each is its own page), like the board's sub-tabs. */
 function SettingsTabs({ current }: { current: SettingsId }) {
   const { t } = useTranslation();
   return (
@@ -219,6 +221,7 @@ export function SettingsPage({ id }: { id: SettingsId }) {
       {id === 'settings' && <General />}
       {id === 'settingsGitHub' && <GitHubConnect />}
       {id === 'settingsSystems' && <SystemsPage />}
+      {id === 'settingsWorca' && <WorcaSettings />}
     </section>
   );
 }

@@ -32,7 +32,7 @@ export const REQUIREMENTS = ['question', 'answer', 'feedback'] as const;
 export type Requirement = (typeof REQUIREMENTS)[number];
 
 /** Pure checks on the ticket context, implemented in guards.ts. */
-export const GUARD_IDS = ['agentRouteReady', 'hasOpenPr', 'noOpenPr', 'hasPr'] as const;
+export const GUARD_IDS = ['agentRouteReady', 'hasOpenPr', 'noOpenPr', 'hasPr', 'agentAtWork'] as const;
 export type GuardId = (typeof GUARD_IDS)[number];
 
 export interface ActionDef {
@@ -102,7 +102,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   { id: 'stuck_ask_human', from: ['in_progress'], to: 'needs_human', roles: [], actorKinds: ['agent'], routes: AGENT, requires: [], guards: [] },
   // Confirmed: answering the agent's question inside PPM sends the agent back to work.
-  { id: 'agent_answered', from: ['needs_human'], to: 'in_progress', roles: ['A'], actorKinds: HUMAN, routes: AGENT, requires: [], guards: [] },
+  { id: 'agent_answered', from: ['needs_human'], to: 'in_progress', roles: ['A'], actorKinds: HUMAN, routes: AGENT, requires: [], guards: ['agentAtWork'] },
   { id: 'retry', from: ['needs_human'], to: 'ready', roles: ['A'], actorKinds: HUMAN, routes: AGENT, requires: [], guards: [] },
   { id: 'rework', from: ['needs_human'], to: 'needs_info', roles: ['A'], actorKinds: HUMAN, routes: AGENT, requires: ['question'], guards: [] },
   { id: 'pr_opened', from: ['in_progress'], to: 'in_review', roles: [], actorKinds: ['agent'], routes: AGENT, requires: [], guards: [] },

@@ -30,7 +30,7 @@ async function openMenu(key: string) {
 
 async function setup() {
   window.location.hash = '#/board';
-  const api = createMockApi();
+  const api = createMockApi({ agent: { stepMs: 200 } });
   render(<App api={api} mock />);
   await screen.findByText('Search results flicker on scroll');
   return api;
@@ -94,27 +94,31 @@ describe('Move to menu (keyboard alternative to dragging)', () => {
     });
   });
 
-  it('an agent-route card sent to In progress stays in Ready: "Agent not connected yet"', async () => {
+  it('an agent-route card sent to In progress waits in Ready until the agent has started', async () => {
     await setup();
     const menu = await openMenu('TRV-4');
     await act(async () => {
       fireEvent.click(within(menu).getByRole('menuitem', { name: /In progress/ }));
     });
-    expect(await screen.findByText('Agent not connected yet')).toBeTruthy();
-    expect(card('TRV-4').dataset.status).toBe('ready');
+    await waitFor(() => {
+      expect(card('TRV-4').textContent).toMatch(/Queued #1|Starting…/);
+      expect(card('TRV-4').dataset.status).toBe('ready');
+    });
+    await waitFor(() => expect(card('TRV-4').dataset.status).toBe('in_progress'));
   });
 
-  it('a card with an open PR sent to Done asks to merge, and stays In review', async () => {
+  it('a card with an open PR sent to Done asks to merge, and stays In review when GitHub refuses', async () => {
     await setup();
     const menu = await openMenu('TRV-6');
     await act(async () => {
       fireEvent.click(within(menu).getByRole('menuitem', { name: /Done/ }));
     });
     const dialog = await screen.findByRole('dialog', { name: 'Merge PR #12 into main (squash)?' });
+    expect(dialog.textContent).toContain('Checks are still running');
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Merge' }));
     });
-    expect(await screen.findByText('Agent not connected yet')).toBeTruthy();
+    expect(await screen.findByText("GitHub won't merge this pull request yet.")).toBeTruthy();
     expect(card('TRV-6').dataset.status).toBe('in_review');
   });
 });

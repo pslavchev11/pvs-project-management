@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createSshHostResolver, nearestExisting, parseCloneProgress, samePath } from '../../src/main/systems/git';
@@ -66,6 +68,18 @@ describe('parseCloneProgress', () => {
 });
 
 describe('paths', () => {
+  it('samePath sees through a link to the folder', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ppm-link-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'real'));
+      fs.symlinkSync(path.join(dir, 'real'), path.join(dir, 'link'), 'junction');
+      expect(samePath(path.join(dir, 'link'), path.join(dir, 'real'))).toBe(true);
+      expect(samePath(path.join(dir, 'link'), dir)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('samePath ignores case on Windows and trailing separators', () => {
     expect(samePath('C:\\Repos\\App\\', 'c:\\repos\\app', 'win32')).toBe(true);
     expect(samePath('/a/App', '/a/app', 'linux')).toBe(false);

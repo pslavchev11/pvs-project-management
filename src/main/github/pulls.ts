@@ -4,7 +4,7 @@
  * applies: an organisation repo is refused before any request is sent.
  */
 import { RequestError } from '@octokit/request-error';
-import type { MergeMethod } from '../../shared/api';
+import type { MergeMethod, MergeReason } from '../../shared/api';
 import { MERGE_METHODS } from '../../shared/api';
 import type { GitHubClient } from './client';
 
@@ -25,19 +25,6 @@ export interface PullInfo {
   mergeable: boolean | null;
   mergeableState: string;
 }
-
-export const MERGE_REASONS = [
-  'DRAFT',
-  'CONFLICTS',
-  'CHECKS_FAILING',
-  'CHECKS_PENDING',
-  /** Branch protection (a required review, an out-of-date branch, …). GitHub also refuses a review from the PR's own author. */
-  'BLOCKED_BY_PROTECTION',
-  /** GitHub has not worked out mergeability yet; show "Checking…". */
-  'NOT_MERGEABLE_YET',
-  'CLOSED',
-] as const;
-export type MergeReason = (typeof MERGE_REASONS)[number];
 
 export interface MergeReadiness {
   canMerge: boolean;
@@ -208,6 +195,16 @@ export async function markReadyForReview(
   );
 }
 
+/** Reopen a closed PR. GitHub refuses (422) when its branch is gone or it was merged. */
+export async function reopenPull(octokit: GitHubClient, owner: string, repo: string, number: number): Promise<void> {
+  await octokit.request('PATCH /repos/{owner}/{repo}/pulls/{pull_number}', {
+    owner,
+    repo,
+    pull_number: number,
+    state: 'open',
+  });
+}
+
 export type MergeRefusal = 'HEAD_CHANGED' | 'NOT_MERGEABLE';
 
 /** GitHub refused the merge: the head moved since you looked (409), or it is not mergeable (405). */
@@ -231,7 +228,7 @@ export async function mergePull(
   repo: string,
   number: number,
   options: { method: MergeMethod; sha: string; deleteBranch?: boolean },
-): Promise<{ merged: true; sha: string; branchDeleted: boolean }> {
+): Promise<{ merged: true; sha: string; branchDeleted: boolean; branchError: string | null }> {
   let mergedSha: string;
   try {
     const res = await octokit.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge', {
@@ -252,21 +249,24 @@ export async function mergePull(
     throw e;
   }
   let branchDeleted = false;
+  let branchError: string | null = null;
   if (options.deleteBranch !== false) {
-    const pull = await getPull(octokit, owner, repo, number);
-    if (pull.head.repoFullName?.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
-      try {
+    // The merge stands whatever happens from here on: a branch that stays is no reason to call it failed.
+    try {
+      const pull = await getPull(octokit, owner, repo, number);
+      if (pull.head.repoFullName?.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
         await octokit.request('DELETE /repos/{owner}/{repo}/git/refs/{ref}', {
           owner,
           repo,
           ref: `heads/${pull.head.ref}`,
         });
         branchDeleted = true;
-      } catch (e) {
-        // Already gone (GitHub's own "delete branch on merge"), or protected: the merge still stands.
-        if (!(e instanceof RequestError) || (e.status !== 422 && e.status !== 404)) throw e;
       }
+    } catch (e) {
+      // 404 and 422: already gone (GitHub's own "delete branch on merge").
+      const gone = e instanceof RequestError && (e.status === 422 || e.status === 404);
+      if (!gone) branchError = e instanceof Error ? e.message : String(e);
     }
   }
-  return { merged: true, sha: mergedSha, branchDeleted };
+  return { merged: true, sha: mergedSha, branchDeleted, branchError };
 }

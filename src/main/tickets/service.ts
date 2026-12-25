@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
   DropPosition,
-  MergeMethod,
   PrSummary,
   Space,
   System,
@@ -39,15 +38,18 @@ export interface TicketServiceDeps {
   db: DatabaseSync;
   now?: () => Date;
   newId?: () => string;
-  /** Called after each commit that changed a ticket; main pushes `tickets.changed` from here. */
-  onChanged?: (change: { ticketId: string; version: number }) => void;
+  /**
+   * Called after each commit that changed a ticket; main pushes `tickets.changed` from here, and the agent bridge
+   * reacts to `action` (a workflow action, `created`, `edited` or `reordered`).
+   */
+  onChanged?: (change: { ticketId: string; version: number; action: string }) => void;
   /**
    * What the engine knows about the ticket's surroundings. The default reads the system row and its stored health
    * (PLAN-github-systems: never checked = NOT_CONFIGURED, checked and not ready = the first health reason) and knows
-   * no PR (until plan 7).
+   * no PR; main adds the PR from the agent runs.
    */
   context?: (ticket: Ticket, system: SystemRow | null) => WorkflowContext;
-  /** The ticket's PR for the review panel. Plan 7 supplies it; until then no ticket has one. */
+  /** The ticket's PR for the review panel, as last read (agents/pull-requests.ts). */
   prSummary?: (ticket: Ticket) => PrSummary | null;
 }
 
@@ -59,6 +61,8 @@ export interface TransitionRequest {
   expectedVersion?: number;
   /** Where to place the card when it enters Backlog or Ready; bottom when absent. */
   position?: DropPosition | null;
+  /** Extra facts for the event's payload (why the agent is stuck, which run). Never overrides the required text. */
+  note?: TicketEvent['payload'];
 }
 
 export interface ReorderRequest {
@@ -185,15 +189,8 @@ export function createTicketService(deps: TicketServiceDeps) {
       ? { prev: neighbourRank(ticket, status, position.prevId), next: neighbourRank(ticket, status, position.nextId) }
       : null;
 
-  const requestExternal = (id: string, expectedVersion: number, action: 'agent_starts' | 'merge_pr', actor: Actor) => {
-    const current = load(id);
-    checkVersion(current, expectedVersion);
-    const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
-    if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
-    throw new PpmFailure('AGENT_NOT_CONFIGURED', 'the agent bridge is not set up yet (PLAN-worca-bridge)');
-  };
-
-  const changed = (ticket: Ticket) => deps.onChanged?.({ ticketId: ticket.id, version: ticket.version });
+  const changed = (ticket: Ticket, action: string) =>
+    deps.onChanged?.({ ticketId: ticket.id, version: ticket.version, action });
 
   return {
     // --- spaces and systems ---------------------------------------------------------------------------------------
@@ -240,16 +237,19 @@ export function createTicketService(deps: TicketServiceDeps) {
     },
 
     /**
-     * The board's drop on In progress for an agent-route card, and the Merge button. Both need the agent bridge
-     * (plan 7), which starts the worca run or merges on GitHub and only then applies the transition. Until it exists
-     * they check what they can (the version, then the workflow, as a request) and answer AGENT_NOT_CONFIGURED.
+     * Whether `actor` may ask for an action that something outside PPM has to confirm: the agent's start (a drop on
+     * In progress) or the merge (a drop on Done). Checks the version, then the workflow; changes nothing.
      */
-    requestAgentStart(req: { id: string; expectedVersion: number }, actor: Actor): Ticket {
-      return requestExternal(req.id, req.expectedVersion, 'agent_starts', actor);
-    },
-
-    mergePr(req: { id: string; expectedVersion: number; method: MergeMethod }, actor: Actor): Ticket {
-      return requestExternal(req.id, req.expectedVersion, 'merge_pr', actor);
+    checkRequest(
+      req: { id: string; expectedVersion?: number },
+      action: 'agent_starts' | 'merge_pr',
+      actor: Actor,
+    ): Ticket {
+      const current = load(req.id);
+      checkVersion(current, req.expectedVersion);
+      const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
+      if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
+      return current;
     },
 
     // --- writes ---------------------------------------------------------------------------------------------------
@@ -297,7 +297,7 @@ export function createTicketService(deps: TicketServiceDeps) {
         });
         return load(id);
       });
-      changed(ticket);
+      changed(ticket, 'created');
       return ticket;
     },
 
@@ -346,7 +346,7 @@ export function createTicketService(deps: TicketServiceDeps) {
         didChange = true;
         return next;
       });
-      if (didChange) changed(ticket);
+      if (didChange) changed(ticket, 'edited');
       return ticket;
     },
 
@@ -377,7 +377,8 @@ export function createTicketService(deps: TicketServiceDeps) {
           }
         }
         const ticket = write(current, { status: to, rank }, at);
-        const eventId = logEvent(ticket.id, applied.event);
+        const payload = { ...req.note, ...applied.event.payload };
+        const eventId = logEvent(ticket.id, { ...applied.event, payload });
         const event = toEvent({
           id: eventId,
           ticket_id: ticket.id,
@@ -388,11 +389,11 @@ export function createTicketService(deps: TicketServiceDeps) {
           action: applied.event.action,
           from_status: applied.event.from,
           to_status: applied.event.to,
-          payload_json: JSON.stringify(applied.event.payload),
+          payload_json: JSON.stringify(payload),
         });
         return { ticket, event };
       });
-      if (result.event) changed(result.ticket);
+      if (result.event) changed(result.ticket, req.action);
       return result;
     },
 
@@ -418,7 +419,7 @@ export function createTicketService(deps: TicketServiceDeps) {
         }
         return write(current, { rank }, now());
       });
-      changed(ticket);
+      changed(ticket, 'reordered');
       return ticket;
     },
   };
