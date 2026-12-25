@@ -327,6 +327,24 @@ export const TicketReorderSchema = z.object({
   nextId: z.string().nullable(),
 });
 
+// --- the agent bridge (PLAN-worca-bridge) ------------------------------------------------------------------------
+
+export const WorcaStatusSchema = z.object({
+  state: z.enum(['offline', 'starting', 'online']),
+  /** `attached`: it was already running. `started`: PPM started it. */
+  origin: z.enum(['attached', 'started']).nullable(),
+  port: z.number().int().nullable(),
+  /** The folder with worca's database and settings. */
+  home: z.string(),
+  version: z.string().nullable(),
+  /** `untested`: a 1.x PPM was not checked against. `unsupported`: another major version; no agent starts. */
+  support: z.enum(['ok', 'untested', 'unsupported']).nullable(),
+  supported: z.string(),
+  problem: z.enum(['NOT_INSTALLED', 'NO_PORT', 'START_FAILED', 'UNSUPPORTED_VERSION']).nullable(),
+  message: z.string().nullable(),
+});
+export type WorcaStatus = z.infer<typeof WorcaStatusSchema>;
+
 // ---------------------------------------------------------------------------------------------------------------
 // Request/response channels (renderer → main)
 
