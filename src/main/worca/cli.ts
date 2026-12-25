@@ -3,7 +3,9 @@
  * WORCA_HOME included: a private worca home also needs HOME/USERPROFILE pointed at the same base
  * (docs/worca-contract.md, row 4), and that is the caller's business, not this file's.
  */
+import { TAG_KEY } from '../../shared/agents';
 import { firstLine, type RunOptions, type RunResult, type ToolRunner } from '../env/run';
+import { type ListedRun, ListedRunSchema, parseContract, RunDetailSchema } from './contract';
 
 export interface WorcaProject {
   name: string;
@@ -41,6 +43,10 @@ export interface WorcaCli {
   listProjects(): Promise<WorcaProject[]>;
   /** `worca add <name> --path <dir>`. Throws WorcaFailed with worca's message (duplicate name, nested repo, …). */
   addProject(name: string, dir: string): Promise<void>;
+  /** Every run PPM ever tagged, newest first, read from worca's database: works with the server stopped. */
+  runsByTag(): Promise<ListedRun[]>;
+  /** The run's page in worca's own UI; null when the server is stopped. */
+  runUrl(pipelineId: string): Promise<string | null>;
 }
 
 export function createWorcaCli(worca: ToolRunner): WorcaCli {
@@ -64,6 +70,16 @@ export function createWorcaCli(worca: ToolRunner): WorcaCli {
     async addProject(name, dir) {
       const r = await run(['add', name, '--path', dir]);
       if (r.code !== 0) throw new WorcaFailed('add', r);
+    },
+    async runsByTag() {
+      const r = await run(['runs', '--tag', TAG_KEY], { json: true });
+      if (r.code !== 0 || r.json === undefined) throw new WorcaFailed('runs', r);
+      return parseContract('list of runs', ListedRunSchema.array(), r.json);
+    },
+    async runUrl(pipelineId) {
+      const r = await run(['runs', pipelineId], { json: true });
+      if (r.code !== 0 || r.json === undefined) throw new WorcaFailed('runs', r);
+      return parseContract('run', RunDetailSchema, r.json).uiUrl;
     },
   };
 }
