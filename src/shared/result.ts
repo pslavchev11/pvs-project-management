@@ -26,6 +26,20 @@ export const ERROR_CODES = [
    * PLAN-worca-bridge, every such request answers this after the usual version and workflow checks.
    */
   'AGENT_NOT_CONFIGURED',
+  /**
+   * No GitHub token: gh is missing or signed out, and no PAT is stored (or GitHub refused the token). `details.fix`
+   * is the command to run, e.g. `gh auth login`.
+   */
+  'NOT_CONNECTED',
+  /** GitHub's rate limit. `details.resetAt` (ISO time) is when a retry can work; PPM does not retry in a loop. */
+  'RATE_LIMITED',
+  /**
+   * The request names a repo that is not one of the cached personal repos. Organisation repos are never accessed;
+   * `details.fullName` names the repo.
+   */
+  'ORG_REPO',
+  /** A tool (git, gh, worca) or GitHub failed; `message` says which and how, `details` may carry more. */
+  'EXTERNAL',
   /** Anything a handler threw that was not a PpmFailure. */
   'INTERNAL',
 ] as const;

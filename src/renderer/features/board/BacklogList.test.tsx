@@ -39,7 +39,7 @@ describe('Backlog sub-tab', () => {
     });
     expect(await screen.findByText('Marked ready: 1')).toBeTruthy();
     expect(await screen.findByText('Not marked ready: 1')).toBeTruthy();
-    expect(screen.getAllByText(/TRV-3: worca can't run on this system yet\./).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/TRV-3: The system isn't registered in worca yet/).length).toBeGreaterThan(0);
     await waitFor(() => expect(rows()).toEqual(['TRV-3']));
   });
 });

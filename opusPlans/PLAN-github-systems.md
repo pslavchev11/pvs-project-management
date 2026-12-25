@@ -2,8 +2,10 @@
 
 ## Goal
 
-Connect PPM to your GitHub account, list **all** repositories you can reach (personal, collaborator and
-organisation), and let you turn chosen repos into **systems** of a space. Each system then needs three things before
+Connect PPM to your GitHub account, list the **personal** repositories you can reach (ones you own, and ones a
+user has made you a collaborator on), and let you turn chosen repos into **systems** of a space. **Organisation
+repositories are out of scope:** PPM never lists them, never clones them and never calls the GitHub API for them
+(see "No organisation repos" below). Each system then needs three things before
 an agent ticket can run on it:
 
 1. a local clone,
@@ -26,7 +28,7 @@ migration creates the minimal `systems` table this plan extends).
 ```
 src/main/github/token.ts         # getToken(): 1) `gh auth token`  2) PAT from safeStorage ; never cached in the renderer
 src/main/github/client.ts        # Octokit + @octokit/plugin-throttling + retry; ETag cache for GETs
-src/main/github/repos.ts         # listAllRepos(), refreshRepoCache(), getRepo()
+src/main/github/repos.ts         # listAllRepos(), refreshRepoCache(), getRepo() ; user-owned repos only
 src/main/github/pulls.ts         # findPullByHead, getPull, getMergeReadiness, markReadyForReview, mergePull — used by plan 7
 src/main/systems/git.ts          # spawn helpers: clone (with progress), originUrl, hasCommits, setGhDefault
 src/main/systems/service.ts      # addSystem, removeSystem, cloneSystem, registerInWorca, checkHealth
@@ -48,8 +50,9 @@ CREATE TABLE github_repos (           -- cache of what the token can see
   full_name TEXT NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL,
   private INTEGER NOT NULL, fork INTEGER NOT NULL, archived INTEGER NOT NULL,
   default_branch TEXT, size_kb INTEGER, can_push INTEGER NOT NULL,
-  html_url TEXT NOT NULL, pushed_at TEXT, fetched_at TEXT NOT NULL
-);
+  html_url TEXT NOT NULL, pushed_at TEXT, fetched_at TEXT NOT NULL,
+  parent_full_name TEXT               -- forks: the parent, filled in by GET /repos/{o}/{r} when added (a label only)
+);                                    -- owner.type is always User: organisation repos never get here
 ALTER TABLE systems ADD COLUMN github_repo_id INTEGER;
 ALTER TABLE systems ADD COLUMN full_name TEXT;            -- last known owner/repo
 ALTER TABLE systems ADD COLUMN local_path TEXT;
@@ -71,9 +74,11 @@ CREATE UNIQUE INDEX systems_repo_per_space ON systems(space_id, github_repo_id);
 2. **`github.status`**: user login, token source (gh / PAT) and scopes (`x-oauth-scopes` header). Also
    `gh auth status` for git operations.
 3. **Repo listing**:
-   - `octokit.paginate('GET /user/repos', { affiliation: 'owner,collaborator,organization_member', per_page: 100,
-     sort: 'pushed' })`. Upsert into `github_repos` by **id**.
-   - Then `GET /user/orgs`, to warn about orgs whose repos returned 403 with an `X-GitHub-SSO` header (see edge cases).
+   - `octokit.paginate('GET /user/repos', { affiliation: 'owner,collaborator', per_page: 100, sort: 'pushed' })`.
+     No `organization_member`, and no `GET /user/orgs`.
+   - `collaborator` can still return a repo owned by an organisation (you were added to it as an outside
+     collaborator), so keep only repos whose `owner.type` is `User`. Drop the rest before they reach the cache.
+   - Upsert into `github_repos` by **id**. A repo that is no longer returned is deleted from the cache.
    - Send `If-None-Match` with stored ETags: a 304 doesn't count against the rate limit.
 4. **Systems page**:
    - Lists the cached repos with search and owner filter. Archived repos are hidden behind a toggle and can't be added.
@@ -133,14 +138,22 @@ CREATE UNIQUE INDEX systems_repo_per_space ON systems(space_id, github_repo_id);
      Optionally delete the head branch afterwards (`DELETE /git/refs/heads/{branch}`, setting
      "Delete branch after merge", default on).
 
+## No organisation repos
+
+This project may not access organisation repositories in any way. PPM enforces that in main, not just in the UI:
+
+- The listing asks only for `owner,collaborator` and drops every repo whose `owner.type` is not `User`.
+- `systems.add` takes a GitHub repo id and accepts only an id that is in the (user-only) cache.
+- Every repo-scoped GitHub call (`/repos/{owner}/{repo}/…`, used by `pulls.ts`) first checks that `owner/repo` is a
+  cached personal repo, and refuses with `ORG_REPO` otherwise. So a stale system, a typo or a fork's parent can't
+  reach an organisation repo through PPM either.
+- Step 5a only reuses a worca project whose `origin` matches a cached personal repo.
+
 ## Edge cases found while exploring
 
 - **"All my repos" is not always what the API returns.** Pass `affiliation` explicitly so the list doesn't depend on
-  the API's default, and paginate: `gh repo list` alone only shows your own repos. Organisations with
-  **SAML SSO** hide their repos until the token is authorised for SSO. Organisations that **restrict OAuth apps** hide
-  them from `gh`'s token (gh is an OAuth app). A **fine-grained PAT** only covers one owner. When orgs appear in
-  `/user/orgs` but none of their repos are listed, show a banner naming those orgs and the fix (authorise SSO, approve
-  the GitHub CLI app, or use a classic PAT).
+  the API's default, and paginate: `gh repo list` alone only shows your own repos. A **fine-grained PAT** only covers
+  one owner, so repos you collaborate on may be missing with one; say so next to the token source.
 - **Forks can open PRs against the parent.** `gh repo clone` of a fork adds an `upstream` remote, and `gh pr create`
   without `--repo` prefers a remote named `upstream`. worca's own code warns about exactly this
   (`src/core/git-info.mjs`, `ghCreatePr`) and passes `--repo` when it can work out the base repo. Don't rely on
@@ -178,7 +191,8 @@ CREATE UNIQUE INDEX systems_repo_per_space ON systems(space_id, github_repo_id);
 
 - [ ] With `gh` signed in, Settings › GitHub shows your login and "token from GitHub CLI", without you pasting
       anything.
-- [ ] The repo count in PPM equals `gh api --paginate '/user/repos?affiliation=owner,collaborator,organization_member&per_page=100' --jq '.[].id' | wc -l`.
+- [ ] The repo count in PPM equals `gh api --paginate '/user/repos?affiliation=owner,collaborator&per_page=100' --jq '.[] | select(.owner.type == "User") | .id' | wc -l`.
+- [ ] No organisation repo appears in PPM, and no request PPM makes names one (check the log).
 - [ ] A second refresh within a minute is answered from ETags. Check in the log that the requests got 304.
 - [ ] Adding a private repo clones it with visible progress, registers it (`worca list` shows `owner-repo`), and its
       health becomes ready. The same works with the app started from Finder/Dock on macOS.

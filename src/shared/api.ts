@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import type { Result } from './result';
+import { CLONE_STATES, HEALTH_CODES } from './systems';
 import type { ThemePreference } from './theme';
 import { ACTION_IDS, REQUIREMENTS } from './workflow/actions';
 import { ACTOR_KINDS, PR_STATES, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
@@ -147,15 +148,93 @@ export const DropTargetSchema = z.object({
   requires: z.array(RequirementSchema),
 });
 
-/** A system (repo) of a space. Read-only here; PLAN-github-systems adds, edits and health-checks them. */
+export const HealthCodeSchema = z.enum(HEALTH_CODES);
+
+export const SystemHealthSchema = z.object({
+  ready: z.boolean(),
+  /** The first of `reasons`: the one to fix first, and the one the dimmed Ready column shows. */
+  reason: HealthCodeSchema.nullable(),
+  reasons: z.array(HealthCodeSchema),
+  checkedAt: z.iso.datetime(),
+});
+export type SystemHealthInfo = z.infer<typeof SystemHealthSchema>;
+
+export const CloneProgressSchema = z.object({
+  /** git's own phase, e.g. `Receiving objects`. */
+  phase: z.string(),
+  percent: z.number().min(0).max(100).nullable(),
+});
+export type CloneProgress = z.infer<typeof CloneProgressSchema>;
+
+/** A system of a space: one of your personal GitHub repos, its local copy, and whether an agent ticket can run on it. */
 export const SystemSchema = z.object({
   id: z.string(),
   spaceId: z.string(),
   name: z.string(),
-  /** Whether worca can run on its clone; null until PLAN-github-systems checks it (agent route not ready). */
-  health: z.object({ ready: z.boolean(), reason: z.string().nullable() }).nullable(),
+  /** The GitHub repo id (stable across renames); null only for systems made before PLAN-github-systems. */
+  githubRepoId: z.number().int().nullable(),
+  /** Last known `owner/repo`: a label, the id is what counts. */
+  fullName: z.string().nullable(),
+  htmlUrl: z.string().nullable(),
+  private: z.boolean().nullable(),
+  /** `owner/repo` of the parent when the repo is a fork. */
+  forkOf: z.string().nullable(),
+  localPath: z.string().nullable(),
+  /** False for a folder PPM found and reused: PPM only reads origin and HEAD there, never changes it. */
+  clonedByPpm: z.boolean(),
+  clone: z.object({
+    state: z.enum(CLONE_STATES),
+    error: z.string().nullable(),
+    /** While cloning. */
+    progress: CloneProgressSchema.nullable(),
+  }),
+  worcaProjectName: z.string().nullable(),
+  /** Whether worca can run on it; null until the first check (agent route not ready). */
+  health: SystemHealthSchema.nullable(),
 });
 export type System = z.infer<typeof SystemSchema>;
+
+/** One of your personal repos, from the cache. Organisation repos never appear. */
+export const GitHubRepoSchema = z.object({
+  id: z.number().int(),
+  fullName: z.string(),
+  owner: z.string(),
+  name: z.string(),
+  private: z.boolean(),
+  fork: z.boolean(),
+  archived: z.boolean(),
+  defaultBranch: z.string().nullable(),
+  sizeKb: z.number().int().nullable(),
+  canPush: z.boolean(),
+  htmlUrl: z.string(),
+  pushedAt: z.string().nullable(),
+});
+export type GitHubRepo = z.infer<typeof GitHubRepoSchema>;
+
+export const GitHubStatusSchema = z.object({
+  connected: z.boolean(),
+  login: z.string().nullable(),
+  /** Where the token came from: the GitHub CLI or a pasted PAT. Never the token itself. */
+  source: z.enum(['gh', 'pat']).nullable(),
+  scopes: z.array(z.string()),
+  fineGrained: z.boolean(),
+  /** `gh auth status`: worca pushes and opens PRs through gh, whatever token PPM itself uses. */
+  gh: z.object({ ok: z.boolean(), missing: z.boolean(), message: z.string().nullable() }),
+  patStored: z.boolean(),
+  problem: z.enum(['NO_TOKEN', 'TOKEN_REJECTED', 'RATE_LIMITED', 'UNREACHABLE']).nullable(),
+  resetAt: z.iso.datetime().nullable(),
+  message: z.string().nullable(),
+});
+export type GitHubStatus = z.infer<typeof GitHubStatusSchema>;
+
+export const RepoListSchema = z.object({
+  repos: z.array(GitHubRepoSchema),
+  /** When the cache was last filled; null if never. */
+  fetchedAt: z.iso.datetime().nullable(),
+  /** After a refresh: every page came back 304 (nothing changed, no rate limit spent). */
+  notModified: z.boolean(),
+});
+export type RepoList = z.infer<typeof RepoListSchema>;
 
 export const MERGE_METHODS = ['squash', 'merge', 'rebase'] as const;
 export const MergeMethodSchema = z.enum(MERGE_METHODS);
@@ -272,8 +351,55 @@ export const api = {
     output: SpaceSchema,
   },
 
+  // --- GitHub (PLAN-github-systems). Personal repos only; the token never crosses to the renderer. -------------
+
+  /** Who PPM is signed in as, where the token comes from (gh or a PAT), and `gh auth status`. */
+  'github.status': { input: z.null(), output: GitHubStatusSchema },
+  /**
+   * Store a personal access token, encrypted with the OS key store. Used only when gh has no token. Errs VALIDATION
+   * with `details.code` ENCRYPTION_UNAVAILABLE, PLAINTEXT_BACKEND (Linux without a keyring) or BAD_FORMAT.
+   */
+  'github.setPat': { input: z.object({ token: z.string().max(400) }), output: GitHubStatusSchema },
+  'github.clearPat': { input: z.null(), output: GitHubStatusSchema },
+  /** The cached personal repos, newest push first. No request to GitHub. */
+  'github.repos.list': { input: z.null(), output: RepoListSchema },
+  /** Fetch the list again (ETags make an unchanged list free). Errs NOT_CONNECTED or RATE_LIMITED. */
+  'github.repos.refresh': { input: z.null(), output: RepoListSchema },
+
   /** The space's systems, by name. */
   'systems.list': { input: z.object({ spaceId: z.string() }), output: z.array(SystemSchema) },
+  /** A cached personal repo becomes a system of the space. Errs ORG_REPO, or VALIDATION (ARCHIVED, DUPLICATE). */
+  'systems.add': {
+    input: z.object({ spaceId: z.string(), githubRepoId: z.number().int().positive() }),
+    output: SystemSchema,
+  },
+  /** Errs VALIDATION (IN_USE) while tickets use it. The folder and the worca project stay. */
+  'systems.remove': { input: z.object({ id: z.string() }), output: z.object({ removed: z.literal(true) }) },
+  /**
+   * Find or clone the local copy, register it in worca, check its health. Answers at once; a clone goes on and
+   * reports progress through `systems.changed`. Errs VALIDATION (NESTED_IN_REPO, DEST_EXISTS).
+   */
+  'systems.clone': { input: z.object({ id: z.string() }), output: SystemSchema },
+  'systems.cancelClone': { input: z.object({ id: z.string() }), output: SystemSchema },
+  /**
+   * "Use an existing folder…": `path` null opens the folder picker (answers null if you cancel it). The folder must
+   * be the top of a clone of this repo (VALIDATION: NOT_REPO_ROOT, ORIGIN_MISMATCH). PPM never changes it.
+   */
+  'systems.useFolder': {
+    input: z.object({ id: z.string(), path: z.string().max(1024).nullable() }),
+    output: SystemSchema.nullable(),
+  },
+  /** Register the local copy in worca again (after fixing what made it fail). */
+  'systems.register': { input: z.object({ id: z.string() }), output: SystemSchema },
+  /** Check the health of every system of the space again. */
+  'systems.health': { input: z.object({ spaceId: z.string() }), output: z.array(SystemSchema) },
+  /** Where new clones go: `<home>/PPM/repos` unless changed. */
+  'systems.reposRoot.get': { input: z.null(), output: z.object({ path: z.string(), isDefault: z.boolean() }) },
+  /** Errs VALIDATION (NOT_ABSOLUTE, NESTED_IN_REPO: worca refuses projects nested in another repo). */
+  'systems.reposRoot.set': {
+    input: z.object({ path: z.string().trim().min(1).max(1024) }),
+    output: z.object({ path: z.string(), isDefault: z.boolean() }),
+  },
 
   /** Every ticket of a space. The board groups by status and sorts with workflow/rank.ts `sortColumn`. */
   'tickets.list': { input: z.object({ spaceId: z.string() }), output: z.array(TicketSchema) },
@@ -327,6 +453,11 @@ export const events = {
   'settings.changed': SettingEntrySchema,
   /** After every committed ticket change. Refetch the ticket if `version` is newer than the one shown. */
   'tickets.changed': z.object({ ticketId: z.string(), version: z.number().int().nonnegative() }),
+  /**
+   * A system was added, removed, cloned, registered or health-checked. During a clone it repeats with `progress`;
+   * refetch the systems (and the drop targets of tickets on it) when `progress` is null.
+   */
+  'systems.changed': z.object({ systemId: z.string(), spaceId: z.string(), progress: CloneProgressSchema.nullable() }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type Events = typeof events;

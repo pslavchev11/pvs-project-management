@@ -17,6 +17,15 @@ export interface SystemRow {
   space_id: string;
   name: string;
   created_at: string;
+  // From 0003_github (PLAN-github-systems); a row inserted by insertSystem gets the column defaults.
+  github_repo_id?: number | null;
+  full_name?: string | null;
+  local_path?: string | null;
+  cloned_by_ppm?: number;
+  clone_state?: string;
+  clone_error?: string | null;
+  worca_project_name?: string | null;
+  health_json?: string;
 }
 
 export interface TicketRow {

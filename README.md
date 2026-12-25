@@ -84,3 +84,27 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
 - **Design check:** `npx impeccable detect "http://localhost:5173/#/board"` exits 0; the last audit is in
   `.impeccable/audit/`.
 
+
+## GitHub and systems (plan 6)
+
+- **Personal repos only.** PPM lists the repos you own and the ones you collaborate on under a user account
+  (`GET /user/repos?affiliation=owner,collaborator`, then only `owner.type == "User"`). Organisation repos are never
+  listed, cloned or requested: every `/repos/{owner}/{repo}` call is checked against that cache first and refused
+  with `ORG_REPO` otherwise (`src/main/github/client.ts`).
+- **Token:** `gh auth token` first; otherwise a personal access token pasted in Settings › GitHub, encrypted with
+  Electron `safeStorage` in `<userData>/github-token.bin` (refused when the OS has no real encryption, such as Linux
+  without a keyring). The token stays in main: it is never sent to the renderer, logged or written to the database.
+- **Requests:** Octokit with throttling and retry. Every GET sends `If-None-Match`; a 304 is served from memory and
+  the log says `github GET … 304 (etag)`. A rate limit fails at once with the reset time instead of looping.
+- **Systems** (Settings › Systems): add one of your repos to the current space, then Clone. PPM first reuses a folder
+  worca already has for the same repo (matching `origin`, https or ssh), otherwise runs `gh repo clone` into
+  `<Clone into>/<owner>/<repo>` (default `~/PPM/repos`, which must not be inside a git repository), with progress
+  and Cancel. It then runs `gh repo set-default` in the clone, `gh auth setup-git` once, and `worca add` as
+  `owner-repo`. A reused folder is only read: PPM never pulls, checks out or deletes it.
+- **Health** (`src/shared/systems.ts`): `REPO_GONE`, `NOT_CLONED`, `PATH_MISSING`, `ORIGIN_MISMATCH`, `EMPTY_REPO`,
+  `ARCHIVED`, `NO_PUSH`, `NOT_IN_WORCA`, `GH_NOT_AUTHED`, in fix-first order. Checked on start, after a clone,
+  registration or repo refresh, and when Settings › Systems opens. An agent ticket can go to Ready only on a ready
+  system; otherwise the dimmed Ready column names the first reason.
+- **Pull requests** (`src/main/github/pulls.ts`, for plan 7): find by head branch, merge readiness with reasons,
+  ready-for-review through GraphQL, and merge pinned to the reviewed head sha. The live test runs only with
+  `PPM_TEST_GITHUB_TOKEN` and `PPM_TEST_GITHUB_REPO=<you>/<throwaway repo>` set; it opens and merges a PR there.

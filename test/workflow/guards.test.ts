@@ -12,6 +12,17 @@ describe('agentRouteReady', () => {
     expect(agentRouteReady({ id: 's', health: { ready: true } })).toEqual({ ok: true });
   });
 
+  it('a checked, unready system refuses with its first health reason (PLAN-github-systems)', () => {
+    expect(agentRouteReady({ id: 's', health: { ready: false, reason: 'EMPTY_REPO' } })).toEqual({
+      ok: false,
+      reason: 'EMPTY_REPO',
+    });
+    expect(agentRouteReady({ id: 's', health: { ready: false, reason: 'something else' } })).toEqual({
+      ok: false,
+      reason: 'NOT_READY',
+    });
+  });
+
   it('as a guard, lets the person route through without a system', () => {
     expect(GUARDS.agentRouteReady({ route: 'person' }, ctx())).toEqual({ ok: true });
     expect(GUARDS.agentRouteReady({ route: 'agent' }, ctx())).toEqual({ ok: false, reason: 'NO_SYSTEM' });

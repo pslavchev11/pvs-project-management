@@ -5,16 +5,17 @@ import type { PpmApi } from '../../shared/api';
 import { ToastProvider, TooltipProvider } from '../components/ui';
 import { createQueryClient, useTicketSync } from '../data/queries';
 import { SpaceProvider } from '../data/space';
+import { useSystemsSync } from '../data/systems';
 import { PendingProvider } from '../data/writes';
 import { BoardPage } from '../features/board/BoardPage';
 import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
+import { SettingsPage } from '../features/settings/SettingsPage';
 import { TicketDrawer } from '../features/ticket/TicketDrawer';
 import { TicketTable } from '../features/tickets/TicketTable';
 import { NotFound } from '../pages/NotFound';
 import { Placeholder } from '../pages/Placeholder';
-import { Settings } from '../pages/Settings';
 import { ApiProvider, PreferencesProvider } from './preferences';
-import { type Match, ROUTES, useRoute } from './router';
+import { isSettings, type Match, ROUTES, useRoute } from './router';
 import { TopBar } from './TopBar';
 
 // Dev builds only (the route does not match otherwise), and lazy so a production bundle leaves it out.
@@ -29,7 +30,7 @@ function Page({ route }: { route: Match }) {
       </Suspense>
     );
   }
-  if (route.id === 'settings') return <Settings />;
+  if (isSettings(route.id)) return <SettingsPage id={route.id} />;
   if (route.id === 'board' || route.id === 'backlog') return <BoardPage route={route} />;
   if (route.id === 'myTickets' || route.id === 'allTickets') return <TicketTable mine={route.id === 'myTickets'} />;
   const def = ROUTES.find((r) => r.id === route.id);
@@ -40,6 +41,7 @@ function Shell({ mock }: { mock: boolean }) {
   const { t } = useTranslation();
   const route = useRoute();
   useTicketSync();
+  useSystemsSync();
   const [newTicket, setNewTicket] = useState(false);
   return (
     <div className="flex h-full flex-col bg-bg-page text-fg">

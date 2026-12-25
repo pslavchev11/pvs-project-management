@@ -438,6 +438,14 @@ on the active column; the sort lives in the URL like the filters.
 **Toggle.** A filter that is on or off (Mine, Rejected) is a secondary button with one fixed label and
 `aria-pressed`; pressed, it takes `bg-nav-active`, `fg-nav-active` and an `accent` edge.
 
+**Settings.** Sub-tabs (General, GitHub, Systems) as links like the board's, each its own page. Sections are
+`bg-column` cards with an 8 px radius. A *system row* is `bg-control` with a `border` edge: name in heading type, the
+repo as a quiet external link, neutral tags (Private, Fork of …), the local path in mono, then its health as a
+success or danger dot with "Ready for the agent" / "Not ready for the agent" and every reason listed under it. A clone
+shows a 6 px `bg-control` track filled with `accent` (`role="progressbar"`) and git's own phase and percentage.
+Row actions are secondary or ghost; Remove is the danger variant. The repo picker lists repos as rows with a
+`border` rule; archived repos hide behind a toggle and their Add stays off.
+
 **Tooltip.** `bg-raised` with a `border` edge, caption type, appears after a short delay and on keyboard focus.
 
 **Toast.** `bg-raised` with a `border` edge and a status icon (success or danger), bottom right, announced through a

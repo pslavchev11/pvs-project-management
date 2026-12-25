@@ -22,7 +22,18 @@ const fakeIpc = () => {
 
 const log: Logger = { file: '', debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
+/** Every channel this test does not call throws. */
+const unused = Object.fromEntries(
+  Object.keys(api).map((c) => [
+    c,
+    () => {
+      throw new Error('not in this test');
+    },
+  ]),
+) as unknown as PpmHandlers;
+
 const handlers: PpmHandlers = {
+  ...unused,
   'app.getInfo': () => {
     throw new Error('not in this test');
   },

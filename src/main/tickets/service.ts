@@ -25,6 +25,7 @@ import { type ActionInput, type Actor, apply, check, type WorkflowEvent } from '
 import { hasManualOrder, RankError, type RankPosition, rankBetween, rankOnEntry } from '../../shared/workflow/rank';
 import { canEditRoute, type Status } from '../../shared/workflow/statuses';
 import { inTransaction } from '../db/tx';
+import { toSystem, workflowSystem } from '../systems/rows';
 import {
   createTicketsRepo,
   type SpaceRow,
@@ -41,8 +42,9 @@ export interface TicketServiceDeps {
   /** Called after each commit that changed a ticket; main pushes `tickets.changed` from here. */
   onChanged?: (change: { ticketId: string; version: number }) => void;
   /**
-   * What the engine knows about the ticket's surroundings. The default reads the system row (no health yet, so the
-   * agent route is NOT_CONFIGURED until PLAN-github-systems) and knows no PR (until plan 7).
+   * What the engine knows about the ticket's surroundings. The default reads the system row and its stored health
+   * (PLAN-github-systems: never checked = NOT_CONFIGURED, checked and not ready = the first health reason) and knows
+   * no PR (until plan 7).
    */
   context?: (ticket: Ticket, system: SystemRow | null) => WorkflowContext;
   /** The ticket's PR for the review panel. Plan 7 supplies it; until then no ticket has one. */
@@ -67,7 +69,7 @@ export interface ReorderRequest {
 }
 
 const defaultContext = (_ticket: Ticket, system: SystemRow | null): WorkflowContext => ({
-  system: system ? { id: system.id } : null,
+  system: system ? workflowSystem(system) : null,
   pr: null,
 });
 
@@ -91,9 +93,6 @@ export const toTicket = (row: TicketWithKeyRow): Ticket => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
-
-/** No health column yet (PLAN-github-systems adds it), so every system reads as not configured. */
-const toSystem = (row: SystemRow): System => ({ id: row.id, spaceId: row.space_id, name: row.name, health: null });
 
 const toSpace = (row: SpaceRow): Space => ({ id: row.id, key: row.key, name: row.name, createdAt: row.created_at });
 
@@ -203,7 +202,7 @@ export function createTicketService(deps: TicketServiceDeps) {
 
     listSystems(spaceId: string): System[] {
       if (!repo.getSpace(spaceId)) throw new PpmFailure('NOT_FOUND', `no space ${spaceId}`);
-      return repo.listSystems(spaceId).map(toSystem);
+      return repo.listSystems(spaceId).map((row) => toSystem(row));
     },
 
     createSpace(input: { key: string; name: string }): Space {
@@ -215,7 +214,7 @@ export function createTicketService(deps: TicketServiceDeps) {
       return toSpace({ ...row, next_number: 1 });
     },
 
-    /** Minimal until PLAN-github-systems. */
+    /** A bare system with no repo (tests, and data from before PLAN-github-systems); systems/service.ts adds real ones. */
     createSystem(input: { spaceId: string; name: string }): SystemRow {
       if (!repo.getSpace(input.spaceId)) throw new PpmFailure('NOT_FOUND', `no space ${input.spaceId}`);
       const row = { id: newId(), space_id: input.spaceId, name: input.name, created_at: now() };

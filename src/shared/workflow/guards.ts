@@ -2,13 +2,14 @@
  * Pure predicates on what the engine knows about a ticket's surroundings. No I/O: the caller builds the context
  * (the system's worca health from PLAN-github-systems, the PR state from plan 7) and passes it in.
  */
+import { HEALTH_CODES, isHealthCode } from '../systems';
 import type { GuardId } from './actions';
 import type { PrState, Route } from './statuses';
 
 export interface SystemHealth {
   /** True when worca can run on this system's clone. */
   ready: boolean;
-  /** Why not, in a word, when `ready` is false. */
+  /** Why not, when `ready` is false: the first health code (shared/systems.ts), e.g. EMPTY_REPO. */
   reason?: string;
 }
 
@@ -32,8 +33,10 @@ export const GUARD_REASONS = [
   'NO_SYSTEM',
   /** The system has no worca health yet (PLAN-github-systems not run, or never checked). */
   'NOT_CONFIGURED',
-  /** The system was checked and worca cannot run there. */
+  /** The system was checked and worca cannot run there, for a reason the health check did not name. */
   'NOT_READY',
+  /** Checked and not ready: the first health reason (NOT_CLONED, EMPTY_REPO, NO_PUSH, …), so the UI can say why. */
+  ...HEALTH_CODES,
   /** Merge needs an open PR. */
   'NO_OPEN_PR',
   /** Mark done is refused while a PR is open: Done must come from the merge. */
@@ -48,11 +51,15 @@ export type GuardResult = { ok: true } | { ok: false; reason: GuardReason };
 const OK: GuardResult = { ok: true };
 const no = (reason: GuardReason): GuardResult => ({ ok: false, reason });
 
-/** Whether worca can run on `system`. A missing health value means not ready (NOT_CONFIGURED). */
+/**
+ * Whether worca can run on `system`: its health says ready. A missing health value means not ready
+ * (NOT_CONFIGURED); a failed check refuses with its first reason, which the dimmed Ready column shows.
+ */
 export function agentRouteReady(system: WorkflowSystem | null): GuardResult {
   if (!system) return no('NO_SYSTEM');
   if (system.health == null) return no('NOT_CONFIGURED');
-  return system.health.ready ? OK : no('NOT_READY');
+  if (system.health.ready) return OK;
+  return no(isHealthCode(system.health.reason) ? system.health.reason : 'NOT_READY');
 }
 
 type Guard = (ticket: { route: Route }, ctx: WorkflowContext) => GuardResult;
