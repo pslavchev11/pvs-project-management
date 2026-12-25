@@ -206,12 +206,14 @@ function stuck(run: AgentRunRow): TicketStep | null {
   }
 }
 
+/** The agent is going. `starting` counts once worca has said yes. */
+export const isAtWork = (run: Pick<AgentRunRow, 'state' | 'live_run_id'>): boolean =>
+  run.state === 'running' || (run.state === 'starting' && run.live_run_id !== null);
+
 /** The workflow actions that bring a ticket in `status` in line with its run; none when it already is. */
 export function ticketSteps(run: AgentRunRow, status: Status): TicketStep[] {
   const starts: TicketStep = { action: 'agent_starts', note: { attempt: run.attempt } };
-  // `starting` counts once worca has said yes.
-  const working = run.state === 'running' || (run.state === 'starting' && run.live_run_id !== null);
-  if (working) {
+  if (isAtWork(run)) {
     if (status === 'ready') return [starts];
     if (status === 'needs_human') return [{ action: 'agent_answered', note: { attempt: run.attempt } }];
     return [];

@@ -4,7 +4,7 @@
  * applies: an organisation repo is refused before any request is sent.
  */
 import { RequestError } from '@octokit/request-error';
-import type { MergeMethod } from '../../shared/api';
+import type { MergeMethod, MergeReason } from '../../shared/api';
 import { MERGE_METHODS } from '../../shared/api';
 import type { GitHubClient } from './client';
 
@@ -25,19 +25,6 @@ export interface PullInfo {
   mergeable: boolean | null;
   mergeableState: string;
 }
-
-export const MERGE_REASONS = [
-  'DRAFT',
-  'CONFLICTS',
-  'CHECKS_FAILING',
-  'CHECKS_PENDING',
-  /** Branch protection (a required review, an out-of-date branch, …). GitHub also refuses a review from the PR's own author. */
-  'BLOCKED_BY_PROTECTION',
-  /** GitHub has not worked out mergeability yet; show "Checking…". */
-  'NOT_MERGEABLE_YET',
-  'CLOSED',
-] as const;
-export type MergeReason = (typeof MERGE_REASONS)[number];
 
 export interface MergeReadiness {
   canMerge: boolean;
@@ -206,6 +193,16 @@ export async function markReadyForReview(
     `mutation($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { isDraft } } }`,
     { id: pull.nodeId },
   );
+}
+
+/** Reopen a closed PR. GitHub refuses (422) when its branch is gone or it was merged. */
+export async function reopenPull(octokit: GitHubClient, owner: string, repo: string, number: number): Promise<void> {
+  await octokit.request('PATCH /repos/{owner}/{repo}/pulls/{pull_number}', {
+    owner,
+    repo,
+    pull_number: number,
+    state: 'open',
+  });
 }
 
 export type MergeRefusal = 'HEAD_CHANGED' | 'NOT_MERGEABLE';

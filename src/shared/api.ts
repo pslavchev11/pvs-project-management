@@ -5,6 +5,7 @@
  * so a change here breaks both at compile time. Both validate input and output with these same schemas at runtime.
  */
 import { z } from 'zod';
+import { RUN_PROBLEMS, RUN_STATES } from './agents';
 import type { Result } from './result';
 import { CLONE_STATES, HEALTH_CODES } from './systems';
 import type { ThemePreference } from './theme';
@@ -240,7 +241,21 @@ export const MERGE_METHODS = ['squash', 'merge', 'rebase'] as const;
 export const MergeMethodSchema = z.enum(MERGE_METHODS);
 export type MergeMethod = z.infer<typeof MergeMethodSchema>;
 
-/** The ticket's pull request, as the review panel shows it. Null until plan 7 links PRs to tickets. */
+export const MERGE_REASONS = [
+  'DRAFT',
+  'CONFLICTS',
+  'CHECKS_FAILING',
+  'CHECKS_PENDING',
+  /** Branch protection (a required review, an out-of-date branch, …). GitHub also refuses a review from the PR's own author. */
+  'BLOCKED_BY_PROTECTION',
+  /** GitHub has not worked out mergeability yet; show "Checking…". */
+  'NOT_MERGEABLE_YET',
+  'CLOSED',
+] as const;
+export const MergeReasonSchema = z.enum(MERGE_REASONS);
+export type MergeReason = z.infer<typeof MergeReasonSchema>;
+
+/** The ticket's pull request, as the review panel shows it. */
 export const PrSummarySchema = z.object({
   number: z.number().int().positive(),
   title: z.string(),
@@ -249,6 +264,8 @@ export const PrSummarySchema = z.object({
   draft: z.boolean(),
   baseBranch: z.string(),
   headBranch: z.string(),
+  /** The commit you are looking at: Merge sends it back, so GitHub refuses if newer commits were pushed meanwhile. */
+  headSha: z.string(),
   additions: z.number().int().nonnegative(),
   deletions: z.number().int().nonnegative(),
   changedFiles: z.number().int().nonnegative(),
@@ -257,9 +274,11 @@ export const PrSummarySchema = z.object({
     failed: z.number().int().nonnegative(),
     pending: z.number().int().nonnegative(),
   }),
-  /** False while GitHub would refuse the merge; `blockers` says why, in GitHub's words. */
+  /** False while GitHub would refuse the merge; `reasons` says why. */
   canMerge: z.boolean(),
-  blockers: z.array(z.string()),
+  reasons: z.array(MergeReasonSchema),
+  /** The run whose work is the current head; null when someone else pushed since. */
+  updatedBy: z.object({ attempt: z.number().int().positive(), kind: z.enum(['new', 'changes']) }).nullable(),
   /** The method the repo allows and PPM uses by default. */
   mergeMethod: MergeMethodSchema,
 });
@@ -267,7 +286,7 @@ export type PrSummary = z.infer<typeof PrSummarySchema>;
 
 export const TicketDetailsSchema = z.object({
   ticket: TicketSchema,
-  /** The ticket's PR, or null when it has none (always null until plan 7). */
+  /** The ticket's PR as last read from GitHub, or null when it has none. `agents.refreshPr` reads it again. */
   pr: PrSummarySchema.nullable(),
   /** Human actions from the ticket's current status on its route. */
   actions: z.array(ActionOptionSchema),
@@ -329,6 +348,58 @@ export const TicketReorderSchema = z.object({
 
 // --- the agent bridge (PLAN-worca-bridge) ------------------------------------------------------------------------
 
+export const AgentQuestionSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  /** False for the kinds only worca's own page can answer (a plan to approve, a gate, …): show "Open in worca". */
+  answerable: z.boolean(),
+  questions: z.array(
+    z.object({
+      id: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      allowFreeText: z.boolean(),
+      recommended: z.string().nullable(),
+    }),
+  ),
+});
+export type AgentQuestion = z.infer<typeof AgentQuestionSchema>;
+
+/** One attempt of the agent at a ticket. A pause and its resume are the same attempt. */
+export const AgentRunSchema = z.object({
+  id: z.string(),
+  ticketId: z.string(),
+  attempt: z.number().int().positive(),
+  /** `changes`: works on the open PR's branch, after "Request changes". */
+  kind: z.enum(['new', 'changes']),
+  state: z.enum(RUN_STATES),
+  /** 1 = next. Null unless queued. */
+  queuePosition: z.number().int().positive().nullable(),
+  /** worca's name for the agent at work, e.g. `planner`. */
+  step: z.string().nullable(),
+  pauseReason: z.string().nullable(),
+  pauseDetail: z.string().nullable(),
+  /** After a usage limit: when it resets. */
+  limitResetAt: z.iso.datetime().nullable(),
+  question: AgentQuestionSchema.nullable(),
+  problem: z.enum(RUN_PROBLEMS).nullable(),
+  /** worca's, git's or GitHub's own words. */
+  errorText: z.string().nullable(),
+  costUsd: z.number().nonnegative(),
+  activeMs: z.number().int().nonnegative(),
+  branch: z.string().nullable(),
+  prNumber: z.number().int().positive().nullable(),
+  prUrl: z.string().nullable(),
+  prState: z.enum(PR_STATES).nullable(),
+  mock: z.boolean(),
+  /** Whether worca has a page for it yet. */
+  hasPipeline: z.boolean(),
+  requestedAt: z.iso.datetime(),
+  startedAt: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
+});
+export type AgentRun = z.infer<typeof AgentRunSchema>;
+
 export const WorcaStatusSchema = z.object({
   state: z.enum(['offline', 'starting', 'online']),
   /** `attached`: it was already running. `started`: PPM started it. */
@@ -344,6 +415,8 @@ export const WorcaStatusSchema = z.object({
   message: z.string().nullable(),
 });
 export type WorcaStatus = z.infer<typeof WorcaStatusSchema>;
+
+const TicketIdSchema = z.object({ ticketId: z.string() });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Request/response channels (renderer → main)
@@ -436,9 +509,8 @@ export const api = {
   /** Move a card inside Backlog or Ready. */
   'tickets.reorder': { input: TicketReorderSchema, output: TicketSchema },
   /**
-   * Ask the agent to start on an agent-route card in Ready (the board drop on In progress). The card does not move:
-   * plan 7 moves it once worca has really started. Checks the version and the workflow first (CONFLICT, REFUSED),
-   * then answers AGENT_NOT_CONFIGURED until the bridge exists.
+   * Ask the agent to start on an agent-route card in Ready (the board drop on In progress). Answers once the run is
+   * queued; the card moves when worca has really started. Asking again changes nothing. Errs CONFLICT or REFUSED.
    */
   'tickets.requestAgentStart': {
     input: z.object({ id: z.string(), expectedVersion: z.number().int().nonnegative() }),
@@ -446,14 +518,49 @@ export const api = {
   },
   /**
    * Merge the ticket's open PR on GitHub (the Merge button, or a drop on Done). The ticket moves to Done only once
-   * GitHub confirms. Same checks as requestAgentStart, then AGENT_NOT_CONFIGURED until plan 7.
+   * GitHub confirms. `sha` is the head you reviewed; `markReady` takes a draft out of draft first. Errs REFUSED
+   * with `details.code` HEAD_CHANGED or NOT_MERGEABLE when GitHub refuses, plus the errors of requestAgentStart.
    */
   'tickets.mergePr': {
-    input: z.object({ id: z.string(), expectedVersion: z.number().int().nonnegative(), method: MergeMethodSchema }),
+    input: z.object({
+      id: z.string(),
+      expectedVersion: z.number().int().nonnegative(),
+      method: MergeMethodSchema,
+      sha: z.string().min(1).max(64),
+      markReady: z.boolean().default(false),
+    }),
     output: TicketSchema,
   },
   /** The ticket's history, oldest first. */
   'tickets.events': { input: z.object({ id: z.string() }), output: z.array(TicketEventSchema) },
+
+  // --- the agent bridge (PLAN-worca-bridge). Only main talks to worca. ------------------------------------------
+
+  /** The latest run of every ticket of the space that has one: what the cards show. */
+  'agents.status': { input: z.object({ spaceId: z.string() }), output: z.array(AgentRunSchema) },
+  /** Every attempt at a ticket, newest first. */
+  'agents.runs': { input: TicketIdSchema, output: z.array(AgentRunSchema) },
+  /** Answer the agent's question. Errs REFUSED (STALE) when that question is over; refetch and show the current one. */
+  'agents.answer': {
+    input: TicketIdSchema.extend({
+      questionId: z.string(),
+      answers: z.array(z.object({ id: z.string(), choice: z.string().trim().min(1).max(4000) })).min(1),
+    }),
+    output: AgentRunSchema,
+  },
+  /** Stop the run, or take it out of the queue. A stopped run cannot be resumed. */
+  'agents.stop': { input: TicketIdSchema, output: AgentRunSchema },
+  /** Open the ticket's run in worca's own page. */
+  'agents.openInWorca': { input: TicketIdSchema, output: z.object({ opened: z.boolean() }) },
+  /** Read the ticket's PR from GitHub again; null when the ticket has none. */
+  'agents.refreshPr': { input: TicketIdSchema, output: PrSummarySchema.nullable() },
+  /** Reopen the ticket's closed PR on GitHub. */
+  'agents.reopenPr': { input: TicketIdSchema, output: PrSummarySchema },
+
+  'worca.status': { input: z.null(), output: WorcaStatusSchema },
+  /** Find the worca server or start it. Answers with the status either way. */
+  'worca.start': { input: z.null(), output: WorcaStatusSchema },
+  'worca.doctor': { input: z.null(), output: z.object({ ok: z.boolean(), output: z.string() }) },
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;
 
 export type Api = typeof api;
@@ -476,6 +583,11 @@ export const events = {
    * refetch the systems (and the drop targets of tickets on it) when `progress` is null.
    */
   'systems.changed': z.object({ systemId: z.string(), spaceId: z.string(), progress: CloneProgressSchema.nullable() }),
+  /** A run or the ticket's PR changed. Refetch the runs, and the ticket if it is open. */
+  'agents.changed': z.object({ ticketId: z.string() }),
+  'worca.changed': WorcaStatusSchema,
+  /** The user clicked a notification: show this ticket. */
+  'app.openTicket': z.object({ key: z.string() }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type Events = typeof events;

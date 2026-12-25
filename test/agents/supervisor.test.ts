@@ -25,10 +25,10 @@ afterEach(async () => {
   await vi.waitFor(() => fs.rmSync(dir, { recursive: true, force: true }), { timeout: 5000, interval: 100 });
 });
 
-const serve = async (body: unknown): Promise<number> => {
+const serve = async (body: unknown, port = 0): Promise<number> => {
   const s = http.createServer((_q, r) => r.end(JSON.stringify(body)));
   servers.push(s);
-  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => s.listen(port, '127.0.0.1', r));
   return (s.address() as AddressInfo).port;
 };
 const uiJson = (port: number) => {
@@ -140,7 +140,8 @@ describe('supervisor', () => {
   });
 
   it('starts one server however many ask at once, on the next port when the first is taken', async () => {
-    const taken = await serve({ not: 'worca' });
+    // Below the range the OS hands out, where the other test files' servers live.
+    const taken = await serve({ not: 'worca' }, 41_000 + (process.pid % 4000));
     const { sup, seen } = make({ port: taken, find: () => bin });
     const bin = fakeWorcaBin();
     const [a, b] = await Promise.all([sup.ensure(), sup.ensure()]);

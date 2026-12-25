@@ -39,6 +39,8 @@ export const RUN_PROBLEMS = [
   'PUSH_FAILED',
   /** Requested changes: the run ended without a new commit on the PR. */
   'PR_NOT_UPDATED',
+  /** Requested changes: the PR was closed or merged on GitHub before the run started. */
+  'PR_NOT_OPEN',
 ] as const;
 export type RunProblem = (typeof RUN_PROBLEMS)[number];
 

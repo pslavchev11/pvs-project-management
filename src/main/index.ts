@@ -1,5 +1,24 @@
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, safeStorage, session, shell, webContents } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Notification,
+  nativeTheme,
+  powerMonitor,
+  safeStorage,
+  session,
+  shell,
+  webContents,
+} from 'electron';
+import {
+  readMaxConcurrent,
+  SETTING_DELETE_BRANCH,
+  SETTING_KEEP_WORCA,
+  SETTING_MAX_CONCURRENT,
+  SETTING_MOCK_MODE,
+} from '../shared/agents';
 import type { AppInfo, PpmHandlers, ToolsReport } from '../shared/api';
 import {
   BOOT_CHANNEL,
@@ -11,6 +30,9 @@ import {
   SETTING_THEME,
   type ThemePreference,
 } from '../shared/theme';
+import { runContext, ticketPr } from './agents/pull-requests';
+import { createAgentRunsRepo } from './agents/repo';
+import { type AgentService, createAgentService } from './agents/service';
 import { DB_FILE_NAME, openDatabase } from './db/client';
 import { createSettingsStore } from './db/settings';
 import { toolRunner } from './env/run';
@@ -21,6 +43,7 @@ import { EtagCache } from './github/client';
 import { createRepoCache } from './github/repos';
 import { createGitHubService } from './github/service';
 import { createPatStore, createTokenProvider } from './github/token';
+import { createAgentHandlers } from './ipc/handlers/agents';
 import { createGitHubHandlers } from './ipc/handlers/github';
 import { createSettingsHandlers } from './ipc/handlers/settings';
 import { createSystemHandlers } from './ipc/handlers/system';
@@ -28,11 +51,16 @@ import { createSystemsHandlers } from './ipc/handlers/systems';
 import { createTicketHandlers } from './ipc/handlers/tickets';
 import { registerIpc } from './ipc/register';
 import { createLogger } from './log';
+import { createNotifier } from './notify';
 import { createAppUrlCheck, isAllowedExternalUrl } from './security';
-import { createSshHostResolver } from './systems/git';
+import { createSshHostResolver, samePath, workTreeRoot } from './systems/git';
+import { workflowSystem } from './systems/rows';
 import { createSystemService } from './systems/service';
 import { createTicketService } from './tickets/service';
 import { createWorcaCli } from './worca/cli';
+import { createWorcaClient } from './worca/client';
+import { createWorcaSocket } from './worca/socket';
+import { createWorcaSupervisor, worcaEnv } from './worca/supervisor';
 
 /** Decides the userData folder (DB, logs, single-instance lock). Do not change it once users have data. */
 export const APP_ID = 'com.pvs.ppm';
@@ -43,7 +71,7 @@ const WINDOW_TITLE = 'PPM';
 app.setPath('userData', process.env.PPM_USER_DATA_DIR || path.join(app.getPath('appData'), APP_ID));
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
-// A second PPM would read the same worca events and could start the same ticket twice (plan 7). The second launch
+// A second PPM would read the same worca events and could start the same ticket twice. The second launch
 // hands over to the first and exits.
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
@@ -153,7 +181,6 @@ function start(): void {
       const dbFile = path.join(userData, DB_FILE_NAME);
       const { db, migrations } = openDatabase(dbFile);
       log.info('database open', { file: dbFile, ...migrations });
-      app.on('will-quit', () => db.close());
 
       const bus = createEventBus({ targets: () => webContents.getAllWebContents(), log });
 
@@ -174,6 +201,7 @@ function start(): void {
       });
 
       const store = createSettingsStore(db);
+      let agents: AgentService | null = null;
       themePreference = () => {
         // Never throws: a bad stored value or a DB error falls back to the default theme.
         try {
@@ -190,6 +218,8 @@ function start(): void {
         set: (key: string, value: Parameters<typeof store.set>[1]) => {
           store.set(key, value);
           if (key === SETTING_THEME) syncWindowBackgrounds();
+          // A higher limit lets a queued run start now.
+          if (key === SETTING_MAX_CONCURRENT) agents?.tick();
         },
       };
       nativeTheme.on('updated', syncWindowBackgrounds);
@@ -206,8 +236,20 @@ function start(): void {
         event.returnValue = boot;
       });
 
-      // Every ticket change (board, and later the agent bridge) goes through this one service.
-      const tickets = createTicketService({ db, onChanged: (change) => bus.emit('tickets.changed', change) });
+      // Every ticket change (from the board and from the agent bridge) goes through this one service.
+      const agentRuns = createAgentRunsRepo(db);
+      const tickets = createTicketService({
+        db,
+        context: (ticket, system) => ({
+          system: system ? workflowSystem(system) : null,
+          ...runContext(agentRuns, ticket.id),
+        }),
+        prSummary: (ticket) => ticketPr(agentRuns, ticket.id),
+        onChanged: ({ action, ...change }) => {
+          bus.emit('tickets.changed', change);
+          agents?.onTicketChanged({ ticketId: change.ticketId, action });
+        },
+      });
 
       // GitHub and systems (PLAN-github-systems). The token stays in main: read per batch, never sent or logged.
       const gh = toolRunner('gh');
@@ -218,14 +260,19 @@ function start(): void {
       });
       const repoCache = createRepoCache(db);
       const github = createGitHubService({ tokens, cache: repoCache, etags: new EtagCache(), log });
+      // The same worca home for the CLI and the server, whoever starts it.
+      const worcaTool = toolRunner('worca');
+      const runWorca: typeof worcaTool = (args, options) => worcaTool(args, { env: worcaEnv(), ...options });
+      const worcaCli = createWorcaCli(runWorca);
+      const git = toolRunner('git');
       const systems = createSystemService({
         db,
         repos: repoCache,
         fetchRepo: (fullName) => github.fetchRepo(fullName),
-        git: toolRunner('git'),
+        git,
         sshHost: createSshHostResolver(toolRunner('ssh')),
         gh,
-        worca: createWorcaCli(toolRunner('worca')),
+        worca: worcaCli,
         ghAuthOk: async () => (await tokens.ghStatus()).ok,
         settings: store,
         homeDir: app.getPath('home'),
@@ -240,10 +287,68 @@ function start(): void {
         return r.canceled ? null : (r.filePaths[0] ?? null);
       };
 
+      // The agent bridge (PLAN-worca-bridge). worca is a separate program that outlives PPM; only main talks to it.
+      const worca = createWorcaSupervisor({
+        worca: runWorca,
+        log,
+        logFile: path.join(logDir, 'worca.log'),
+        onChange: (status) => bus.emit('worca.changed', status),
+      });
+      const socket = createWorcaSocket({
+        endpoint: worca.attach,
+        onFrame: (frame) => agents?.onFrame(frame),
+        onClose: () => {
+          agents?.onSocketClosed();
+          // Say "offline" now, not at the next try to connect.
+          void worca.attach();
+        },
+        log,
+      });
+      const openTicket = (key: string) => {
+        const win = mainWindow ?? createWindow();
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+        bus.emit('app.openTicket', { key });
+      };
+      agents = createAgentService({
+        db,
+        repo: agentRuns,
+        tickets,
+        client: createWorcaClient({ endpoint: worca.endpoint }),
+        ensureWorca: worca.ensure,
+        connect: () => socket.kick(),
+        listRuns: worcaCli.runsByTag,
+        runUrl: worcaCli.runUrl,
+        withClient: github.withClient,
+        workTreeRoot: (dir) => workTreeRoot(git, dir).catch(() => null),
+        samePath,
+        settings: {
+          maxConcurrent: () => readMaxConcurrent(store.get(SETTING_MAX_CONCURRENT).value),
+          mock: () => store.get(SETTING_MOCK_MODE).value === true,
+          deleteBranch: () => store.get(SETTING_DELETE_BRANCH).value === true,
+        },
+        openExternal,
+        onChanged: (ticketId) => bus.emit('agents.changed', { ticketId }),
+        onAttention: createNotifier({
+          language: () => store.get('ui.language').value,
+          isFocused: () => BrowserWindow.getFocusedWindow() !== null,
+          show: (notice, onClick) => {
+            if (!Notification.isSupported()) return;
+            const n = new Notification(notice);
+            n.on('click', onClick);
+            n.show();
+          },
+          open: openTicket,
+        }),
+        log,
+      });
+
       const handlers: PpmHandlers = {
         ...createSystemHandlers({ appInfo, checkTools: (): Promise<ToolsReport> => checkTools(), openExternal }),
         ...createSettingsHandlers({ store: settings, bus }),
-        ...createTicketHandlers({ service: tickets }),
+        ...createTicketHandlers({ service: tickets, agents }),
+        ...createAgentHandlers({ agents, worca, connect: () => socket.kick() }),
         ...createGitHubHandlers({ github, onReposRefreshed: checkAllSystems }),
         ...createSystemsHandlers({ systems, pickFolder, hasSetting: (key) => store.get(key).found }),
       };
@@ -252,6 +357,32 @@ function start(): void {
       createWindow();
       // Health on start: folders may have moved, gh may have signed out since the last run.
       checkAllSystems();
+
+      // Runs that were going when PPM closed need worca up again; otherwise it is started with the first agent.
+      if (agents.hasWork()) void worca.ensure().then(socket.kick, () => {});
+      socket.start();
+      agents.start();
+      const bridge = agents;
+      // Sleep drops the socket without a word.
+      powerMonitor.on('resume', () => {
+        log.info('the computer woke up');
+        socket.reset();
+        void bridge.reconcile();
+        void bridge.watchPrs();
+      });
+      let stopped = false;
+      app.on('will-quit', (event) => {
+        bridge.stop();
+        socket.stop();
+        if (stopped || store.get(SETTING_KEEP_WORCA).value !== false) return db.close();
+        // Asked to stop worca with PPM: hold the exit until it has paused its runs.
+        event.preventDefault();
+        stopped = true;
+        void worca
+          .stopIfStarted()
+          .catch((e: unknown) => log.warn('could not stop worca', e))
+          .finally(() => app.quit());
+      });
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
       });

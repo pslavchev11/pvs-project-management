@@ -193,11 +193,13 @@ export function createWorcaSupervisor(options: SupervisorOptions) {
     throw new WorcaUnavailable(reason, message);
   };
 
-  /** The end of the server's log, for the message when it does not come up. */
+  /** What the server's log says went wrong, for the message when it does not come up. */
   const lastLogLine = (): string => {
     try {
       const lines = fs.readFileSync(options.logFile, 'utf8').trim().split(/\r?\n/);
-      return lines.at(-1)?.trim().slice(0, 300) ?? '';
+      // A crash ends with a stack and Node's version; the line that names the error is further up.
+      const last = lines.slice(-30).findLast((l) => /error|in use|failed/i.test(l)) ?? lines.at(-1);
+      return last?.trim().slice(0, 300) ?? '';
     } catch {
       return '';
     }

@@ -41,7 +41,10 @@ const handlers: PpmHandlers = {
   'tools.check': () => ({ tools: [], worcaCanRun: false, checkedAt: '2026-12-16T00:00:00.000Z' }),
   'settings.get': ({ key }) => ({ key, found: false, value: null }),
   'settings.set': (e) => e,
-  ...createTicketHandlers({ service: createTicketService({ db: openDatabase(':memory:').db }) }),
+  ...createTicketHandlers({
+    service: createTicketService({ db: openDatabase(':memory:').db }),
+    agents: { requestStart: unused['tickets.requestAgentStart'], merge: unused['tickets.mergePr'] } as never,
+  }),
 };
 
 const APP = 'file:///app/index.html';
