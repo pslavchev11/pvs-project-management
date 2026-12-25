@@ -7,6 +7,42 @@ import { fullTime, relativeTime } from '../../lib/time';
 
 const NOTE_FIELDS = ['question', 'answer', 'feedback'] as const;
 
+const isAnswer = (a: unknown): a is { question: string; answer: string } =>
+  typeof a === 'object' && a !== null && 'question' in a && 'answer' in a;
+
+/** What the agent bridge noted with a step: which run, why it stopped, which PR. */
+function AgentNote({ payload }: { payload: TicketEvent['payload'] }) {
+  const { t } = useTranslation();
+  const { attempt, reason, detail, pr, via, updatedPr } = payload;
+  const parts = [
+    typeof attempt === 'number' && t('agentPanel.attempt', { number: attempt }),
+    typeof reason === 'string' && t(`history.reasons.${reason}`, { defaultValue: reason }),
+    typeof pr === 'number' && t(updatedPr === true ? 'history.prUpdated' : 'history.pr', { number: pr }),
+    via === 'worca' && t('history.viaWorca'),
+  ].filter((p) => typeof p === 'string');
+  const answers = Array.isArray(payload.answers) ? payload.answers.filter(isAnswer) : [];
+  return (
+    <>
+      {parts.length > 0 && <p className="mt-0.5 text-caption text-fg-muted">{parts.join(' · ')}</p>}
+      {typeof detail === 'string' && detail && (
+        <p className="mt-1.5 rounded-md bg-bg-column px-3 py-2 text-body whitespace-pre-wrap text-fg-secondary [overflow-wrap:anywhere]">
+          {detail}
+        </p>
+      )}
+      {answers.length > 0 && (
+        <dl className="mt-1.5 flex flex-col gap-1.5 rounded-md bg-bg-column px-3 py-2">
+          {answers.map((a) => (
+            <div key={a.question}>
+              <dt className="text-caption text-fg-muted">{a.question}</dt>
+              <dd className="text-body text-fg [overflow-wrap:anywhere]">{a.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
+}
+
 /** The ticket's event log (ticket_events), newest first: who did what, in which role, and any text they wrote. */
 export function History({ events }: { events: readonly TicketEvent[] }) {
   const { t, i18n } = useTranslation();
@@ -52,6 +88,7 @@ export function History({ events }: { events: readonly TicketEvent[] }) {
                 </span>
               )}
             </div>
+            <AgentNote payload={e.payload} />
             {NOTE_FIELDS.map((f) => {
               const text = e.payload[f];
               return typeof text === 'string' && text ? (

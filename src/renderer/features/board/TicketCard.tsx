@@ -1,15 +1,18 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Ticket } from '../../../shared/api';
+import type { AgentRun, Ticket } from '../../../shared/api';
 import { Avatar, cx, Spinner } from '../../components/ui';
 import type { Pending } from '../../data/writes';
 import { personName, RouteBadge, TypeIcon } from '../../lib/labels';
+import { RunSlot } from '../agent/runs';
 
 export interface TicketCardProps extends HTMLAttributes<HTMLDivElement> {
   ticket: Ticket;
   /** System name for the chip, or null when the ticket has none. */
   systemName: string | null;
   pending?: Pending | undefined;
+  /** The latest agent run, when there is one. */
+  run?: AgentRun | undefined;
   /** Faded while dragged (the overlay shows the moving copy). */
   ghost?: boolean;
   /** The floating copy under the pointer. */
@@ -20,13 +23,14 @@ export interface TicketCardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * One card: key, title (two lines), type, system, route, owner, and a slot where the agent's progress goes (plan 7).
+ * One card: key, title (two lines), type, system, route, owner, and what the agent is doing.
  * The card itself is the focus and drag target; Enter opens the drawer, M the Move to menu (see Board).
  */
 export function TicketCard({
   ticket,
   systemName,
   pending,
+  run,
   ghost = false,
   overlay = false,
   actions,
@@ -34,7 +38,7 @@ export function TicketCard({
   ref,
   ...rest
 }: TicketCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div
       ref={ref}
@@ -68,13 +72,14 @@ export function TicketCard({
             <span className="truncate">{systemName}</span>
           </span>
         )}
-        {/* The agent slot: run progress and cost arrive with plan 7. Pending requests show here meanwhile. */}
-        <span data-slot="agent" className="ml-auto inline-flex items-center gap-1 text-caption text-fg-secondary">
-          {pending && (
+        <span data-slot="agent" className="ml-auto inline-flex items-center gap-1.5 text-caption text-fg-secondary">
+          {pending ? (
             <>
               <Spinner />
               {t(pending === 'starting' ? 'board.pending.starting' : 'board.pending.merging')}
             </>
+          ) : (
+            <RunSlot ticket={ticket} run={run} t={t} language={i18n.language} />
           )}
         </span>
       </div>
