@@ -228,7 +228,7 @@ export async function mergePull(
   repo: string,
   number: number,
   options: { method: MergeMethod; sha: string; deleteBranch?: boolean },
-): Promise<{ merged: true; sha: string; branchDeleted: boolean }> {
+): Promise<{ merged: true; sha: string; branchDeleted: boolean; branchError: string | null }> {
   let mergedSha: string;
   try {
     const res = await octokit.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge', {
@@ -249,21 +249,24 @@ export async function mergePull(
     throw e;
   }
   let branchDeleted = false;
+  let branchError: string | null = null;
   if (options.deleteBranch !== false) {
-    const pull = await getPull(octokit, owner, repo, number);
-    if (pull.head.repoFullName?.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
-      try {
+    // The merge stands whatever happens from here on: a branch that stays is no reason to call it failed.
+    try {
+      const pull = await getPull(octokit, owner, repo, number);
+      if (pull.head.repoFullName?.toLowerCase() === `${owner}/${repo}`.toLowerCase()) {
         await octokit.request('DELETE /repos/{owner}/{repo}/git/refs/{ref}', {
           owner,
           repo,
           ref: `heads/${pull.head.ref}`,
         });
         branchDeleted = true;
-      } catch (e) {
-        // Already gone (GitHub's own "delete branch on merge"), or protected: the merge still stands.
-        if (!(e instanceof RequestError) || (e.status !== 422 && e.status !== 404)) throw e;
       }
+    } catch (e) {
+      // 404 and 422: already gone (GitHub's own "delete branch on merge").
+      const gone = e instanceof RequestError && (e.status === 422 || e.status === 404);
+      if (!gone) branchError = e instanceof Error ? e.message : String(e);
     }
   }
-  return { merged: true, sha: mergedSha, branchDeleted };
+  return { merged: true, sha: mergedSha, branchDeleted, branchError };
 }

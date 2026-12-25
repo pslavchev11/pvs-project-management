@@ -44,6 +44,7 @@ export interface FakeRun {
   feature: string;
   question: Json | null;
   mergedBack: boolean;
+  notMerged: { kind: string; reason: string } | null;
 }
 
 export interface Recorded {
@@ -77,11 +78,17 @@ export function createFakeWorca() {
     refusePush: null as Refusal | null,
     /** The next POST /api/run starts the run, then drops the connection without answering. */
     dropRunAnswer: false,
-    /** What /pr-auto says after a run; a function of the run, or null for 404. */
+    /** What /pr-auto says after a run; a function of the run, or null for no record. */
     prOutcome: ((_run: FakeRun) => null) as (run: FakeRun) => Record<string, unknown> | null,
     onPush: ((_run: FakeRun) => {}) as (run: FakeRun) => void,
     /** A same-branch run lands on its source branch this long after `done`; null = it never does. */
     mergeBackMs: 5 as number | null,
+    /** The work does not land, and worca records why. */
+    mergeBackRefusal: null as { kind: string; reason: string } | null,
+    /** Runs at the start of every POST /api/run and is waited for, like a slow fetch. */
+    beforeRun: null as (() => Promise<void>) | null,
+    /** The run gets no pipeline id: worca is about to die. */
+    noPipelineId: false,
 
     endpoint: () => endpoint,
     bootId: () => bootId,
@@ -203,7 +210,8 @@ export function createFakeWorca() {
         live.delete(run.runId);
         if (run.body.sameAsSource && fake.mergeBackMs !== null) {
           setTimeout(() => {
-            run.mergedBack = true;
+            if (fake.mergeBackRefusal) run.notMerged = fake.mergeBackRefusal;
+            else run.mergedBack = true;
           }, fake.mergeBackMs);
         }
       }
@@ -276,6 +284,7 @@ export function createFakeWorca() {
     const key = `${req.method} ${url}`;
     if (key === 'GET /api/health') return answer(200, { name: '@worca/app', version: '1.22.0', pid: process.pid });
     if (key === 'POST /api/run') {
+      await fake.beforeRun?.();
       const refusal = fake.refuseRun;
       fake.refuseRun = null;
       if (refusal) return answer(refusal.status, refusal.body);
@@ -294,6 +303,7 @@ export function createFakeWorca() {
         feature: `worca-cc/run-${pipelineId}`,
         question: null,
         mergedBack: false,
+        notMerged: null,
       };
       if (fake.dropRunAnswer) {
         fake.dropRunAnswer = false;
@@ -306,6 +316,7 @@ export function createFakeWorca() {
       begin(run);
       answer(200, { runId: run.runId });
       setTimeout(() => {
+        if (fake.noPipelineId) return;
         announce(run);
         if (fake.autoplay === 'question' && b.humanInLoop) fake.toQuestion(run);
         else if (fake.autoplay !== 'none') fake.finish(run);
@@ -340,15 +351,17 @@ export function createFakeWorca() {
     }
     if (key === 'POST /api/stop') {
       const run = live.get(String(body.runId)) ?? db.get(String(body.pipelineId));
-      if (!run) return answer(404, { error: 'not found' });
+      if (!run) return answer(400, { error: 'unknown runId' });
       const wasLive = live.has(run.runId);
+      // worca's claim is `WHERE status = 'paused'`: an interrupted run cannot be stopped.
+      if (!wasLive && run.status !== 'paused') return answer(409, { error: `pipeline is "${run.status}"` });
       run.status = 'stopped';
       if (wasLive) end(run, { status: 'stopped' });
       return answer(200, { ok: true, pipelineId: run.pipelineId, status: 'stopped' });
     }
     if (key === 'POST /api/push') {
       const run = db.get(String(body.id));
-      if (!run?.mergedBack) return answer(409, { error: 'the run is not merged back into its source branch' });
+      if (!run?.mergedBack) return answer(409, { error: "the run's work is not on the branch (not merged back)" });
       if (fake.refusePush) return answer(fake.refusePush.status, fake.refusePush.body);
       fake.onPush(run);
       return answer(200, { ok: true, remote: 'origin', branch: run.body.sourceBranch });
@@ -357,15 +370,18 @@ export function createFakeWorca() {
     if (prAuto) {
       const run = db.get(prAuto[1] as string);
       const outcome = run ? fake.prOutcome(run) : null;
-      return outcome ? answer(200, { prAuto: { open: run?.body.pr.open, outcome } }) : answer(404, { error: 'none' });
+      // An unknown run is a 404; a run without a PR record is `prAuto: null`.
+      if (!run) return answer(404, { error: 'pipeline not found' });
+      return answer(200, { prAuto: outcome ? { open: run.body.pr.open, outcome } : null });
     }
     const history = /^\/api\/history\/[^/]+\/([^/]+)$/.exec(url);
     if (history) {
       const run = db.get(history[1] as string);
       if (!run) return answer(404, { error: 'not found' });
+      const mergeBack = run.mergedBack ? { merged: true } : run.notMerged ? { merged: false, ...run.notMerged } : null;
       return answer(200, {
         state: {
-          branch: { source: run.body.sourceBranch, feature: run.feature, mergeBack: { merged: run.mergedBack } },
+          branch: { source: run.body.sourceBranch, feature: run.feature, mergeBack },
         },
       });
     }

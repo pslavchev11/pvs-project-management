@@ -14,6 +14,8 @@ export interface ReconcilerDeps {
   listRuns: () => Promise<ListedRun[]>;
   /** The pipeline is alive in the connected server: its frames say more than the database. */
   isLive: (pipelineId: string) => boolean;
+  /** The same, for a run whose pipeline id is not known yet. */
+  isLiveRun: (liveRunId: string) => boolean;
   /** PPM is starting or resuming this run right now. */
   isLaunching: (runId: string) => boolean;
   /** Since when the current server has been connected; null while it is not. */
@@ -24,6 +26,10 @@ export interface ReconcilerDeps {
   onNotConfirmed: (run: AgentRunRow) => void;
   /** worca was expected to resume this run by itself, and has not. */
   onAbandonedDrain: (run: AgentRunRow) => void;
+  /** The ticket gave this run up, and worca still has it going (or could resume it): stop it. */
+  onStillGoing: (run: AgentRunRow, pipelineId: string) => void;
+  /** The run given up is over in worca too, or there never was one. */
+  onStopped: (run: AgentRunRow) => void;
   /** Bring the ticket in line with its run, or finish a run that was cut off. */
   settle: (run: AgentRunRow) => void;
   log: Logger;
@@ -53,7 +59,8 @@ export function createReconciler(deps: ReconcilerDeps) {
 
   async function pass(): Promise<void> {
     const before = repo.allActive();
-    if (before.length > 0) {
+    const unstopped = repo.stopPending();
+    if (before.length + unstopped.length > 0) {
       let listed: ListedRun[] | null = null;
       try {
         listed = await deps.listRuns();
@@ -67,7 +74,9 @@ export function createReconciler(deps: ReconcilerDeps) {
         if (!run || run.updated_at !== seen.updated_at || deps.isLaunching(run.id)) continue;
         const stale = now() - Date.parse(run.updated_at) > confirmMs;
         if (run.pipeline_id === null) {
-          if (run.state !== 'starting') continue;
+          // A first frame carries no pipeline id. If worca died right after it, only the tag leads to the run.
+          if (run.state !== 'starting' && run.state !== 'running' && run.state !== 'waiting') continue;
+          if (run.state !== 'starting' && run.live_run_id && deps.isLiveRun(run.live_run_id)) continue;
           const found = adopt(run, listed ?? []);
           if (found) {
             log.info(`found the run of ${run.tag} by its tag`, { pipeline: found.id });
@@ -85,6 +94,13 @@ export function createReconciler(deps: ReconcilerDeps) {
         if (after?.state === 'paused' && after.pause_reason === PAUSE_DRAIN && online !== null) {
           if (now() - online > drainMs) deps.onAbandonedDrain(after);
         }
+      }
+      for (const seen of listed ? unstopped : []) {
+        const run = repo.get(seen.id);
+        if (run?.stop_pending !== 1) continue;
+        const l = run.pipeline_id ? byId.get(run.pipeline_id) : adopt(run, listed ?? []);
+        if (l && (l.status === 'running' || l.status === 'paused')) deps.onStillGoing(run, l.id);
+        else if (l || now() - Date.parse(run.updated_at) > confirmMs) deps.onStopped(run);
       }
     }
     for (const run of [...repo.allActive(), ...repo.endedInProgress()]) deps.settle(run);

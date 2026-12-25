@@ -23,7 +23,7 @@ import {
 import type { Logger } from '../log';
 import type { SystemRow } from '../tickets/repo';
 import type { TicketService } from '../tickets/service';
-import { isAtWork } from './mapping';
+import { hasStarted, isAtWork } from './mapping';
 import type { AgentRunPatch, AgentRunRow, AgentRunsRepo } from './repo';
 
 export const GITHUB_ACTOR: Actor = { kind: 'system', id: 'github' };
@@ -101,10 +101,13 @@ export function ticketPr(repo: AgentRunsRepo, ticketId: string): PrSummary | nul
 }
 
 /** What the workflow engine needs to know about the ticket's run and PR. */
-export function runContext(repo: AgentRunsRepo, ticketId: string): Pick<WorkflowContext, 'pr' | 'agentAtWork'> {
+export function runContext(
+  repo: AgentRunsRepo,
+  ticketId: string,
+): Pick<WorkflowContext, 'pr' | 'agentAtWork' | 'agentStarted'> {
   const state = repo.withPr(ticketId)?.pr_state;
   const run = repo.active(ticketId);
-  return { pr: state ? { state } : null, agentAtWork: run ? isAtWork(run) : false };
+  return { pr: state ? { state } : null, agentAtWork: run ? isAtWork(run) : false, agentStarted: hasStarted(run) };
 }
 
 export type PullRequests = ReturnType<typeof createPullRequests>;
@@ -177,11 +180,12 @@ export function createPullRequests(deps: {
           await getMergeReadiness(o, owner, name, row.pr_number, deps.readiness);
         }
         try {
-          await mergePull(o, owner, name, row.pr_number, {
+          const r = await mergePull(o, owner, name, row.pr_number, {
             method: req.method,
             sha: req.sha,
             deleteBranch: deps.deleteBranch(),
           });
+          if (r.branchError) log.warn(`merged PR #${row.pr_number}, but its branch stays: ${r.branchError}`);
           return null;
         } catch (e) {
           if (e instanceof MergeRefused) return e;

@@ -95,13 +95,13 @@ describe('pull requests', { timeout: 20_000 }, () => {
   it('work that cannot reach the PR asks for a person and is never forced', async () => {
     b = open();
     const t = await inReview();
-    fake.mergeBackMs = null;
+    fake.mergeBackRefusal = { kind: 'diverged', reason: 'the branch has other commits' };
     b.act(t, 'request_changes', { feedback: 'a' });
     await until(() => expect(b.run(t)?.problem).toBe('PR_BRANCH_MOVED'));
     expect(b.status(t)).toBe('needs_human');
 
     // Retry works on the branch as it is now. This time the push itself is refused.
-    fake.mergeBackMs = 1;
+    fake.mergeBackRefusal = null;
     fake.refusePush = { status: 500, body: { error: 'git push failed: protected branch' } };
     b.act(t, 'retry');
     await until(() => expect(b.run(t)).toMatchObject({ attempt: 3, problem: 'PUSH_FAILED' }));
@@ -113,6 +113,73 @@ describe('pull requests', { timeout: 20_000 }, () => {
     expect(starts()).toBe(runs);
     for (const c of fake.calls.filter((x) => x.path === '/api/push'))
       expect(Object.keys(c.body)).toEqual(['projectDir', 'id']);
+  });
+
+  it('worca could not merge the work back: no blame on others, and the push by hand is found', async () => {
+    b = open();
+    const t = await inReview();
+    fake.mergeBackRefusal = { kind: 'in-use', reason: 'the branch is checked out elsewhere' };
+    b.act(t, 'request_changes', { feedback: 'a' });
+    await until(() => expect(b.run(t)?.problem).toBe('NOT_MERGED_BACK'));
+    expect(b.run(t)?.errorText).toMatch(/checked out elsewhere; the work is on worca-cc/);
+    const runs = starts();
+    // Nothing has changed: the same answer again, still without a new run.
+    b.act(t, 'retry');
+    await until(() => expect(b.run(t)?.problem).toBeNull());
+    await until(() => expect(b.run(t)?.problem).toBe('NOT_MERGED_BACK'));
+    await until(() => expect(b.status(t)).toBe('needs_human'));
+    gh.push(gh.pulls[0] as never);
+    b.act(t, 'retry');
+    await until(() => expect(b.status(t)).toBe('in_review'));
+    expect(starts()).toBe(runs);
+  });
+
+  it('a push git refuses because the branch moved on GitHub is not offered again', async () => {
+    b = open();
+    const t = await inReview();
+    fake.refusePush = { status: 500, body: { error: 'git push failed: ! [rejected] main -> main (fetch first)' } };
+    b.act(t, 'request_changes', { feedback: 'a' });
+    await until(() => expect(b.run(t)?.problem).toBe('PR_BRANCH_MOVED'));
+  });
+
+  it('worca offline when asked to push again: back to a person with the reason, and Retry still works', async () => {
+    b = open();
+    const t = await inReview();
+    fake.refusePush = { status: 500, body: { error: 'git push failed: timeout' } };
+    b.act(t, 'request_changes', { feedback: 'a' });
+    await until(() => expect(b.run(t)?.problem).toBe('PUSH_FAILED'));
+    await until(() => expect(b.status(t)).toBe('needs_human'));
+    fake.refusePush = null;
+    await fake.stop();
+    b.act(t, 'retry');
+    await until(() => expect(b.run(t)).toMatchObject({ problem: 'PUSH_FAILED', errorText: /not found on PATH/ }));
+    expect(b.status(t)).toBe('needs_human');
+    await fake.start();
+    b.act(t, 'retry');
+    await until(() => expect(b.status(t)).toBe('in_review'));
+  });
+
+  it('worca has no record of a PR, but GitHub has one for the branch', async () => {
+    b = open();
+    const t = b.readyTicket('opened by hand');
+    await b.request(t);
+    await until(() => expect(b.status(t)).toBe('in_progress'));
+    gh.open(fake.lastRun().feature);
+    fake.finish(fake.lastRun());
+    await until(() => expect(b.status(t)).toBe('in_review'));
+  });
+
+  it('merged, but the branch cannot be deleted: Done all the same', async () => {
+    b = open();
+    b.settings.deleteBranch = true;
+    const t = await inReview();
+    const sha = gh.pulls[0]?.sha as string;
+    await b.agents.merge(
+      { id: t.id, expectedVersion: b.fresh(t).version, method: 'squash', sha, markReady: false },
+      me,
+    );
+    expect(b.status(t)).toBe('done');
+    expect(gh.requests.filter((r) => r.method === 'DELETE')).toHaveLength(1);
   });
 
   it('a diverged PR branch is for a person: no retry with another policy', async () => {

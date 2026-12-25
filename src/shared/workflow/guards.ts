@@ -26,6 +26,8 @@ export interface WorkflowContext {
   pr: { state: PrState } | null;
   /** Whether the agent's run is going right now (not waiting for an answer, paused or over). Missing: not known. */
   agentAtWork?: boolean;
+  /** Whether worca has the ticket's run going, waiting for an answer included. */
+  agentStarted?: boolean;
 }
 
 export const EMPTY_CONTEXT: WorkflowContext = { system: null, pr: null };
@@ -70,7 +72,9 @@ type Guard = (ticket: { route: Route }, ctx: WorkflowContext) => GuardResult;
 
 export const GUARDS: Record<GuardId, Guard> = {
   /** Only the agent route needs a worca-ready system; a person-route ticket always passes. */
-  agentRouteReady: (ticket, ctx) => (ticket.route === 'agent' ? agentRouteReady(ctx.system) : OK),
+  agentRouteReady: (ticket, ctx) =>
+    // A run that is already going: a health check that fails now must not leave its ticket behind in Ready.
+    ticket.route === 'agent' && ctx.agentStarted !== true ? agentRouteReady(ctx.system) : OK,
   hasOpenPr: (_ticket, ctx) => (ctx.pr?.state === 'open' ? OK : no('NO_OPEN_PR')),
   noOpenPr: (_ticket, ctx) => (ctx.pr?.state === 'open' ? no('PR_OPEN') : OK),
   hasPr: (_ticket, ctx) => (ctx.pr ? OK : no('NO_PR')),

@@ -323,6 +323,14 @@ function start(): void {
         withClient: github.withClient,
         workTreeRoot: (dir) => workTreeRoot(git, dir).catch(() => null),
         samePath,
+        defaultBranch: async (system) => {
+          const known = system.github_repo_id != null ? repoCache.get(system.github_repo_id)?.default_branch : null;
+          if (known) return known;
+          if (!system.full_name) throw new Error(`${system.name} has no GitHub repo`);
+          const { default_branch: branch } = await github.fetchRepo(system.full_name);
+          if (!branch) throw new Error(`GitHub names no default branch for ${system.full_name}`);
+          return branch;
+        },
         settings: {
           maxConcurrent: () => readMaxConcurrent(store.get(SETTING_MAX_CONCURRENT).value),
           mock: () => store.get(SETTING_MOCK_MODE).value === true,

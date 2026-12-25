@@ -55,7 +55,7 @@ describe('contract, against the recorded fixtures', () => {
     const listed = ListedRunSchema.array().parse(cli.byTag.json);
     expect(listed.map((r) => r.status)).toEqual(expect.arrayContaining(['done', 'error']));
     const history = JSON.parse(read('07-history.json'));
-    expect(PrAutoSchema.parse((history as { prAuto: { body: unknown } }).prAuto.body).prAuto.outcome?.status).toBe(
+    expect(PrAutoSchema.parse((history as { prAuto: { body: unknown } }).prAuto.body).prAuto?.outcome?.status).toBe(
       'skipped',
     );
     HistoryDetailSchema.parse(find(history, (o) => typeof o.state === 'object' && o.state !== null));

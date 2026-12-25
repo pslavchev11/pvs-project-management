@@ -93,8 +93,12 @@ test('a ticket runs on the real worca: asks, survives a restart of PPM, is answe
     // A system that has passed its checks: adding one for real needs GitHub.
     const db = new DatabaseSync(box.db);
     db.prepare(
-      `INSERT INTO systems (id, space_id, name, created_at, full_name, local_path, clone_state, health_json)
-       VALUES ('sys', ?, 'demo', ?, 'you/demo', ?, 'ready', ?)`,
+      `INSERT INTO github_repos (id, full_name, owner, name, private, fork, archived, can_push, default_branch, html_url, fetched_at)
+       VALUES (1, 'you/demo', 'you', 'demo', 0, 0, 0, 1, 'main', 'https://github.com/you/demo', ?)`,
+    ).run(new Date().toISOString());
+    db.prepare(
+      `INSERT INTO systems (id, space_id, name, created_at, github_repo_id, full_name, local_path, clone_state, health_json)
+       VALUES ('sys', ?, 'demo', ?, 1, 'you/demo', ?, 'ready', ?)`,
     ).run(
       space.id,
       new Date().toISOString(),

@@ -43,23 +43,27 @@ export const ResumedSchema = z.object({ runId: str, pipelineId: str });
 export const PushedSchema = z.object({ ok: z.literal(true), remote: text, branch: text });
 
 export const PrAutoSchema = z.object({
-  prAuto: z.object({
-    open: text,
-    outcome: z
-      .object({ status: str, final: z.boolean().nullish().default(null), reason: text, urls: z.array(str).nullish() })
-      .nullish(),
-  }),
+  /** Null when worca has no PR record for the run. */
+  prAuto: z
+    .object({
+      open: text,
+      outcome: z
+        .object({ status: str, final: z.boolean().nullish().default(null), reason: text, urls: z.array(str).nullish() })
+        .nullish(),
+    })
+    .nullable(),
 });
 export type PrAuto = z.infer<typeof PrAutoSchema>;
 
-/** `GET /api/history/:key/:id`: only whether a same-branch run landed on its source branch. */
+/** `GET /api/history/:key/:id`: only whether a same-branch run landed on its source branch, or why not. */
 export const HistoryDetailSchema = z.object({
   state: z.object({
     branch: z
       .object({
         source: text,
         feature: text,
-        mergeBack: z.object({ merged: z.boolean().nullish() }).nullish(),
+        /** Missing until worca has tried. `kind` and `reason` say why it did not land. */
+        mergeBack: z.object({ merged: z.boolean().nullish(), kind: text, reason: text }).nullish(),
       })
       .nullish(),
   }),

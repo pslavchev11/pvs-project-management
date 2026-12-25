@@ -20,6 +20,7 @@ const base: AgentRunRow = {
   project_dir: 'C:/repo',
   title: '[TRV-1] x',
   mock: 0,
+  stop_pending: 0,
   source_branch: null,
   base_sha: null,
   step: null,

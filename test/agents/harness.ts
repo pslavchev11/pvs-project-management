@@ -74,6 +74,11 @@ export function createFakePulls() {
         p.state = (req.body as { state: 'open' }).state;
         return { body: api(p) };
       };
+      // A token that may merge but not delete branches.
+      routes[`DELETE ${root}/git/refs/heads%2F${encodeURIComponent(p.head)}`] = () => ({
+        status: 403,
+        body: { message: 'Resource not accessible' },
+      });
       routes[`PUT ${path}/merge`] = (req) => {
         if ((req.body as { sha: string }).sha !== p.sha) return { status: 409, body: { message: 'Head changed' } };
         if (p.draft || p.state !== 'open') return { status: 405, body: { message: 'Pull Request is not mergeable' } };
@@ -105,7 +110,7 @@ export interface BridgeOptions {
 export function createBridge(fake: FakeWorca, gh: FakePulls, options: BridgeOptions = {}) {
   let agents: AgentService | null = null;
   const settings = { max: options.max ?? 2, mock: true, deleteBranch: false };
-  const project = { root: 'C:/repo' as string | null };
+  const project = { root: 'C:/repo' as string | null, defaultBranch: 'main' };
   const github = { connected: true };
   const attention: string[] = [];
   const bench = createBench({
@@ -154,6 +159,7 @@ export function createBridge(fake: FakeWorca, gh: FakePulls, options: BridgeOpti
     },
     workTreeRoot: async () => project.root,
     samePath: (a, b) => a === b,
+    defaultBranch: async () => project.defaultBranch,
     settings: {
       maxConcurrent: () => settings.max,
       mock: () => settings.mock,

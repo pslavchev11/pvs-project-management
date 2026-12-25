@@ -115,6 +115,12 @@ const field = (body: unknown, name: string): string | null => {
   return typeof v === 'string' && v ? v : null;
 };
 
+export interface MergeBack {
+  merged: boolean;
+  kind: string | null;
+  reason: string | null;
+}
+
 export type WorcaClient = ReturnType<typeof createWorcaClient>;
 
 export function createWorcaClient(deps: {
@@ -159,7 +165,7 @@ export function createWorcaClient(deps: {
     stopLive: (runId: string): Promise<unknown> => call('stop', null, 'POST', '/api/stop', { runId }, 30_000),
 
     /** What became of the PR worca opens after a run; null when worca has no record of one. */
-    async prAuto(pipelineId: string): Promise<PrAuto['prAuto'] | null> {
+    async prAuto(pipelineId: string): Promise<PrAuto['prAuto']> {
       try {
         const r = await call('pull request record', PrAutoSchema, 'GET', `/api/pipelines/${id(pipelineId)}/pr-auto`);
         return r.prAuto;
@@ -168,11 +174,12 @@ export function createWorcaClient(deps: {
         throw e;
       }
     },
-    /** Whether a same-branch run's work has landed on its source branch (it does so a moment after `done`). */
-    async mergedBack(projectKey: string, pipelineId: string): Promise<boolean> {
+    /** Whether a same-branch run's work has landed on its source branch; null until worca has tried, just after `done`. */
+    async mergedBack(projectKey: string, pipelineId: string): Promise<MergeBack | null> {
       const path = `/api/history/${id(projectKey)}/${id(pipelineId)}`;
       const r = await call('run record', HistoryDetailSchema, 'GET', path);
-      return r.state.branch?.mergeBack?.merged === true;
+      const m = r.state.branch?.mergeBack;
+      return m && typeof m.merged === 'boolean' ? { merged: m.merged, kind: m.kind, reason: m.reason } : null;
     },
     /** Push a same-branch run's source branch. Never forces. */
     push: (projectDir: string, pipelineId: string) =>

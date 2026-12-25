@@ -56,6 +56,8 @@ export interface AgentServiceDeps {
   /** The top of the git work tree `dir` is in; null when it is not in one (or is gone). */
   workTreeRoot: (dir: string) => Promise<string | null>;
   samePath: (a: string, b: string) => boolean;
+  /** The repo's default branch: what a new run starts from, whatever the clone has checked out. */
+  defaultBranch: (system: SystemRow) => Promise<string>;
   settings: { maxConcurrent: () => number; mock: () => boolean; deleteBranch: () => boolean };
   openExternal: (url: string) => boolean;
   /** Main pushes `agents.changed` from here. */
@@ -122,6 +124,7 @@ export function createAgentService(deps: AgentServiceDeps) {
   const over = new Set<string>();
   const launching = new Set<string>();
   const finishing = new Set<string>();
+  const stopping = new Set<string>();
   /** The answers just sent from PPM, for the ticket's history, by run row. */
   const answered = new Map<string, { question: string; answer: string }[]>();
 
@@ -172,6 +175,8 @@ export function createAgentService(deps: AgentServiceDeps) {
   }
 
   function settle(run: AgentRunRow): AgentRunRow {
+    // Withdrawn while it was starting, and now worca has named it.
+    if (run.stop_pending === 1 && isActiveState(run.state) && !isUnnamed(run)) return withdraw(run);
     syncTicket(run);
     scheduler.tick();
     return run;
@@ -180,8 +185,49 @@ export function createAgentService(deps: AgentServiceDeps) {
   function signal(run: AgentRunRow, s: RunSignal): AgentRunRow {
     const { patch, finish } = mapSignal(run, s, { bootId, now: new Date().toISOString() });
     const row = settle(change(run.id, patch));
-    if (finish) finishLater(row.id);
+    if (finish && isActiveState(row.state)) finishLater(row.id);
     return row;
+  }
+
+  // --- giving a run up ------------------------------------------------------------------------------------------------
+
+  /** Still starting: worca may have it, but PPM has no id to stop it by. */
+  const isUnnamed = (run: AgentRunRow): boolean => run.state === 'starting' && run.live_run_id === null;
+
+  /** The ticket does not want this run any more. It ends here at once, and in worca as soon as worca can be told. */
+  function withdraw(run: AgentRunRow): AgentRunRow {
+    if (isUnnamed(run)) return change(run.id, { stop_pending: 1 });
+    const known = run.pipeline_id !== null || run.live_run_id !== null;
+    const row = settle(
+      change(run.id, {
+        state: 'stopped',
+        ended_at: new Date().toISOString(),
+        problem: null,
+        error_text: null,
+        pending_question_json: null,
+        stop_pending: known ? 1 : 0,
+        // Without a pipeline id, this is the only handle on it.
+        ...(run.pipeline_id ? { live_run_id: null } : {}),
+      }),
+    );
+    if (known) void sendStop(row);
+    return row;
+  }
+
+  /** Tell worca. When it cannot be told, or refuses, the row stays marked and the reconciler looks again. */
+  async function sendStop(run: AgentRunRow): Promise<void> {
+    if (stopping.has(run.id)) return;
+    stopping.add(run.id);
+    try {
+      if (run.pipeline_id) await client.stop(run.pipeline_id);
+      else if (run.live_run_id) await client.stopLive(run.live_run_id);
+      else return;
+      change(run.id, { stop_pending: 0, live_run_id: null });
+    } catch (e) {
+      log.warn(`could not stop ${run.tag} yet: ${messageOf(e)}`);
+    } finally {
+      stopping.delete(run.id);
+    }
   }
 
   // --- after worca is done: the PR ------------------------------------------------------------------------------------
@@ -208,7 +254,7 @@ export function createAgentService(deps: AgentServiceDeps) {
     finishRun(runId).catch((e: unknown) => log.error('finishing a run failed', e));
   };
 
-  async function finishRun(runId: string): Promise<void> {
+  async function finishRun(runId: string, again = false): Promise<void> {
     if (finishing.has(runId)) return;
     finishing.add(runId);
     let row: AgentRunRow | null = null;
@@ -217,7 +263,7 @@ export function createAgentService(deps: AgentServiceDeps) {
       if (!run) return;
       let result: AgentRunPatch | null;
       try {
-        result = await finisher(run, ticketOf(run.ticket_id));
+        result = await finisher(run, ticketOf(run.ticket_id), again);
       } catch (e) {
         log.warn(`could not finish ${run.tag}`, e);
         result = { problem: run.kind === 'changes' ? 'PUSH_FAILED' : 'PR_NOT_OPENED', error_text: messageOf(e) };
@@ -260,9 +306,10 @@ export function createAgentService(deps: AgentServiceDeps) {
   function enqueue(ticket: Ticket, projectDir: string): AgentRunRow {
     const active = repo.active(ticket.id);
     if (active && active.state !== 'paused' && active.state !== 'interrupted') {
-      // Already queued or going: a second click changes nothing.
-      syncTicket(active);
-      return active;
+      // Already queued or going: a second click changes nothing. One that was being withdrawn is wanted again.
+      const wanted = isUnnamed(active) ? change(active.id, { stop_pending: 0 }) : active;
+      syncTicket(wanted);
+      return wanted;
     }
     if (active) {
       return change(active.id, { state: 'queued', problem: null, error_text: null, project_dir: projectDir });
@@ -295,6 +342,14 @@ export function createAgentService(deps: AgentServiceDeps) {
 
   /** A start that failed: the ticket stays in Ready and the card says why. A paused run stays resumable. */
   function notStarted(run: AgentRunRow, problem: RunProblem, message: string, resumable: boolean): void {
+    if (repo.get(run.id)?.stop_pending === 1) {
+      // Nobody wants it any more, so there is no failure to show. A resumed run is still there to be stopped.
+      const at = new Date().toISOString();
+      const row = change(run.id, { state: 'stopped', ended_at: at, stop_pending: run.pipeline_id ? 1 : 0 });
+      settle(row);
+      if (row.stop_pending === 1) void sendStop(row);
+      return;
+    }
     settle(
       change(run.id, {
         state: resumable ? 'paused' : 'error',
@@ -317,7 +372,7 @@ export function createAgentService(deps: AgentServiceDeps) {
     return row;
   }
 
-  function startBody(run: AgentRunRow, ticket: Ticket): StartRunBody {
+  function startBody(run: AgentRunRow, ticket: Ticket, base: string | null): StartRunBody {
     const pr = run.kind === 'changes' ? ticketPr(repo, ticket.id) : null;
     const body: StartRunBody = {
       projectDir: run.project_dir,
@@ -334,7 +389,8 @@ export function createAgentService(deps: AgentServiceDeps) {
     if (run.kind === 'changes' && run.source_branch) {
       return { ...body, sourceBranch: run.source_branch, sameAsSource: true, pr: { open: 'none' } };
     }
-    return { ...body, syncPolicy: 'origin' };
+    // Without a branch worca takes the one checked out in the clone, which may be somebody's unfinished work.
+    return { ...body, ...(base ? { sourceBranch: base } : {}), syncPolicy: 'origin' };
   }
 
   function launch(queued: AgentRunRow): void {
@@ -347,6 +403,19 @@ export function createAgentService(deps: AgentServiceDeps) {
         notStarted(run, 'START_REFUSED', messageOf(e), run.pipeline_id !== null);
       })
       .finally(() => launching.delete(run.id));
+  }
+
+  /**
+   * The last look before worca is asked: the ticket may have waited in the queue for hours, and starting worca takes a
+   * while. Throws the workflow's refusal (an unhealthy system, …); false when the run was withdrawn meanwhile.
+   */
+  function stillWanted(run: AgentRunRow): boolean {
+    if (repo.get(run.id)?.stop_pending === 1) {
+      notStarted(run, 'START_REFUSED', '', run.pipeline_id !== null);
+      return false;
+    }
+    tickets.checkRequest({ id: run.ticket_id }, 'agent_starts', me);
+    return true;
   }
 
   async function startRun(first: AgentRunRow): Promise<void> {
@@ -364,13 +433,17 @@ export function createAgentService(deps: AgentServiceDeps) {
           signal(run, { type: 'live', runId: already, pipelineId: resumes, question: pendingQuestion(run) });
           return;
         }
+        if (!stillWanted(run)) return;
         const r = await client.resume(resumes, run.mock === 1);
         live.set(r.runId, r.pipelineId);
         accepted(run.id, r.runId, r.pipelineId);
         return;
       }
       if (run.kind === 'changes') run = await readPr(run, ticket);
-      const { runId } = await client.startRun(startBody({ ...run, project_dir: dir }, ticket));
+      const system = systemOf(ticket);
+      const base = run.kind === 'new' && system ? await deps.defaultBranch(system) : null;
+      if (!stillWanted(run)) return;
+      const { runId } = await client.startRun(startBody({ ...run, project_dir: dir }, ticket, base));
       if (!over.has(runId) && !live.has(runId)) live.set(runId, null);
       accepted(run.id, runId, null);
     } catch (e) {
@@ -422,7 +495,16 @@ export function createAgentService(deps: AgentServiceDeps) {
       // The work is done and on its branch; only the PR (or the push) is missing.
       const row = change(last.id, { problem: null, error_text: null });
       const starts: TicketStep = { action: 'agent_starts', note: { attempt: row.attempt } };
-      if (take(ticketId, starts, row)) await finishRun(row.id);
+      if (!take(ticketId, starts, row)) return;
+      try {
+        await deps.ensureWorca();
+        deps.connect();
+      } catch (e) {
+        // Nothing else would bring worca back for a finished run: say so, and leave Retry where it was.
+        settle(change(row.id, { problem: last.problem, error_text: messageOf(e) }));
+        return;
+      }
+      await finishRun(row.id, true);
       return;
     }
     let problem: RunProblem = 'START_REFUSED';
@@ -450,16 +532,13 @@ export function createAgentService(deps: AgentServiceDeps) {
     if (!run) return;
     const at = new Date().toISOString();
     if (ticket.route === 'agent' && ticket.status === 'backlog') {
-      if (run.state !== 'queued') return;
-      settle(change(run.id, run.pipeline_id ? { state: 'paused' } : { state: 'stopped', ended_at: at }));
+      if (run.state === 'queued') {
+        settle(change(run.id, run.pipeline_id ? { state: 'paused' } : { state: 'stopped', ended_at: at }));
+      } else if (run.state !== 'paused' && run.state !== 'interrupted') withdraw(run);
       return;
     }
     const gone = ticket.route !== 'agent' || ['submitted', 'needs_info', 'rejected', 'done'].includes(ticket.status);
-    if (!gone) return;
-    settle(change(run.id, { state: 'stopped', ended_at: at, live_run_id: null, pending_question_json: null }));
-    if (run.pipeline_id) {
-      client.stop(run.pipeline_id).catch((e: unknown) => log.warn(`could not stop ${run.tag}: ${messageOf(e)}`));
-    }
+    if (gone) withdraw(run);
   }
 
   // --- worca's frames ---------------------------------------------------------------------------------------------------
@@ -522,7 +601,10 @@ export function createAgentService(deps: AgentServiceDeps) {
     if (frame.type === 'done') live.delete(frame.runId);
     // Everything that is not one of our runs ends here: other people's work goes through the same server.
     const run = repo.byLiveRun(frame.runId) ?? (pipeline ? repo.byPipeline(pipeline) : undefined);
-    if (run) signal(run, frame);
+    if (run?.stop_pending === 1 && !run.pipeline_id && frame.type === 'state' && frame.id) {
+      change(run.id, { pipeline_id: frame.id });
+    }
+    if (run) signal(repo.get(run.id) as AgentRunRow, frame);
   }
 
   function onSocketClosed(): void {
@@ -536,6 +618,7 @@ export function createAgentService(deps: AgentServiceDeps) {
     repo,
     listRuns: deps.listRuns,
     isLive,
+    isLiveRun: (id) => live.has(id),
     isLaunching: (id) => launching.has(id),
     onlineSince: () => onlineSince,
     onListed: (run, l) => void signal(run, { type: 'listed', run: l }),
@@ -546,6 +629,8 @@ export function createAgentService(deps: AgentServiceDeps) {
       const note = { reason: 'PAUSED', attempt: run.attempt, detail: run.pause_detail ?? PAUSE_DRAIN };
       take(run.ticket_id, { action: 'stuck_ask_human', note }, run);
     },
+    onStillGoing: (run, pipelineId) => void sendStop(change(run.id, { pipeline_id: pipelineId })),
+    onStopped: (run) => void change(run.id, { stop_pending: 0, live_run_id: null }),
     settle: (run) => {
       if (finishing.has(run.id)) return;
       if (run.state === 'done' && run.problem === null && run.pr_number === null) finishLater(run.id);
@@ -615,7 +700,9 @@ export function createAgentService(deps: AgentServiceDeps) {
     /** The limit was raised, or a card moved in Ready. */
     tick: () => scheduler.tick(),
     /** Whether anything still depends on worca running. */
-    hasWork: () => repo.allActive().some((r) => r.state !== 'paused' || r.pause_reason === PAUSE_DRAIN),
+    hasWork: () =>
+      repo.stopPending().length > 0 ||
+      repo.allActive().some((r) => r.state !== 'paused' || r.pause_reason === PAUSE_DRAIN),
     refreshPr: pulls.refresh,
     reopenPr: pulls.reopen,
     merge: pulls.merge,
@@ -699,6 +786,8 @@ export function createAgentService(deps: AgentServiceDeps) {
       if (run.state === 'queued') {
         return view(settle(change(run.id, run.pipeline_id ? { state: 'paused' } : { state: 'stopped', ended_at: at })));
       }
+      // Dead in worca already, and worca only stops runs that are live or paused. The reconciler makes sure of it.
+      if (run.state === 'interrupted') return view(withdraw(run));
       if (!run.pipeline_id && !run.live_run_id) throw refusal('STARTING', 'the run is still starting');
       try {
         await deps.ensureWorca();

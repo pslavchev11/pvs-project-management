@@ -48,6 +48,8 @@ describe('a run from Ready to Done', () => {
       tags: ['ppm-ticket:TRV-1'],
       pr: { open: 'ready' },
       syncBeforeStart: true,
+      // Never left out: worca would take whatever the clone has checked out.
+      sourceBranch: 'main',
       syncPolicy: 'origin',
       mock: true,
     });
@@ -290,6 +292,122 @@ describe('pause, retry, stop', () => {
   });
 });
 
+describe('a run nobody wants any more', () => {
+  /** A start worca is still working on: `go` lets it answer. */
+  const slowStart = () => {
+    let go = () => {};
+    const gate = new Promise<void>((r) => {
+      go = r;
+    });
+    fake.beforeRun = () => gate;
+    return go;
+  };
+
+  it('back to the backlog while worca is starting it: it is stopped as soon as worca names it', async () => {
+    b = open();
+    const go = slowStart();
+    const t = b.readyTicket('changed my mind');
+    await b.request(t);
+    await until(() => expect(starts()).toBe(1));
+    b.act(t, 'back_to_backlog');
+    go();
+    await until(() => expect(fake.lastRun().status).toBe('stopped'));
+    await until(() => expect(b.repo.stopPending()).toEqual([]));
+    expect(b.run(t)).toMatchObject({ state: 'stopped', problem: null });
+    expect(b.status(t)).toBe('backlog');
+  });
+
+  it('withdrawn before worca was asked: it never is', async () => {
+    b = open();
+    let ready = () => {};
+    b.project.defaultBranch = new Promise<string>((r) => {
+      ready = () => r('main');
+    }) as never;
+    const t = b.readyTicket('early');
+    await b.request(t);
+    await until(() => expect(b.run(t)?.state).toBe('starting'));
+    b.act(t, 'back_to_backlog');
+    ready();
+    await until(() => expect(b.run(t)?.state).toBe('stopped'));
+    await settle();
+    expect(starts()).toBe(0);
+  });
+
+  it('wanted again before worca answered: the same start goes on', async () => {
+    b = open();
+    const go = slowStart();
+    const t = b.readyTicket('after all');
+    await b.request(t);
+    await until(() => expect(starts()).toBe(1));
+    b.act(t, 'back_to_backlog');
+    b.act(t, 'mark_ready');
+    await b.request(b.fresh(t));
+    go();
+    await until(() => expect(b.status(t)).toBe('in_progress'));
+    expect(starts()).toBe(1);
+    expect(b.agents.runs(t.id)).toHaveLength(1);
+  });
+
+  it('a stop worca could not hear is sent again when it is back, also to a run it resumed by itself', async () => {
+    b = open();
+    fake.autoplay = 'question';
+    const t = b.readyTicket('given up');
+    await b.request(t);
+    await until(() => expect(b.status(t)).toBe('needs_human'));
+    await fake.stop();
+    b.act(t, 'rework', { question: 'Which one?' });
+    expect(b.run(t)?.state).toBe('stopped');
+    await settle();
+    expect(b.repo.stopPending()).toHaveLength(1);
+    await fake.start();
+    fake.autoResume();
+    await until(() => expect(fake.lastRun().status).toBe('stopped'));
+    await until(() => expect(b.repo.stopPending()).toEqual([]));
+    expect(b.status(t)).toBe('needs_info');
+  });
+
+  it('Stop ends an interrupted run, which worca itself refuses to stop, so Retry starts over', async () => {
+    b = open();
+    const t = b.readyTicket('crashed');
+    await b.request(t);
+    await until(() => expect(b.run(t)?.hasPipeline).toBe(true));
+    await fake.stop({ crash: true });
+    await fake.start();
+    await until(() => expect(b.run(t)?.state).toBe('interrupted'));
+    expect(await b.agents.stopRun(t.id)).toMatchObject({ state: 'stopped' });
+    await settle();
+    await b.agents.reconcile();
+    expect(b.repo.stopPending()).toEqual([]);
+    b.act(t, 'retry');
+    await until(() => expect(b.run(t)).toMatchObject({ attempt: 2, state: 'running' }));
+    expect(starts()).toBe(2);
+  });
+});
+
+describe('the system while a ticket waits', () => {
+  it('turned unhealthy in the queue: worca is not asked, and the card says why', async () => {
+    b = open({ max: 1 });
+    const first = b.readyTicket('first');
+    await b.request(first);
+    const t = b.readyTicket('second');
+    await b.request(t);
+    await until(() => expect(b.status(first)).toBe('in_progress'));
+    b.setHealth(['GH_NOT_AUTHED']);
+    await b.agents.stopRun(first.id);
+    await until(() => expect(b.run(t)).toMatchObject({ state: 'error', problem: 'START_REFUSED' }));
+    expect(b.status(t)).toBe('ready');
+    expect(starts()).toBe(1);
+  });
+
+  it('turned unhealthy after worca was asked: the ticket still follows its run', async () => {
+    b = open();
+    fake.beforeRun = async () => void b.setHealth(['GH_NOT_AUTHED']);
+    const t = b.readyTicket('going');
+    await b.request(t);
+    await until(() => expect(b.status(t)).toBe('in_progress'));
+  });
+});
+
 describe('restarts', () => {
   let dir: string;
   beforeEach(() => {
@@ -353,6 +471,24 @@ describe('restarts', () => {
     expect([b.actions(t), b.actions(waiting)]).toEqual(before);
     expect(fake.count('POST', '/api/resume')).toBe(0);
     expect(new Set([...fake.live.values()].map((r) => r.pipelineId)).size).toBe(fake.live.size);
+  });
+
+  it('worca dies before it names the pipeline: the run gives its slot back and asks for a person', async () => {
+    b = open({ max: 1, timings: { confirmMs: 20 } });
+    fake.noPipelineId = true;
+    const t = b.readyTicket('nameless');
+    await b.request(t);
+    await until(() => expect(b.status(t)).toBe('in_progress'));
+    await b.agents.reconcile();
+    expect(b.run(t)?.state).toBe('running');
+    await fake.stop({ crash: true });
+    fake.db.clear();
+    await fake.start();
+    await settle();
+    await b.agents.reconcile();
+    expect(b.run(t)).toMatchObject({ state: 'error', problem: 'START_NOT_CONFIRMED' });
+    expect(b.status(t)).toBe('needs_human');
+    expect(b.repo.slotsTaken()).toBe(0);
   });
 
   it('a drained run worca does not resume asks for a person, once worca has had its chance', async () => {

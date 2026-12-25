@@ -210,6 +210,10 @@ function stuck(run: AgentRunRow): TicketStep | null {
 export const isAtWork = (run: Pick<AgentRunRow, 'state' | 'live_run_id'>): boolean =>
   run.state === 'running' || (run.state === 'starting' && run.live_run_id !== null);
 
+/** worca has the run going; it may be waiting for an answer. */
+export const hasStarted = (run: Pick<AgentRunRow, 'state' | 'live_run_id'> | undefined): boolean =>
+  run !== undefined && (isAtWork(run) || run.state === 'waiting');
+
 /** The workflow actions that bring a ticket in `status` in line with its run; none when it already is. */
 export function ticketSteps(run: AgentRunRow, status: Status): TicketStep[] {
   const starts: TicketStep = { action: 'agent_starts', note: { attempt: run.attempt } };

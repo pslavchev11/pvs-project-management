@@ -10,7 +10,7 @@ import type { PrAuto } from '../worca/contract';
 import { type PullRequests, prPatch } from './pull-requests';
 import type { AgentRunPatch, AgentRunRow } from './repo';
 
-type Outcome = PrAuto['prAuto']['outcome'];
+type Outcome = NonNullable<PrAuto['prAuto']>['outcome'];
 
 export interface FinishTimings {
   pollMs: number;
@@ -89,18 +89,27 @@ export function createFinisher(deps: {
     return stuck('PR_NOT_OPENED', outcome?.reason ?? githubError);
   }
 
-  async function updatePr(run: AgentRunRow, ticket: Ticket, pipelineId: string): Promise<Finished> {
+  async function updatePr(run: AgentRunRow, ticket: Ticket, pipelineId: string, again: boolean): Promise<Finished> {
     try {
       const key = await deps.projectKey(pipelineId);
-      if (key) {
-        // If it never lands, the push below says why.
-        await poll(timings.mergeBackMs, async () => ((await client.mergedBack(key, pipelineId)) ? true : null));
+      // If worca never says, the push below does.
+      const back = key ? await poll(timings.mergeBackMs, () => client.mergedBack(key, pipelineId)) : null;
+      if (back?.merged === false) {
+        // worca never pushes this run any more. Once a person has put the work on the branch, GitHub shows it.
+        if (again) {
+          const pull = await pulls.find(ticket, { number: run.pr_number as number });
+          if (pull && pull.head.sha !== run.base_sha) return { ...prPatch(run, pull), pr_head_sha: pull.head.sha };
+        }
+        if (back.kind === 'diverged') return stuck('PR_BRANCH_MOVED', back.reason);
+        const where = run.feature_branch ? `the work is on ${run.feature_branch}` : null;
+        return stuck('NOT_MERGED_BACK', [back.reason, where].filter(Boolean).join('; ') || null);
       }
       await client.push(run.project_dir, pipelineId);
     } catch (e) {
       if (e instanceof WorcaUnreachable) return null;
       if (!(e instanceof WorcaRefused)) throw e;
-      return stuck(e.status === 409 ? 'PR_BRANCH_MOVED' : 'PUSH_FAILED', e.message);
+      // git's own words for "the branch has commits you do not have".
+      return stuck(/non-fast-forward|fetch first/i.test(e.message) ? 'PR_BRANCH_MOVED' : 'PUSH_FAILED', e.message);
     }
     let last: PullInfo | null = null;
     let updated: PullInfo | null = null;
@@ -117,10 +126,11 @@ export function createFinisher(deps: {
     return { ...(last ? prPatch(run, last) : {}), ...stuck('PR_NOT_UPDATED', null) };
   }
 
-  return async (run: AgentRunRow, ticket: Ticket): Promise<Finished> => {
+  /** `again`: a person asked to look again, so what is on GitHub now is theirs to vouch for. */
+  return async (run: AgentRunRow, ticket: Ticket, again = false): Promise<Finished> => {
     if (!run.pipeline_id) return stuck('PR_NOT_OPENED', null);
     return run.kind === 'changes' && run.pr_number !== null
-      ? updatePr(run, ticket, run.pipeline_id)
+      ? updatePr(run, ticket, run.pipeline_id, again)
       : newPr(run, ticket, run.pipeline_id);
   };
 }

@@ -33,8 +33,10 @@ export const RUN_PROBLEMS = [
   'PROJECT_DIR_INVALID',
   /** The run finished, but there is no PR for its branch. */
   'PR_NOT_OPENED',
-  /** Requested changes: the PR branch moved during the run, or diverged, so worca could not take the work in. */
+  /** Requested changes: the branch has other commits on GitHub or in the clone, so the work does not fit on top. */
   'PR_BRANCH_MOVED',
+  /** Requested changes: worca could not put the work on the PR's branch in the clone (checked out elsewhere, …). */
+  'NOT_MERGED_BACK',
   /** Requested changes: git push was refused. */
   'PUSH_FAILED',
   /** Requested changes: the run ended without a new commit on the PR. */
@@ -45,7 +47,7 @@ export const RUN_PROBLEMS = [
 export type RunProblem = (typeof RUN_PROBLEMS)[number];
 
 /** Finished runs whose work is safe on a branch: Retry looks for the PR (or pushes) again instead of a new run. */
-export const FINISHABLE_PROBLEMS: readonly RunProblem[] = ['PR_NOT_OPENED', 'PUSH_FAILED'];
+export const FINISHABLE_PROBLEMS: readonly RunProblem[] = ['PR_NOT_OPENED', 'NOT_MERGED_BACK', 'PUSH_FAILED'];
 
 /** worca paused the run because its server was stopping, and resumes it by itself at its next start. */
 export const PAUSE_DRAIN = 'drain';

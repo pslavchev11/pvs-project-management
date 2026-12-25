@@ -668,6 +668,7 @@
     "startOver": "Start over",
     "finish": {
       "PR_NOT_OPENED": "Look for the pull request again",
+      "NOT_MERGED_BACK": "Look again",
       "PUSH_FAILED": "Push again"
     },
     "openInWorca": "Open in worca",
@@ -750,6 +751,7 @@
       "PROJECT_DIR_INVALID": "The system's folder can't be used",
       "PR_NOT_OPENED": "Finished without a pull request",
       "PR_BRANCH_MOVED": "The pull request's branch moved",
+      "NOT_MERGED_BACK": "The work isn't on the pull request's branch",
       "PUSH_FAILED": "The changes couldn't be pushed",
       "PR_NOT_UPDATED": "Finished without a change",
       "PR_NOT_OPEN": "The pull request is no longer open"
@@ -760,7 +762,8 @@
       "START_NOT_CONFIRMED": "PPM asked once and won't ask again by itself. Check in worca that the run isn't there before you start it again.",
       "PROJECT_DIR_INVALID": "Clone the system again or pick its folder in Settings › Systems.",
       "PR_NOT_OPENED": "The work is safe on its branch. Open the pull request on GitHub, or check that the GitHub CLI is signed in, then look again.",
-      "PR_BRANCH_MOVED": "Someone else pushed to the branch during the run, so worca couldn't add its work. PPM never force-pushes. Start over to work from the new state.",
+      "PR_BRANCH_MOVED": "The pull request's branch has other commits, so the agent's work doesn't fit on top. PPM never force-pushes. Start over to work from the new state.",
+      "NOT_MERGED_BACK": "The work is committed, but worca couldn't put it on the pull request's branch in your local copy. Merge it there and push, then look again.",
       "PUSH_FAILED": "The work is committed in your local copy, but GitHub didn't take the push.",
       "PR_NOT_UPDATED": "The run ended without a new commit on the pull request.",
       "PR_NOT_OPEN": "It was closed or merged on GitHub before the agent could work on it."

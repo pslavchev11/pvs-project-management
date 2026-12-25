@@ -16,6 +16,8 @@ export interface AgentRunRow {
   project_dir: string;
   title: string;
   mock: number;
+  /** 1: the ticket does not want this run any more, and worca has not confirmed that it stopped. */
+  stop_pending: number;
   source_branch: string | null;
   base_sha: string | null;
   step: string | null;
@@ -47,6 +49,7 @@ const PATCHABLE = [
   'project_dir',
   'title',
   'mock',
+  'stop_pending',
   'source_branch',
   'base_sha',
   'step',
@@ -132,6 +135,8 @@ export function createAgentRunsRepo(db: DatabaseSync, now: () => Date = () => ne
 
     forTicket: many('SELECT * FROM agent_runs WHERE ticket_id = ? ORDER BY attempt DESC'),
     allActive: many(`SELECT * FROM agent_runs WHERE state IN ${ACTIVE}`),
+    /** Over for PPM, but worca may still be running them. */
+    stopPending: many(`SELECT * FROM agent_runs WHERE stop_pending = 1 AND state NOT IN ${ACTIVE}`),
     /** The latest run of every ticket of a space. */
     latestInSpace: many(
       `SELECT r.* FROM agent_runs r JOIN tickets t ON t.id = r.ticket_id
