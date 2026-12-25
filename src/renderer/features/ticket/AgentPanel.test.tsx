@@ -133,7 +133,7 @@ describe('Review panel', () => {
   it('a PR closed without a merge moves nothing: reopen it, or mark the ticket done', async () => {
     const { api, id } = await open(5, 'TRV-6');
     await act(async () => api.setPr(id, 'closed'));
-    const review = within(drawer()).getByTestId('review-panel');
+    const review = await within(drawer()).findByTestId('review-panel');
     await waitFor(() => expect(review.textContent).toContain('Closed'));
     expect(card('TRV-6')?.dataset.status).toBe('in_review');
     expect(within(review).queryByRole('button', { name: 'Merge' })).toBeNull();
