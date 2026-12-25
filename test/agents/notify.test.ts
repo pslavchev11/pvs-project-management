@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNotifier, type Notice, noticeFor } from '../../src/main/notify';
 import type { Ticket } from '../../src/shared/api';
 
-const ticket = { key: 'TRV-1', title: 'Fix it', status: 'needs_human' } as Ticket;
+const ticket = { key: 'TRV-1', title: 'Fix it', status: 'needs_human', spaceId: 'S2' } as Ticket;
 
 describe('notifications', () => {
   it('speak the UI language, and only for the two hand-backs', () => {
@@ -22,13 +22,13 @@ describe('notifications', () => {
         shown.push(n);
         onClick();
       },
-      open: (key) => opened.push(key),
+      open: (t) => opened.push(`${t.spaceId} ${t.key}`),
     });
     notify(ticket);
     expect(shown).toEqual([]);
     focused = false;
     notify(ticket);
     expect(shown).toHaveLength(1);
-    expect(opened).toEqual(['TRV-1']);
+    expect(opened).toEqual(['S2 TRV-1']);
   });
 });

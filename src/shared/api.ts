@@ -586,8 +586,8 @@ export const events = {
   /** A run or the ticket's PR changed. Refetch the runs, and the ticket if it is open. */
   'agents.changed': z.object({ ticketId: z.string() }),
   'worca.changed': WorcaStatusSchema,
-  /** The user clicked a notification: show this ticket. */
-  'app.openTicket': z.object({ key: z.string() }),
+  /** The user clicked a notification: show this ticket, in its own space. */
+  'app.openTicket': z.object({ key: z.string(), spaceId: z.string() }),
 } as const satisfies Record<string, z.ZodType>;
 
 export type Events = typeof events;

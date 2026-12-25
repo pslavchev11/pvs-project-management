@@ -22,11 +22,11 @@ export function createNotifier(deps: {
   /** The app's window has the focus: you can see the card move. */
   isFocused: () => boolean;
   show: (notice: Notice, onClick: () => void) => void;
-  open: (ticketKey: string) => void;
+  open: (ticket: Ticket) => void;
 }) {
   return (ticket: Ticket): void => {
     if (deps.isFocused()) return;
     const notice = noticeFor(ticket, deps.language());
-    if (notice) deps.show(notice, () => deps.open(ticket.key));
+    if (notice) deps.show(notice, () => deps.open(ticket));
   };
 }

@@ -19,7 +19,7 @@ import {
   SETTING_MAX_CONCURRENT,
   SETTING_MOCK_MODE,
 } from '../shared/agents';
-import type { AppInfo, PpmHandlers, ToolsReport } from '../shared/api';
+import type { AppInfo, PpmHandlers, Ticket, ToolsReport } from '../shared/api';
 import {
   BOOT_CHANNEL,
   type BootInfo,
@@ -304,12 +304,12 @@ function start(): void {
         },
         log,
       });
-      const openTicket = (key: string) => {
+      const openTicket = ({ key, spaceId }: Ticket) => {
         const win = mainWindow ?? createWindow();
         if (win.isMinimized()) win.restore();
         win.show();
         win.focus();
-        bus.emit('app.openTicket', { key });
+        bus.emit('app.openTicket', { key, spaceId });
       };
       agents = createAgentService({
         db,

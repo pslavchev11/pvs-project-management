@@ -11,6 +11,7 @@ import { openTicket } from '../app/router';
 import { useToast } from '../components/ui';
 import { errorText } from '../lib/labels';
 import { call, keys } from './queries';
+import { useSpace } from './space';
 
 export const agentKeys = {
   /** The latest run of each ticket of a space: the cards. */
@@ -62,6 +63,7 @@ export function usePrRefresh(ticketId: string) {
 export function useAgentsSync(): void {
   const api = useApi();
   const qc = useQueryClient();
+  const { setSpace } = useSpace();
   useEffect(() => {
     const off = [
       api.on('agents.changed', ({ ticketId }) => {
@@ -76,12 +78,16 @@ export function useAgentsSync(): void {
         void qc.invalidateQueries({ queryKey: ['agents', 'status'] });
       }),
       api.on('worca.changed', (status) => qc.setQueryData(agentKeys.worca, status)),
-      api.on('app.openTicket', ({ key }) => openTicket(key)),
+      api.on('app.openTicket', ({ key, spaceId }) => {
+        // The drawer looks the key up in the current space.
+        setSpace(spaceId);
+        openTicket(key);
+      }),
     ];
     return () => {
       for (const stop of off) stop();
     };
-  }, [api, qc]);
+  }, [api, qc, setSpace]);
 }
 
 /** One call at a time from a panel's buttons; a failure becomes a toast and the runs are read again. */
