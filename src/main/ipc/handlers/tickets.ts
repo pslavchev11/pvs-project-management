@@ -5,7 +5,6 @@ import type { TicketService } from '../../tickets/service';
 type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
-  | 'systems.list'
   | 'tickets.list'
   | 'tickets.get'
   | 'tickets.create'
@@ -29,7 +28,6 @@ export function createTicketHandlers(deps: {
   return {
     'spaces.list': () => service.listSpaces(),
     'spaces.create': (input) => service.createSpace(input),
-    'systems.list': ({ spaceId }) => service.listSystems(spaceId),
     'tickets.list': ({ spaceId }) => service.list(spaceId),
     'tickets.get': ({ id }) => service.get(id, actor),
     'tickets.create': (input) => service.create(input, actor),

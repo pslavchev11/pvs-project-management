@@ -80,7 +80,7 @@ describe('mock tickets (same engine as main)', () => {
     const card = find('Upgrade the payment SDK');
     const details = await api.invoke('tickets.get', { id: card.id });
     expect(details.ok && details.value.drops.refused).toMatchObject([
-      { status: 'ready', action: 'mark_ready', refusal: { code: 'GUARD', reason: 'NOT_READY' } },
+      { status: 'ready', action: 'mark_ready', refusal: { code: 'GUARD', reason: 'NOT_IN_WORCA' } },
     ]);
   });
 
@@ -159,5 +159,46 @@ describe('mock tickets (same engine as main)', () => {
     ).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
     const after = await api.invoke('tickets.get', { id: review.id });
     expect(after.ok && after.value.ticket.status).toBe('in_review');
+  });
+});
+
+describe('mock GitHub and systems', () => {
+  it('lists personal repos, adds one, clones it with progress, and checks its health', async () => {
+    const api = createMockApi({ github: { cloneStepMs: 1 } });
+    const status = await api.invoke('github.status', null);
+    expect(status).toMatchObject({ ok: true, value: { connected: true, source: 'gh', login: 'you' } });
+    const repos = await api.invoke('github.repos.list', null);
+    if (!repos.ok) throw new Error(repos.error.message);
+    const widgets = repos.value.repos.find((r) => r.name === 'booking-widgets');
+    if (!widgets) throw new Error('no seeded repo');
+
+    const added = await api.invoke('systems.add', { spaceId: MOCK_SPACE_ID, githubRepoId: widgets.id });
+    expect(added).toMatchObject({ ok: true, value: { name: 'booking-widgets', health: { reason: 'NOT_CLONED' } } });
+    if (!added.ok) return;
+
+    const progress: (number | null)[] = [];
+    const done = new Promise<void>((resolve) =>
+      api.on('systems.changed', (e) => {
+        if (e.systemId !== added.value.id) return;
+        if (e.progress) progress.push(e.progress.percent);
+        else if (progress.length > 1) resolve();
+      }),
+    );
+    await api.invoke('systems.clone', { id: added.value.id });
+    await done;
+    const list = await api.invoke('systems.list', { spaceId: MOCK_SPACE_ID });
+    const system = list.ok ? list.value.find((s) => s.id === added.value.id) : undefined;
+    expect(system).toMatchObject({
+      clone: { state: 'ready' },
+      worcaProjectName: 'pvs-booking-widgets',
+      health: { ready: true },
+    });
+    expect(progress).toContain(100);
+
+    const archived = repos.value.repos.find((r) => r.archived);
+    expect(await api.invoke('systems.add', { spaceId: MOCK_SPACE_ID, githubRepoId: archived?.id ?? 0 })).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION', details: { code: 'ARCHIVED' } },
+    });
   });
 });
