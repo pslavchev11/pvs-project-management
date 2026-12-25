@@ -70,11 +70,10 @@ export class WorcaUnavailable extends Error {
   }
 }
 
-const getHealth = (
-  host: string,
-  port: number,
-  timeoutMs = 3000,
-): Promise<{ version: string; pid: number | null } | null> =>
+type Health = { version: string; pid: number | null };
+
+/** `silent`: something took the connection and said nothing in time. Null: no server there, or not worca. */
+const getHealth = (host: string, port: number, timeoutMs: number): Promise<Health | 'silent' | null> =>
   new Promise((resolve) => {
     const req = http.get({ host, port, path: '/api/health', agent: false, timeout: timeoutMs }, (res) => {
       let raw = '';
@@ -94,10 +93,23 @@ const getHealth = (
       });
       res.on('error', () => resolve(null));
     });
-    req.on('timeout', () => req.destroy());
+    req.on('timeout', () => {
+      resolve('silent');
+      req.destroy();
+    });
     req.on('error', () => resolve(null));
     req.on('close', () => resolve(null));
   });
+
+/** Signal 0 only asks. Not being allowed to signal a process also means that it exists. */
+const isAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
 
 const portFree = (port: number): Promise<boolean> =>
   new Promise((resolve) => {
@@ -119,6 +131,10 @@ export interface SupervisorOptions {
   port?: number;
   startTimeoutMs?: number;
   pollMs?: number;
+  /** How long one health request may take. */
+  healthMs?: number;
+  /** How long a server that is running but does not answer gets, before the start is given up. */
+  silentMs?: number;
   find?: () => string | null;
   platform?: NodeJS.Platform;
 }
@@ -127,6 +143,7 @@ export type WorcaSupervisor = ReturnType<typeof createWorcaSupervisor>;
 
 export function createWorcaSupervisor(options: SupervisorOptions) {
   const { log, env = process.env, port: firstPort = WORCA_PORT, startTimeoutMs = 60_000, pollMs = 300 } = options;
+  const { healthMs = 3000, silentMs = 30_000 } = options;
   const platform = options.platform ?? process.platform;
   const find = options.find ?? (() => findExecutable('worca', { env }));
   const home = () => path.join(worcaBase(env), '.worca-cc');
@@ -134,6 +151,8 @@ export function createWorcaSupervisor(options: SupervisorOptions) {
   let endpoint: WorcaEndpoint | null = null;
   let startedPort: number | null = null;
   let starting: Promise<WorcaEndpoint> | null = null;
+  /** The port of the server ui.json names, when its process is alive but it does not answer. */
+  let silentPort: number | null = null;
   let status: WorcaStatus = {
     state: 'offline',
     origin: null,
@@ -154,15 +173,16 @@ export function createWorcaSupervisor(options: SupervisorOptions) {
   };
 
   /** Read ui.json, then ask the server itself: the file is only a hint and may be left over. */
-  async function attach(): Promise<WorcaEndpoint | null> {
-    let ui: { host: string; port: number; token: string } | null = null;
+  async function attach(timeoutMs = healthMs): Promise<WorcaEndpoint | null> {
+    let ui: { host: string; port: number; token: string; pid: number | null } | null = null;
     try {
       ui = UiJsonSchema.parse(JSON.parse(fs.readFileSync(path.join(home(), 'ui.json'), 'utf8')));
     } catch {
       // No server, or it is just writing the file.
     }
-    const health = ui ? await getHealth(ui.host, ui.port) : null;
-    if (!ui || !health) {
+    const health = ui ? await getHealth(ui.host, ui.port, timeoutMs) : null;
+    silentPort = ui && health === 'silent' && (ui.pid === null || isAlive(ui.pid)) ? ui.port : null;
+    if (!ui || !health || health === 'silent') {
       endpoint = null;
       if (!starting && status.state !== 'offline') {
         log.info('worca is offline');
@@ -205,7 +225,26 @@ export function createWorcaSupervisor(options: SupervisorOptions) {
     }
   };
 
+  /** Wait for a server that is only slow. A second one on the same data would take its place in ui.json. */
+  async function waitForSilent(): Promise<WorcaEndpoint | null> {
+    const deadline = Date.now() + silentMs;
+    while (silentPort !== null) {
+      const port = silentPort;
+      const left = deadline - Date.now();
+      if (left <= 0) {
+        return fail('START_FAILED', `worca is running on port ${port} but does not answer. Restart it, then try again`);
+      }
+      log.info('worca is running but slow to answer; waiting', { port });
+      await sleep(Math.min(pollMs, left));
+      const ep = await attach(Math.max(healthMs, left));
+      if (ep) return ep;
+    }
+    return null;
+  }
+
   async function start(): Promise<WorcaEndpoint> {
+    const slow = await waitForSilent();
+    if (slow) return slow;
     const file = find();
     if (!file) return fail('NOT_INSTALLED', 'worca was not found on PATH');
     let port = firstPort;
@@ -269,7 +308,7 @@ export function createWorcaSupervisor(options: SupervisorOptions) {
   return {
     status: () => status,
     endpoint: () => endpoint,
-    attach,
+    attach: () => attach(),
 
     /** The running server, started if there is none. Throws WorcaUnavailable. */
     async ensure(): Promise<WorcaEndpoint> {

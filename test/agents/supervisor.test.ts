@@ -31,11 +31,11 @@ const serve = async (body: unknown, port = 0): Promise<number> => {
   await new Promise<void>((r) => s.listen(port, '127.0.0.1', r));
   return (s.address() as AddressInfo).port;
 };
-const uiJson = (port: number) => {
+const uiJson = (port: number, pid = 1) => {
   fs.mkdirSync(path.join(dir, '.worca-cc'), { recursive: true });
   fs.writeFileSync(
     path.join(dir, '.worca-cc', 'ui.json'),
-    JSON.stringify({ pid: 1, host: '127.0.0.1', port, token: 'tok', version: '1.22.0', startedAt: 'x' }),
+    JSON.stringify({ pid, host: '127.0.0.1', port, token: 'tok', version: '1.22.0', startedAt: 'x' }),
   );
 };
 
@@ -154,6 +154,27 @@ describe('supervisor', () => {
       await fetch(`http://127.0.0.1:${a.port}/quit`).catch(() => {});
     }
   }, 20_000);
+
+  it('a server that is only slow is waited for, never joined by a second one', async () => {
+    let answers = false;
+    const s = http.createServer((_q, r) => {
+      if (answers) r.end(JSON.stringify({ name: '@worca/app', version: '1.22.0' }));
+    });
+    servers.push(s);
+    await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+    uiJson((s.address() as AddressInfo).port, process.pid);
+    let started = 0;
+    const find = () => {
+      started++;
+      return null;
+    };
+    const { sup } = make({ healthMs: 60, silentMs: 400, find });
+    await expect(sup.ensure()).rejects.toMatchObject({ reason: 'START_FAILED', message: /does not answer/ });
+    const waiting = sup.ensure();
+    answers = true;
+    expect(await waiting).toMatchObject({ token: 'tok' });
+    expect(started).toBe(0);
+  });
 
   it('a server that dies at once fails with its own last words', async () => {
     const bin = fakeWorcaBin({ fails: true });
