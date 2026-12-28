@@ -19,7 +19,7 @@ export function AreaNode({ data: { area } }: NodeProps<AreaNodeType>) {
           : 'border-group-person-border bg-group-person-bg',
       )}
     >
-      <p className="flex items-center gap-1.5 text-caption text-fg-secondary">
+      <p className="flex items-center gap-1.5 text-label text-fg-secondary">
         <Icon size="sm" />
         {t(`workflow.areas.${area.route}`)}
       </p>

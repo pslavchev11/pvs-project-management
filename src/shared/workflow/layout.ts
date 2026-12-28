@@ -107,7 +107,7 @@ export const WORKFLOW_LAYOUT: WorkflowLayout = {
     // Left column
     'approve:submitted->backlog': { source: ['right', 48], target: ['left', 48], label: { x: 220, y: 284 }, labelWidth: 100 },
     'reject:submitted->rejected': { source: ['bottom', 44], target: ['top', 44], label: { x: 44, y: 384 } },
-    'reopen:rejected->submitted': { source: ['top', 124], target: ['bottom', 124], label: { x: 124, y: 424 } },
+    'reopen:rejected->submitted': { source: ['top', 124], target: ['bottom', 124], label: { x: 124, y: 424 }, labelWidth: 170 },
     'ask_for_info:submitted->needs_info': { source: ['top', 44], target: ['bottom', 44], label: { x: 40, y: 206 }, labelWidth: 150 },
     'answered:needs_info->submitted': { source: ['bottom', 124], target: ['top', 124], label: { x: 128, y: 160 }, labelWidth: 150 },
     'ask_for_info:backlog->needs_info': { source: ['top', 84], target: ['right', 80], label: { x: 362, y: 172 } },
@@ -136,7 +136,7 @@ export const WORKFLOW_LAYOUT: WorkflowLayout = {
     'request_changes:in_review->ready@person': { source: ['left', 70], target: ['top', 148], bends: [1190, 412], label: { x: 880, y: 412 }, labelWidth: 190, faint: true },
     'merge_pr:in_review->done': { source: ['bottom', 48], target: ['top', 48], label: { x: 1302, y: 356 }, labelWidth: 100 },
     'pr_merged:in_review->done': { source: ['bottom', 124], target: ['top', 124], label: { x: 1378, y: 398 }, labelWidth: 116 },
-    'mark_done:in_review->done': { source: ['right', 48], target: ['right', 48], bends: [1476], label: { x: 1476, y: 446 }, labelWidth: 124 },
+    'mark_done:in_review->done': { source: ['right', 48], target: ['right', 48], bends: [1476], label: { x: 1476, y: 446 }, labelWidth: 150 },
   },
 };
 

@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 const box = (page: Page, id: string) => page.locator(`[data-box="${id}"]`);
 const count = (page: Page, id: string) => box(page, id).getByTestId('box-count');
 
-/** Pairs of boxes, labels and area titles that touch, and any of them outside the canvas. */
+/** Boxes, labels and area titles that touch, are outside the canvas, or have text that does not fit. */
 const clashes = (page: Page) =>
   page.evaluate(() => {
     const canvas = document.querySelector('.react-flow')?.getBoundingClientRect() as DOMRect;
@@ -12,6 +12,12 @@ const clashes = (page: Page) =>
       ...document.querySelectorAll<HTMLElement>('.react-flow [data-box], .react-flow [data-edge], [data-area] p'),
     ].map((e) => ({ name: e.dataset.box ?? e.dataset.edge ?? 'area title', r: e.getBoundingClientRect() }));
     const out: string[] = [];
+    for (const text of document.querySelectorAll<HTMLElement>(
+      '.react-flow [data-box] *, .react-flow [data-edge] > span',
+    )) {
+      const spills = text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).display !== 'inline';
+      if (spills && !text.closest('svg')) out.push(`"${text.textContent}" does not fit`);
+    }
     items.forEach(({ name, r }, i) => {
       if (r.left < canvas.left || r.right > canvas.right || r.top < canvas.top || r.bottom > canvas.bottom) {
         out.push(`${name} is outside`);

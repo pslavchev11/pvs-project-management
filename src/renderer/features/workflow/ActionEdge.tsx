@@ -105,7 +105,7 @@ export function ActionEdge({ data }: EdgeProps<ActionEdgeType>) {
             maxWidth: edge.label.width,
           }}
           className={cx(
-            'nopan pointer-events-auto absolute flex w-max cursor-pointer items-center gap-1.5 rounded-md border bg-bg-raised px-1.5 py-0.5 text-left text-caption text-fg',
+            'nopan pointer-events-auto absolute flex w-max cursor-pointer items-center gap-1.5 rounded-md border bg-bg-raised px-1.5 py-0.5 text-left text-label text-fg',
             'transition-[background-color,border-color,opacity] duration-150 ease-standard hover:bg-bg-control-hover focus-visible:opacity-100',
             lit ? 'border-accent' : 'border-border',
             dim && 'opacity-25',

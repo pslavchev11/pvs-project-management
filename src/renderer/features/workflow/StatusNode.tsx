@@ -65,11 +65,11 @@ export function StatusNode({ data: { box, count, level } }: NodeProps<StatusNode
         level === 'dim' && 'opacity-25 hover:opacity-100 focus-visible:opacity-100',
       )}
     >
-      <span className="flex items-start gap-1.5 pr-4 text-label text-fg">
-        <Icon size="sm" className={cx('mt-px', tint)} />
+      <span className="flex items-start gap-1.5 pr-3 text-heading leading-5 text-fg">
+        <Icon size="sm" className={cx('mt-0.5', tint)} />
         <span className="min-w-0">{t(`status.${box.status}`)}</span>
       </span>
-      <span id={descriptionId} className="text-caption text-fg-secondary">
+      <span id={descriptionId} className="text-label font-normal text-fg-secondary">
         {t(`workflow.boxes.${box.id}`)}
       </span>
       <span
