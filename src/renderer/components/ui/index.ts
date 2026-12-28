@@ -11,6 +11,7 @@ export { FilterSelect } from './FilterSelect';
 export { IconButton } from './IconButton';
 export * from './icons';
 export { Menu, type MenuItem, MenuLink } from './Menu';
+export { Popover } from './Popover';
 export { Segmented } from './Segmented';
 export { STATUS_DOT, StatusDot } from './StatusDot';
 export { ToastProvider, useToast } from './Toast';

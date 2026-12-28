@@ -55,6 +55,7 @@
     "@octokit/plugin-throttling": "^11.0.5",
     "@octokit/request-error": "^7.1.2",
     "@tanstack/react-query": "^5.108.9",
+    "@xyflow/react": "^13.1.0",
     "fractional-indexing": "^4.0.0",
     "i18next": "^27.2.13",
     "radix-ui": "1.9.1",
