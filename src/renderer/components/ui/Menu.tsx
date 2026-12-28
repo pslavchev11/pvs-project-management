@@ -1,5 +1,5 @@
 import { DropdownMenu as M } from 'radix-ui';
-import { type ReactElement, type ReactNode, useId } from 'react';
+import { Fragment, type ReactElement, type ReactNode, useId } from 'react';
 import { cx } from './cx';
 import { CheckIcon } from './icons';
 
@@ -13,6 +13,8 @@ export interface MenuItem {
   /** Shows a check and marks the item as the current choice. */
   checked?: boolean;
   disabled?: boolean;
+  /** Starts a new group with this heading, set off by a line. */
+  section?: string;
   onSelect(): void;
 }
 
@@ -66,27 +68,34 @@ export function Menu({
           )}
           {items.length === 0 && empty && <div className="px-2 py-2 text-caption text-fg-muted">{empty}</div>}
           {items.map((item) => (
-            <M.Item
-              key={item.key}
-              disabled={item.disabled}
-              onSelect={item.onSelect}
-              aria-current={item.checked || undefined}
-              className={cx(
-                'relative flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm py-1 pr-3 pl-8 text-label text-fg outline-none',
-                'data-highlighted:bg-bg-control-hover data-disabled:cursor-not-allowed data-disabled:opacity-50',
+            <Fragment key={item.key}>
+              {item.section && (
+                <>
+                  <M.Separator className="my-1 h-px bg-border" />
+                  <M.Label className="px-2 pt-1 pb-1.5 text-caption text-fg-muted">{item.section}</M.Label>
+                </>
               )}
-            >
-              {item.checked && (
-                <span className="absolute left-2 text-accent">
-                  <CheckIcon size="sm" />
+              <M.Item
+                disabled={item.disabled}
+                onSelect={item.onSelect}
+                aria-current={item.checked || undefined}
+                className={cx(
+                  'relative flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm py-1 pr-3 pl-8 text-label text-fg outline-none',
+                  'data-highlighted:bg-bg-control-hover data-disabled:cursor-not-allowed data-disabled:opacity-50',
+                )}
+              >
+                {item.checked && (
+                  <span className="absolute left-2 text-accent">
+                    <CheckIcon size="sm" />
+                  </span>
+                )}
+                {item.icon}
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate">{item.label}</span>
+                  {item.hint && <span className="text-caption text-fg-muted">{item.hint}</span>}
                 </span>
-              )}
-              {item.icon}
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate">{item.label}</span>
-                {item.hint && <span className="text-caption text-fg-muted">{item.hint}</span>}
-              </span>
-            </M.Item>
+              </M.Item>
+            </Fragment>
           ))}
           {footer && (
             <>

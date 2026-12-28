@@ -53,7 +53,7 @@ describe('Ticket drawer', () => {
     }
   }, 20_000);
 
-  it('shows refused actions with the reason, the review panel and the agent placeholder', async () => {
+  it('shows refused actions with the reason, the review panel and the finished run', async () => {
     window.location.hash = '#/board?ticket=TRV-6';
     render(<App api={createMockApi()} mock />);
     const d = await screen.findByRole('dialog');
@@ -63,8 +63,9 @@ describe('Ticket drawer', () => {
     expect(review.textContent).toContain('#12');
     const merge = within(review).getByRole('button', { name: 'Merge' });
     expect(merge.getAttribute('aria-disabled')).toBe('true');
-    expect(review.textContent).toContain('1 check is still running');
-    expect(within(d).getByTestId('agent-panel').textContent).toContain('Agent not connected yet');
+    expect(review.textContent).toContain('Checks are still running');
+    expect(review.textContent).toContain('Opened by run 1');
+    await waitFor(() => expect(within(d).getByTestId('agent-panel').textContent).toContain('$0.84'));
   });
 
   it('edits the title, logs it, and Escape closes and returns focus to the card', async () => {

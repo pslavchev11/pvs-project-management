@@ -77,3 +77,38 @@ describe('Settings › Systems', () => {
     expect(await screen.findByText(/Tickets still use this system/)).toBeTruthy();
   });
 });
+
+describe('Settings › worca', () => {
+  it('shows the server, starts it, runs doctor, and stores the limits', async () => {
+    window.location.hash = '#/settings/worca';
+    const api = createMockApi({
+      agent: { stepMs: 2, worca: { state: 'offline', origin: null, port: null, version: null, support: null } },
+    });
+    render(<App api={api} mock />);
+    const server = await screen.findByTestId('worca-server');
+    expect(server.textContent).toContain('Not running');
+    fireEvent.click(within(server).getByRole('button', { name: 'Start worca' }));
+    await waitFor(() => expect(server.textContent).toContain('Running (started by PPM)'));
+    expect(within(server).queryByRole('button', { name: 'Start worca' })).toBeNull();
+    fireEvent.click(within(server).getByRole('button', { name: 'Run worca doctor' }));
+    expect((await within(server).findByTestId('worca-doctor')).textContent).toContain('no problems');
+
+    const agents = screen.getByTestId('worca-agents');
+    expect(within(agents).getByRole('combobox', { name: 'Agents at the same time' }).textContent).toBe('2');
+    const keep = within(agents).getByRole('checkbox', { name: 'Keep worca running when PPM closes' });
+    const mock = within(agents).getByRole('checkbox', { name: 'Mock mode' });
+    expect([keep, mock].map((c) => c.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    await waitFor(() => expect(mock.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(mock);
+    await waitFor(() => expect(mock.getAttribute('aria-checked')).toBe('true'));
+    expect(await api.invoke('settings.get', { key: 'agents.mockMode' })).toMatchObject({ value: { value: true } });
+  });
+
+  it('says what is wrong, here and in a banner on every page', async () => {
+    window.location.hash = '#/settings/worca';
+    const worca = { support: 'unsupported', version: '2.0.0', problem: 'UNSUPPORTED_VERSION' } as const;
+    render(<App api={createMockApi({ agent: { worca } })} mock />);
+    expect((await screen.findByRole('alert')).textContent).toContain("isn't supported");
+    expect(screen.getByTestId('worca-banner').textContent).toContain('worca 2.0.0');
+  });
+});

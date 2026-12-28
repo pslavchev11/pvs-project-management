@@ -21,10 +21,7 @@ export const ERROR_CODES = [
   'CONFLICT',
   /** The workflow refused the change. `details` says why: `{ code, reason, message }` (see workflow/machine.ts). */
   'REFUSED',
-  /**
-   * The request needs the agent bridge (start a worca run, merge a PR on GitHub), which is not set up yet. Until
-   * PLAN-worca-bridge, every such request answers this after the usual version and workflow checks.
-   */
+  /** The request needs worca, and it is not running and could not be started. `message` says why. */
   'AGENT_NOT_CONFIGURED',
   /**
    * No GitHub token: gh is missing or signed out, and no PAT is stored (or GitHub refused the token). `details.fix`

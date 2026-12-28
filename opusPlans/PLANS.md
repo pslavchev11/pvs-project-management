@@ -18,7 +18,7 @@ confirms them on your machine before anything depends on them.
 | 4 | [PLAN-design-foundation.md](PLAN-design-foundation.md) | 2 | 1 | Tokens from your screenshots, impeccable set up, detector in CI. Prevents UI rework later. |
 | 5 | [PLAN-board-ui.md](PLAN-board-ui.md) | 3, 4 | 2–3 | The visible product: board, New ticket, ticket drawer. Works end to end with manual moves before agents exist. |
 | 6 | [PLAN-github-systems.md](PLAN-github-systems.md) | 2, 3 | 1–2 | Lists your personal repos (never organisation repos) and turns chosen ones into "systems" that worca knows. |
-| 7 | [PLAN-worca-bridge.md](PLAN-worca-bridge.md) | 1, 3, 6 | 2–3 | The core value: Ready → agent run → Needs human / In review → Done, surviving restarts. |
+| 7 | [PLAN-worca-bridge.md](PLAN-worca-bridge.md) (built; the real run with tokens is still to do by hand) | 1, 3, 6 | 2–3 | The core value: Ready → agent run → Needs human / In review → Done, surviving restarts. |
 
 Plan 4 can run in parallel with 3, and plan 6 with 4 and 5 once 3 is done. Plan 1 can run at any time before 7, ideally first.
 

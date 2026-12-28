@@ -32,8 +32,15 @@ import { History } from './History';
 import { ReviewPanel } from './ReviewPanel';
 
 const NO_SYSTEM = 'none';
-/** In review these two live in the review panel, next to the PR they act on. */
-const REVIEW_ACTIONS = new Set(['merge_pr', 'request_changes']);
+/** In review these live in the review panel, next to the PR they act on (Mark done only once that PR is closed). */
+const inReviewPanel = ({ ticket, pr }: TicketDetails, action: string): boolean =>
+  ticket.status === 'in_review' &&
+  (action === 'merge_pr' ||
+    action === 'request_changes' ||
+    (action === 'mark_done' && pr !== null && pr.state !== 'open'));
+/** Shown by the agent panel: Retry reads "Resume" or "Start over" there, and answering is what sends the agent back. */
+const inAgentPanel = ({ ticket }: TicketDetails, action: string): boolean =>
+  ticket.route === 'agent' && (action === 'retry' || action === 'agent_answered');
 
 function Description({ ticket, onSave }: { ticket: Ticket; onSave(md: string): Promise<boolean> }) {
   const { t } = useTranslation();
@@ -188,24 +195,25 @@ function Fields({ details, onPatch }: { details: TicketDetails; onPatch(patch: T
   );
 }
 
+const moveSpec = (details: TicketDetails, a: ActionOption): Omit<MoveSpec, 'via'> => ({
+  ticket: details.ticket,
+  action: a.action,
+  to: a.to,
+  requires: a.requires,
+  mode: a.mode,
+  optimistic: a.optimistic,
+  expectedVersion: details.ticket.version,
+  pr: details.pr,
+});
+
 function Actions({ details, onMove }: { details: TicketDetails; onMove(spec: Omit<MoveSpec, 'via'>): void }) {
   const { t } = useTranslation();
   const { ticket } = details;
-  const actions = details.actions.filter((a) => !(ticket.status === 'in_review' && REVIEW_ACTIONS.has(a.action)));
+  const actions = details.actions.filter((a) => !inReviewPanel(details, a.action) && !inAgentPanel(details, a.action));
   if (actions.length === 0) return null;
-  // One loud button per region: the first action that can be taken now.
-  const primary = actions.find((a) => a.refusal === null)?.action;
-  const pick = (a: ActionOption) =>
-    onMove({
-      ticket,
-      action: a.action,
-      to: a.to,
-      requires: a.requires,
-      mode: a.mode,
-      optimistic: a.optimistic,
-      expectedVersion: ticket.version,
-      pr: details.pr,
-    });
+  // One loud button per region: the first action that can be taken now. In Needs human the agent panel has it.
+  const primary = ticket.status === 'needs_human' ? null : actions.find((a) => a.refusal === null)?.action;
+  const pick = (a: ActionOption) => onMove(moveSpec(details, a));
   return (
     <div className="flex flex-wrap gap-2" data-testid="drawer-actions">
       {actions.map((a) => {
@@ -334,7 +342,9 @@ export function TicketDrawer() {
                 onMove={move}
               />
             )}
-            {data.ticket.route === 'agent' && <AgentPanel ticket={data.ticket} />}
+            {data.ticket.route === 'agent' && (
+              <AgentPanel key={data.ticket.id} details={data} onRetry={(a) => move(moveSpec(data, a))} />
+            )}
             <Fields details={data} onPatch={patch} />
             <section aria-labelledby="drawer-history" className="flex flex-col gap-3">
               <h3 id="drawer-history" className="text-heading text-fg">

@@ -52,6 +52,56 @@ describe('App shell on the mock API', () => {
     expect(stored).toMatchObject({ ok: true, value: { value: 'space-trv' } });
   });
 
+  it('the space switcher lists the repositories and filters by the one picked', async () => {
+    const api = createMockApi();
+    const r = await api.invoke('systems.list', { spaceId: 'space-trv' });
+    const [first] = r.ok ? r.value : [];
+    if (!first) throw new Error('the mock has no systems');
+    render(<App api={api} mock />);
+    const pick = async (trigger: string, item: string | RegExp) => {
+      const button = await screen.findByRole('button', { name: trigger });
+      await act(async () => {
+        fireEvent.pointerDown(button, { button: 0, pointerType: 'mouse' });
+      });
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+      });
+    };
+    await pick('Space: Travelmc', new RegExp(`^${first.name}`));
+    expect(window.location.hash).toBe(`#/board?system=${first.id}`);
+    await pick(`Space: Travelmc / ${first.name}`, 'All repositories');
+    expect(window.location.hash).toBe('#/board');
+    // A page without filters: go to the board.
+    act(() => {
+      window.location.hash = '#/settings';
+    });
+    await screen.findByRole('heading', { level: 1, name: /Settings|General/ });
+    await pick('Space: Travelmc', new RegExp(`^${first.name}`));
+    expect(window.location.hash).toBe(`#/board?system=${first.id}`);
+  });
+
+  it('a notification opens its ticket, also when that is in another space', async () => {
+    const mock = createMockApi();
+    let notified: ((e: { key: string; spaceId: string }) => void) | null = null;
+    const api: typeof mock = {
+      ...mock,
+      on: (event, listener) => {
+        if (event === 'app.openTicket') notified = listener as never;
+        return mock.on(event, listener);
+      },
+    };
+    const list = await api.invoke('tickets.list', { spaceId: 'space-trv' });
+    const ticket = list.ok ? list.value[0] : undefined;
+    if (!ticket) throw new Error('the mock has no tickets');
+    await api.invoke('spaces.create', { key: 'ACME', name: 'Acme' });
+    render(<App api={api} mock />);
+    await screen.findByRole('button', { name: 'Space: Acme' });
+    act(() => notified?.({ key: ticket.key, spaceId: ticket.spaceId }));
+    expect(await screen.findByRole('button', { name: 'Space: Travelmc', hidden: true })).toBeTruthy();
+    const drawer = await screen.findByRole('dialog');
+    await waitFor(() => expect(drawer.textContent).toContain(ticket.title));
+  });
+
   it('the bell counts tickets waiting on you and is hidden at zero', async () => {
     render(<App api={createMockApi()} mock />);
     // The seed has one ticket In review.

@@ -32,14 +32,16 @@ import { CSS } from '@dnd-kit/utilities';
 import { useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DropPosition, System, Ticket, TicketDetails } from '../../../shared/api';
+import type { AgentRun, DropPosition, System, Ticket, TicketDetails } from '../../../shared/api';
 import { hasManualOrder } from '../../../shared/workflow/rank';
 import type { Status } from '../../../shared/workflow/statuses';
 import { useApi } from '../../app/preferences';
 import { openTicket } from '../../app/TopBar';
 import { Button, useToast } from '../../components/ui';
+import { useAgentStatus } from '../../data/agents';
 import type { Filters } from '../../data/filters';
 import { fetchDetails } from '../../data/queries';
+import { useSpace } from '../../data/space';
 import { type Pending, usePendingMap, useTicketWrites } from '../../data/writes';
 import { errorText, noStepText, refusalText } from '../../lib/labels';
 import { Column } from './Column';
@@ -168,6 +170,7 @@ function DraggableCard({
   ticket,
   systemName,
   pending,
+  run,
   sortable,
   droppable,
   statuses,
@@ -176,6 +179,7 @@ function DraggableCard({
   ticket: Ticket;
   systemName: string | null;
   pending: Pending | undefined;
+  run: AgentRun | undefined;
   /** In Backlog/Ready: the card is also a sortable drop position. */
   sortable: boolean;
   /** False while its column cannot take the dragged card. */
@@ -215,6 +219,7 @@ function DraggableCard({
       ticket={ticket}
       systemName={systemName}
       pending={pending}
+      run={run}
       ghost={isDragging}
       style={sortable ? { transform: CSS.Translate.toString(transform), transition } : undefined}
       {...attributes}
@@ -242,6 +247,8 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
   const writes = useTicketWrites();
   const { run, dialogs } = useMoves();
   const pending = usePendingMap();
+  const { space } = useSpace();
+  const runs = useAgentStatus(space?.id ?? null);
   const [showOlderDone, setShowOlderDone] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [hovered, setHovered] = useState<Status | null>(null);
@@ -378,6 +385,7 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
                     ticket={ticket}
                     systemName={ticket.systemId ? (systemName.get(ticket.systemId) ?? null) : null}
                     pending={pending.get(ticket.id)}
+                    run={runs.get(ticket.id)}
                     sortable={hasManualOrder(col.status)}
                     droppable={droppable}
                     statuses={statuses}
@@ -395,6 +403,7 @@ export function Board({ tickets, systems, filters, showRejected }: BoardProps) {
           <TicketCard
             ticket={drag.ticket}
             systemName={drag.ticket.systemId ? (systemName.get(drag.ticket.systemId) ?? null) : null}
+            run={runs.get(drag.ticket.id)}
             overlay
           />
         )}

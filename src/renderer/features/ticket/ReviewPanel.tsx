@@ -3,14 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { MERGE_METHODS, type MergeMethod, type TicketDetails } from '../../../shared/api';
 import { isAllowedExternalUrl } from '../../../shared/external-url';
 import { useApi } from '../../app/preferences';
-import { Button, ExternalIcon, Segmented, Tooltip } from '../../components/ui';
+import { Badge, Button, ExternalIcon, RefreshIcon, Segmented, Tooltip } from '../../components/ui';
+import { useAgentCall, usePrRefresh } from '../../data/agents';
 import type { Pending } from '../../data/writes';
 import { refusalText } from '../../lib/labels';
 import type { MoveSpec } from '../board/moves';
+import { settingsErrorText } from '../settings/errors';
 
 /**
  * In review: the PR (title and link, +/− and files, checks, why it cannot merge yet), Merge with its method, and
- * Request changes ("What should the agent change?"). Laid out now; plan 7 fills the PR and makes Merge real.
+ * Request changes ("What should the agent change?"). Opening it reads the PR from GitHub again. A PR closed without a
+ * merge can be reopened, or the ticket marked done.
  */
 export function ReviewPanel({
   details,
@@ -21,24 +24,31 @@ export function ReviewPanel({
   pending: Pending | undefined;
   onMove(spec: Omit<MoveSpec, 'via'>): void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const api = useApi();
   const { ticket, pr } = details;
+  const fresh = usePrRefresh(ticket.id);
+  const { busy, send } = useAgentCall(ticket.id);
   const [method, setMethod] = useState<MergeMethod>(pr?.mergeMethod ?? 'squash');
   const reasonId = useId();
   const merge = details.actions.find((a) => a.action === 'merge_pr');
   const changes = details.actions.find((a) => a.action === 'request_changes');
 
-  // Why Merge is off: GitHub's blockers first, then the engine's refusal (no open PR).
-  const mergeBlocked = !pr || !pr.canMerge || !merge || merge.refusal !== null;
-  const blockers = pr && !pr.canMerge ? pr.blockers : [];
+  const done = details.actions.find((a) => a.action === 'mark_done');
+  const closed = pr !== null && pr.state !== 'open';
+  // Why Merge is off: GitHub's reasons first, then the engine's refusal (no open PR). A draft alone does not block:
+  // Merge offers to mark it ready.
+  const blockers =
+    pr && !pr.canMerge ? pr.reasons.filter((r) => r !== 'DRAFT').map((r) => t(`review.reasons.${r}`)) : [];
+  const mergeable = pr !== null && (pr.canMerge || (pr.draft && blockers.length === 0));
+  const mergeBlocked = !mergeable || !merge || merge.refusal !== null;
   const mergeReason = !pr
     ? t('review.noPr')
     : blockers.length > 0
       ? blockers.join(' · ')
       : merge?.refusal
         ? refusalText(t, merge.refusal)
-        : !pr.canMerge
+        : !mergeable
           ? t('review.cannotMerge')
           : '';
 
@@ -65,7 +75,8 @@ export function ReviewPanel({
           <div className="flex min-w-0 items-start gap-2">
             <p className="min-w-0 flex-1 text-body text-fg">
               <span className="text-fg-secondary tabular-nums">#{pr.number}</span> {pr.title}
-              {pr.draft && <span className="ml-2 text-caption text-fg-muted">{t('review.draft')}</span>}
+              {pr.draft && <Badge className="ml-2">{t('review.draft')}</Badge>}
+              {closed && <Badge className="ml-2">{t(`review.states.${pr.state}`)}</Badge>}
             </p>
             {isAllowedExternalUrl(pr.url) && (
               <Button
@@ -94,7 +105,12 @@ export function ReviewPanel({
               })}
             </li>
           </ul>
-          {blockers.length > 0 && (
+          {pr.updatedBy && (
+            <p className="text-caption text-fg-secondary">
+              {t(`review.updatedBy.${pr.updatedBy.kind}`, { attempt: pr.updatedBy.attempt })}
+            </p>
+          )}
+          {!closed && blockers.length > 0 && (
             <ul className="list-disc pl-5 text-caption text-fg-secondary" aria-label={t('review.blockers')}>
               {blockers.map((b) => (
                 <li key={b}>{b}</li>
@@ -105,8 +121,13 @@ export function ReviewPanel({
       ) : (
         <p className="mt-1 text-body text-fg-secondary">{t('review.noPr')}</p>
       )}
+      {fresh.isError && (
+        <p role="alert" className="mt-2 text-caption text-danger">
+          {t('review.refreshFailed', { message: settingsErrorText(t, fresh.error, i18n.language) })}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {pr && (
+        {pr && !closed && (
           <Segmented<MergeMethod>
             size="sm"
             label={t('review.method')}
@@ -115,21 +136,43 @@ export function ReviewPanel({
             options={MERGE_METHODS.map((m) => ({ value: m, label: t(`review.methods.${m}`) }))}
           />
         )}
-        <Tooltip content={mergeReason || t('review.merge')}>
-          <Button
-            variant="primary"
-            size="sm"
-            loading={pending === 'merging'}
-            aria-disabled={mergeBlocked || undefined}
-            aria-describedby={mergeBlocked ? reasonId : undefined}
-            onClick={() => merge && !mergeBlocked && pick(merge)}
-          >
-            {t('review.merge')}
-          </Button>
-        </Tooltip>
-        <span id={reasonId} className="sr-only">
-          {mergeReason}
-        </span>
+        {closed ? (
+          <>
+            {pr.state === 'closed' && (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={busy === 'agents.reopenPr'}
+                onClick={() => void send('agents.reopenPr', { ticketId: ticket.id })}
+              >
+                {t('review.reopen')}
+              </Button>
+            )}
+            {done && done.refusal === null && (
+              <Button size="sm" onClick={() => pick(done)}>
+                {t('actions.mark_done')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            <Tooltip content={mergeReason || t('review.merge')}>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={pending === 'merging'}
+                aria-disabled={mergeBlocked || undefined}
+                aria-describedby={mergeBlocked ? reasonId : undefined}
+                onClick={() => merge && !mergeBlocked && pick(merge)}
+              >
+                {t('review.merge')}
+              </Button>
+            </Tooltip>
+            <span id={reasonId} className="sr-only">
+              {mergeReason}
+            </span>
+          </>
+        )}
         {changes && (
           <Button
             size="sm"
@@ -138,6 +181,18 @@ export function ReviewPanel({
             onClick={() => changes.refusal === null && pick(changes)}
           >
             {t('actions.request_changes')}
+          </Button>
+        )}
+        {pr && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto"
+            icon={<RefreshIcon size="sm" />}
+            loading={fresh.isFetching}
+            onClick={() => void fresh.refetch()}
+          >
+            {t('review.refresh')}
           </Button>
         )}
       </div>

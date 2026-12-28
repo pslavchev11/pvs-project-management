@@ -3,7 +3,7 @@
  * only the ticket that changed (one `tickets.get`) and patch it into the board list, so a busy agent never makes the
  * board reload as a whole.
  */
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, replaceEqualDeep, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { Channel, Output, PpmApi, Request, Ticket, TicketDetails } from '../../shared/api';
 import type { PpmError, Result } from '../../shared/result';
@@ -37,8 +37,14 @@ export async function call<C extends Channel>(api: PpmApi, channel: C, input: Re
   return unwrap(await api.invoke(channel, input));
 }
 
+/** Reads can overtake each other (a run's event and its ticket's event come together): a newer copy stays. */
+const newestTicket = (cached: unknown, read: unknown): unknown => {
+  const [before, after] = [cached as TicketDetails | undefined, read as TicketDetails];
+  return before && before.ticket.version > after.ticket.version ? before : replaceEqualDeep(before, after);
+};
+
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const qc = new QueryClient({
     defaultOptions: {
       // Local IPC: a failure is a real answer (NOT_FOUND, …), not a flaky network, so it is not retried. Events keep
       // the cache fresh, so window focus does not refetch.
@@ -46,6 +52,8 @@ export function createQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   });
+  qc.setQueryDefaults(['ticket'], { structuralSharing: newestTicket });
+  return qc;
 }
 
 // --- reads ----------------------------------------------------------------------------------------------------

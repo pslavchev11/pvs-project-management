@@ -172,7 +172,7 @@ describe('pulls (fake GitHub)', () => {
       github.withClient((o) => mergePull(o, 'me', 'app', 7, { method: 'squash', sha: 'stale00' })),
     ).rejects.toMatchObject({ code: 'REFUSED', details: { code: 'HEAD_CHANGED' } });
     const merged = await github.withClient((o) => mergePull(o, 'me', 'app', 7, { method: 'squash', sha: 'abc123' }));
-    expect(merged).toEqual({ merged: true, sha: 'merge999', branchDeleted: true });
+    expect(merged).toEqual({ merged: true, sha: 'merge999', branchDeleted: true, branchError: null });
     const put = gh.requests.find((r) => r.method === 'PUT');
     expect(put?.body).toMatchObject({ merge_method: 'squash' });
   });

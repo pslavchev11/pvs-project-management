@@ -9,6 +9,8 @@ import { dispatch } from '../../src/shared/dispatch';
 const setup = () => {
   const handlers = createTicketHandlers({
     service: createTicketService({ db: openDatabase(':memory:').db }),
+    // The agent bridge has its own tests (test/agents).
+    agents: {} as never,
   }) as unknown as PpmHandlers;
   return (channel: string, input: unknown) => dispatch(handlers, channel, input);
 };

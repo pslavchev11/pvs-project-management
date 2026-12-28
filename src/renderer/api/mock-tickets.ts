@@ -14,7 +14,7 @@ import type {
   TicketEvent,
 } from '../../shared/api';
 import { PpmFailure } from '../../shared/result';
-import { getAction } from '../../shared/workflow/actions';
+import { type ActionId, getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { SystemHealth, WorkflowContext } from '../../shared/workflow/guards';
 import { type Actor, apply, check, localHuman } from '../../shared/workflow/machine';
@@ -31,8 +31,6 @@ type TicketChannels =
   | 'tickets.update'
   | 'tickets.transition'
   | 'tickets.reorder'
-  | 'tickets.requestAgentStart'
-  | 'tickets.mergePr'
   | 'tickets.events';
 
 /** A mock system is the contract's System; mock-systems.ts adds, clones and checks them. */
@@ -41,15 +39,35 @@ export type MockSystem = System;
 export interface MockTicketsOptions {
   emit: <E extends EventName>(event: E, payload: EventPayload<E>) => void;
   now?: () => Date;
+  /** Whether the ticket's run is going (mock-agents.ts), for the workflow guard. */
+  agentAtWork?: (ticketId: string) => boolean;
+  /** After every committed ticket change, with the workflow action (or `edited`, `created`). */
+  onMoved?: (ticket: Ticket, action: string) => void;
   /** Seed the Travelmc space with systems and tickets in several columns. Default true. */
   seed?: boolean;
 }
 
 export const MOCK_SPACE_ID = 'space-trv';
+/** The seeded ticket in In review, with PR #12. */
+export const MOCK_REVIEW_KEY = 'TRV-6';
+
+/** What the mock agent (mock-agents.ts) needs from the tickets. */
+export interface MockTicketsBridge {
+  load(id: string): Ticket;
+  all(): Ticket[];
+  /** Same checks as main for something outside PPM confirms: CONFLICT or REFUSED. */
+  check(id: string, expectedVersion: number, action: 'agent_starts' | 'merge_pr'): Ticket;
+  /** Move a ticket as the agent, GitHub or the local human. False when the workflow refuses. */
+  move(id: string, action: ActionId, actor: Actor, note: Record<string, unknown>): boolean;
+  pr(id: string): PrSummary | null;
+  /** Merge `patch` into the ticket's PR, creating it when there is none. */
+  putPr(id: string, patch: Partial<PrSummary>): PrSummary;
+}
 
 export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers, TicketChannels> & {
-  /** Tests and design tools: set or clear a ticket's PR state (plan 7 fills it in for real). */
-  setPr(ticketId: string, state: PrState | null): void;
+  /** Tests and design tools: set or clear a ticket's PR, as if it had changed on GitHub. */
+  setPr(ticketId: string, state: PrState | null, patch?: Partial<PrSummary>): void;
+  bridge: MockTicketsBridge;
   systems: Map<string, MockSystem>;
   spaceExists(id: string): boolean;
   /** How many tickets point at the system (a system in use can't be removed). */
@@ -88,13 +106,17 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         ? { ready: h.ready, reason: h.reason }
         : { ready: h.ready }
       : null;
-    return { system: system ? { id: system.id, health } : null, pr: pr ? { state: pr } : null };
+    return {
+      system: system ? { id: system.id, health } : null,
+      pr: pr ? { state: pr } : null,
+      agentAtWork: options.agentAtWork?.(t.id) ?? false,
+    };
   };
   const prSummaryFor = (t: Ticket): PrSummary | null => {
     const state = prs.get(t.id);
     if (!state) return null;
     const known = prSummaries.get(t.id);
-    if (known) return { ...known, state };
+    if (known) return { ...known, state, ...(state === 'open' ? {} : { canMerge: false, reasons: ['CLOSED'] }) };
     return {
       number: t.number + 100,
       title: t.title,
@@ -107,18 +129,12 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
       deletions: 0,
       changedFiles: 0,
       checks: { passed: 0, failed: 0, pending: 0 },
+      headSha: `${t.id}-head`,
       canMerge: state === 'open',
-      blockers: [],
+      reasons: state === 'open' ? [] : ['CLOSED'],
+      updatedBy: null,
       mergeMethod: 'squash',
     };
-  };
-  /** Same as main until plan 7: check the version and the workflow, then say the bridge is missing. */
-  const requestExternal = (id: string, expectedVersion: number, action: 'agent_starts' | 'merge_pr'): Ticket => {
-    const current = load(id);
-    checkVersion(current, expectedVersion);
-    const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
-    if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
-    throw new PpmFailure('AGENT_NOT_CONFIGURED', 'the agent bridge is not set up yet (PLAN-worca-bridge)');
   };
   const conflict = (current: Ticket) =>
     new PpmFailure('CONFLICT', `ticket ${current.key} was changed by someone else (now version ${current.version})`, {
@@ -127,9 +143,10 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
   const checkVersion = (t: Ticket, expected: number) => {
     if (t.version !== expected) throw conflict(t);
   };
-  const save = (t: Ticket): Ticket => {
+  const save = (t: Ticket, action: string): Ticket => {
     tickets.set(t.id, t);
     options.emit('tickets.changed', { ticketId: t.id, version: t.version });
+    options.onMoved?.(t, action);
     return t;
   };
   const log = (e: Omit<TicketEvent, 'id'>): TicketEvent => {
@@ -222,7 +239,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         to: 'submitted',
         payload: {},
       });
-      return save(t);
+      return save(t, 'created');
     },
 
     'tickets.update': ({ id, expectedVersion, patch }) => {
@@ -266,7 +283,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
             ? { fields: names, route: { from: current.route, to: patch.route } }
             : { fields: names },
       });
-      return save(next);
+      return save(next, 'edited');
     },
 
     'tickets.transition': ({ id, action, input, expectedVersion, position }) => {
@@ -294,12 +311,9 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
       }
       const ticket = { ...current, status: to, rank, version: current.version + 1, updatedAt: at };
       const event = log({ ticketId: id, ...applied.event });
-      save(ticket);
+      save(ticket, action);
       return { ticket, event };
     },
-
-    'tickets.requestAgentStart': ({ id, expectedVersion }) => requestExternal(id, expectedVersion, 'agent_starts'),
-    'tickets.mergePr': ({ id, expectedVersion }) => requestExternal(id, expectedVersion, 'merge_pr'),
 
     'tickets.reorder': ({ id, expectedVersion, prevId, nextId }) => {
       const current = load(id);
@@ -321,7 +335,39 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         if (e instanceof RankError) throw conflict(current);
         throw e;
       }
-      return save({ ...current, rank, version: current.version + 1, updatedAt: now() });
+      return save({ ...current, rank, version: current.version + 1, updatedAt: now() }, 'reordered');
+    },
+  };
+
+  const bridge: MockTicketsBridge = {
+    load,
+    all: () => [...tickets.values()],
+    check(id, expectedVersion, action) {
+      const current = load(id);
+      checkVersion(current, expectedVersion);
+      const checked = check(current, getAction(action), actor, contextFor(current), { asRequest: true });
+      if (!checked.ok) throw new PpmFailure('REFUSED', checked.refusal.message, { ...checked.refusal });
+      return current;
+    },
+    move(id, action, by, note) {
+      const current = load(id);
+      const at = now();
+      const applied = apply(current, action, {}, by, contextFor(current), at);
+      if (!applied.ok || applied.event === null) return false;
+      const to = applied.next.status;
+      const rank = hasManualOrder(to) ? rankOnEntry(lastRank(current.spaceId, to), null) : null;
+      log({ ticketId: id, ...applied.event, payload: { ...note, ...applied.event.payload } });
+      save({ ...current, status: to, rank, version: current.version + 1, updatedAt: at }, action);
+      return true;
+    },
+    pr: (id) => prSummaryFor(load(id)),
+    putPr(id, patch) {
+      const t = load(id);
+      if (!prs.has(id)) prs.set(id, 'open');
+      const next = { ...(prSummaryFor(t) as PrSummary), ...patch };
+      prs.set(id, next.state);
+      prSummaries.set(id, next);
+      return next;
     },
   };
 
@@ -332,9 +378,10 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
     systems,
     spaceExists: (id) => spaces.has(id),
     ticketsUsing: (systemId) => [...tickets.values()].filter((t) => t.systemId === systemId).length,
-    setPr(ticketId, state) {
+    bridge,
+    setPr(ticketId, state, patch) {
       const t = load(ticketId);
-      if (state) prs.set(ticketId, state);
+      if (state) bridge.putPr(ticketId, { ...patch, state });
       else prs.delete(ticketId);
       options.emit('tickets.changed', { ticketId, version: t.version });
     },
@@ -385,7 +432,7 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
       let current = t;
       for (const m of moves) {
         if (m.by) {
-          // Agent moves (plan 7) do not come through IPC; apply them with the agent as actor.
+          // Agent moves do not come through IPC; apply them with the agent as actor.
           const r = apply(current, m.action, {}, m.by, contextFor(current), now());
           if (!r.ok || r.event === null) throw new Error(`mock seed: ${m.action} refused on ${title}`);
           current = { ...current, status: r.next.status, rank: null, version: current.version + 1, updatedAt: now() };
@@ -438,12 +485,14 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
         draft: false,
         baseBranch: 'main',
         headBranch: 'ppm/trv-6-itinerary-timezone',
+        headSha: 'seed-head',
         additions: 48,
         deletions: 11,
         changedFiles: 3,
         checks: { passed: 4, failed: 0, pending: 1 },
         canMerge: false,
-        blockers: ['1 check is still running'],
+        reasons: ['CHECKS_PENDING'],
+        updatedBy: { attempt: 1, kind: 'new' },
         mergeMethod: 'squash',
       },
     );

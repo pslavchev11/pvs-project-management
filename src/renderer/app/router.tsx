@@ -14,6 +14,7 @@ export const ROUTES = [
   { id: 'settings', path: '/settings', labelKey: 'topbar.settings' },
   { id: 'settingsGitHub', path: '/settings/github', labelKey: 'settings.nav.github' },
   { id: 'settingsSystems', path: '/settings/systems', labelKey: 'settings.nav.systems' },
+  { id: 'settingsWorca', path: '/settings/worca', labelKey: 'settings.nav.worca' },
 ] as const;
 
 export type RouteId = (typeof ROUTES)[number]['id'];
@@ -21,8 +22,13 @@ export type Match = { id: RouteId | 'design'; path: string } | { id: 'notFound';
 
 /** Top-bar items, left to right. The Backlog sub-tab belongs to Board; Settings is the gear. */
 export const NAV_IDS = ['myTickets', 'allTickets', 'board', 'workflow'] as const satisfies readonly RouteId[];
-/** The Settings pages: General, GitHub and Systems. The gear stays lit on all three. */
-export const SETTINGS_IDS = ['settings', 'settingsGitHub', 'settingsSystems'] as const satisfies readonly RouteId[];
+/** The Settings pages: General, GitHub, Systems and worca. The gear stays lit on all of them. */
+export const SETTINGS_IDS = [
+  'settings',
+  'settingsGitHub',
+  'settingsSystems',
+  'settingsWorca',
+] as const satisfies readonly RouteId[];
 export type SettingsId = (typeof SETTINGS_IDS)[number];
 export const isSettings = (id: Match['id']): id is SettingsId => (SETTINGS_IDS as readonly string[]).includes(id);
 

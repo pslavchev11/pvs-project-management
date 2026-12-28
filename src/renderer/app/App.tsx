@@ -3,10 +3,12 @@ import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PpmApi } from '../../shared/api';
 import { ToastProvider, TooltipProvider } from '../components/ui';
+import { useAgentsSync } from '../data/agents';
 import { createQueryClient, useTicketSync } from '../data/queries';
 import { SpaceProvider } from '../data/space';
 import { useSystemsSync } from '../data/systems';
 import { PendingProvider } from '../data/writes';
+import { WorcaBanner } from '../features/agent/WorcaBanner';
 import { BoardPage } from '../features/board/BoardPage';
 import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -42,12 +44,14 @@ function Shell({ mock }: { mock: boolean }) {
   const route = useRoute();
   useTicketSync();
   useSystemsSync();
+  useAgentsSync();
   const [newTicket, setNewTicket] = useState(false);
   return (
     <div className="flex h-full flex-col bg-bg-page text-fg">
       <TopBar route={route} onNewTicket={() => setNewTicket(true)} />
       <NewTicketDialog open={newTicket} onOpenChange={setNewTicket} />
       <TicketDrawer />
+      <WorcaBanner />
       {mock && (
         <div data-testid="mock-banner" className="bg-bg-banner px-4 py-1 text-center text-caption text-fg-secondary">
           {t('app.mockBanner')}

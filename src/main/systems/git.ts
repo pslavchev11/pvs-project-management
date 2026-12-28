@@ -81,10 +81,21 @@ export async function insideWorkTree(git: ToolRunner, dir: string): Promise<bool
   return r.code === 0 && r.stdout.trim() === 'true';
 }
 
-/** Same folder? Case-insensitive on Windows and macOS (their default file systems), ignoring trailing separators. */
+/** The folder itself, not a link to it: git always names the real one (on macOS /var is a link to /private/var). */
+const realPath = (p: string): string => {
+  const full = path.resolve(p);
+  try {
+    return fs.realpathSync.native(full);
+  } catch {
+    // It does not exist (yet).
+    return full;
+  }
+};
+
+/** Same folder? Case-insensitive on Windows and macOS (their default file systems), ignoring trailing separators and links. */
 export function samePath(a: string, b: string, platform: NodeJS.Platform = process.platform): boolean {
   const norm = (p: string) => {
-    const r = path.resolve(p).replace(/[\\/]+$/, '');
+    const r = realPath(p).replace(/[\\/]+$/, '');
     return platform === 'win32' || platform === 'darwin' ? r.toLowerCase() : r;
   };
   return norm(a) === norm(b);

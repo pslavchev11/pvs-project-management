@@ -11,6 +11,7 @@ import {
 } from '../../shared/api';
 import { dispatch } from '../../shared/dispatch';
 import { isAllowedExternalUrl } from '../../shared/external-url';
+import { createMockAgents, type MockAgentSeed } from './mock-agents';
 import { createMockSystems, type MockGitHubSeed } from './mock-systems';
 import { createMockTickets } from './mock-tickets';
 
@@ -23,6 +24,8 @@ export interface MockSeed {
   tickets?: boolean;
   /** GitHub: signed in or not, the repo list, clone speed. */
   github?: MockGitHubSeed;
+  /** The pretend agent: how long each of its steps takes, and what is wrong with worca. */
+  agent?: MockAgentSeed;
   /** Artificial latency, to see loading states in the browser. */
   delayMs?: number;
 }
@@ -50,9 +53,11 @@ const MOCK_TOOLS: ToolsReport['tools'] = [
  * implements the same PpmHandlers type as main and runs through the same dispatch (zod both ways), so a contract
  * change breaks it at compile time and a bad payload fails here exactly as it would in Electron.
  */
-export function createMockApi(
-  seed: MockSeed = {},
-): PpmApi & { handlers: PpmHandlers; setPr: ReturnType<typeof createMockTickets>['setPr'] } {
+export function createMockApi(seed: MockSeed = {}): PpmApi & {
+  handlers: PpmHandlers;
+  setPr: ReturnType<typeof createMockTickets>['setPr'];
+  agent: ReturnType<typeof createMockAgents>['play'];
+} {
   const settings = new Map<string, Json>(Object.entries(seed.settings ?? {}));
   const listeners = new Map<EventName, Set<(payload: unknown) => void>>();
 
@@ -60,9 +65,20 @@ export function createMockApi(
     for (const l of listeners.get(event) ?? []) l(payload);
   };
 
-  const { systems, setPr, spaceExists, ticketsUsing, ...ticketHandlers } = createMockTickets({
+  // The two need each other: the workflow asks whether the agent is at work, the agent moves tickets.
+  let agents: ReturnType<typeof createMockAgents> | null = null;
+  const { systems, setPr, bridge, spaceExists, ticketsUsing, ...ticketHandlers } = createMockTickets({
     emit,
     seed: seed.tickets !== false,
+    agentAtWork: (id) => agents?.atWork(id) ?? false,
+    onMoved: (ticket, action) => agents?.onMoved(ticket, action),
+  });
+  agents = createMockAgents({
+    emit,
+    tickets: bridge,
+    setting: (key) => settings.get(key),
+    openUrl: (url) => handlers['app.openExternal']({ url }) as { opened: boolean },
+    ...(seed.agent ? { seed: seed.agent } : {}),
   });
   const systemHandlers = createMockSystems({
     emit,
@@ -110,6 +126,7 @@ export function createMockApi(
     },
     ...ticketHandlers,
     ...systemHandlers,
+    ...agents.handlers,
   };
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -117,6 +134,7 @@ export function createMockApi(
   return {
     handlers,
     setPr,
+    agent: agents.play,
     async invoke(channel, input) {
       if (seed.delayMs) await sleep(seed.delayMs);
       // biome-ignore lint/suspicious/noExplicitAny: dispatch validated the value with this channel's output schema

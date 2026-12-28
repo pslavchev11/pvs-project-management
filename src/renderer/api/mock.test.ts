@@ -41,7 +41,7 @@ describe('mock PpmApi', () => {
 
 describe('mock tickets (same engine as main)', () => {
   const setup = async () => {
-    const api = createMockApi();
+    const api = createMockApi({ agent: { stepMs: 2 } });
     const list = await api.invoke('tickets.list', { spaceId: MOCK_SPACE_ID });
     if (!list.ok) throw new Error(list.error.message);
     const find = (title: string) => {
@@ -141,24 +141,36 @@ describe('mock tickets (same engine as main)', () => {
     ]);
   });
 
-  it('agent start and merge are checked like main, then answer AGENT_NOT_CONFIGURED', async () => {
+  it('plays a run: queued, a question, the answer, a PR, then the merge', async () => {
     const { api, find } = await setup();
-    const ready = find('Hotel cards');
-    expect(
-      await api.invoke('tickets.requestAgentStart', { id: ready.id, expectedVersion: ready.version }),
-    ).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
-    expect(
-      await api.invoke('tickets.requestAgentStart', { id: ready.id, expectedVersion: ready.version + 1 }),
-    ).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+    const { id, version } = find('Hotel cards');
+    const start = (v: number) => api.invoke('tickets.requestAgentStart', { id, expectedVersion: v });
+    expect(await start(version + 1)).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+    expect(await start(version)).toMatchObject({ ok: true, value: { status: 'ready' } });
+    const run = async () => {
+      const r = await api.invoke('agents.runs', { ticketId: id });
+      return r.ok ? r.value[0] : undefined;
+    };
+    const status = async () => {
+      const r = await api.invoke('tickets.get', { id });
+      return r.ok ? r.value.ticket.status : null;
+    };
+    expect(await run()).toMatchObject({ state: 'queued', queuePosition: 1 });
+    await vi.waitFor(async () => expect(await status()).toBe('needs_human'));
+    const question = (await run())?.question;
+    const answers = question?.questions.map((q) => ({ id: q.id, choice: q.recommended ?? 'x' })) ?? [];
+    const answer = (questionId: string) => api.invoke('agents.answer', { ticketId: id, questionId, answers });
+    expect(await answer('another')).toMatchObject({ ok: false, error: { details: { code: 'STALE' } } });
+    expect((await answer(question?.id ?? '')).ok).toBe(true);
+    await vi.waitFor(async () => expect(await status()).toBe('in_review'));
 
-    const review = find('Fix the timezone');
-    const details = await api.invoke('tickets.get', { id: review.id });
-    expect(details.ok && details.value.pr).toMatchObject({ number: 12, state: 'open', canMerge: false });
-    expect(
-      await api.invoke('tickets.mergePr', { id: review.id, expectedVersion: review.version, method: 'squash' }),
-    ).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
-    const after = await api.invoke('tickets.get', { id: review.id });
-    expect(after.ok && after.value.ticket.status).toBe('in_review');
+    const details = await api.invoke('tickets.get', { id });
+    if (!details.ok) throw new Error(details.error.message);
+    const { ticket, pr } = details.value;
+    const merge = (sha: string) =>
+      api.invoke('tickets.mergePr', { id, expectedVersion: ticket.version, method: 'squash', sha });
+    expect(await merge('older')).toMatchObject({ ok: false, error: { details: { code: 'HEAD_CHANGED' } } });
+    expect(await merge(pr?.headSha ?? '')).toMatchObject({ ok: true, value: { status: 'done' } });
   });
 });
 

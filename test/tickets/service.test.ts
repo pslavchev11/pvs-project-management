@@ -104,7 +104,7 @@ describe('transition', () => {
     const { ticket, event } = svc.transition({ id: t.id, action: 'approve', expectedVersion: 0 }, me);
     expect(ticket).toMatchObject({ status: 'backlog', version: 1 });
     expect(event).toMatchObject({ action: 'approve', from: 'submitted', to: 'backlog', role: 'A', actorKind: 'human' });
-    expect(onChanged).toHaveBeenLastCalledWith({ ticketId: t.id, version: 1 });
+    expect(onChanged).toHaveBeenLastCalledWith({ ticketId: t.id, version: 1, action: 'approve' });
     expect(svc.events(t.id).map((e) => e.action)).toEqual(['created', 'approve']);
   });
 
@@ -290,13 +290,13 @@ describe('update', () => {
   });
 });
 
-describe('requests for the agent bridge (stubs until plan 7)', () => {
+describe('requests something outside PPM confirms', () => {
   const ready = () =>
     connect({
       context: (_t, system) => ({ system: system ? { id: system.id, health: { ready: true } } : null, pr: null }),
     });
 
-  it('requestAgentStart checks the version and the workflow, then answers AGENT_NOT_CONFIGURED without moving', () => {
+  it('asking for the agent checks the version and the workflow, and moves nothing', () => {
     const svc = ready();
     const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
     const system = svc.createSystem({ spaceId: space.id, name: 'web' });
@@ -304,24 +304,22 @@ describe('requests for the agent bridge (stubs until plan 7)', () => {
     svc.transition({ id: t.id, action: 'approve', expectedVersion: 0 }, me);
     svc.transition({ id: t.id, action: 'mark_ready', expectedVersion: 1 }, me);
 
-    expect(settle(() => svc.requestAgentStart({ id: t.id, expectedVersion: 1 }, me))).toMatchObject({
+    expect(settle(() => svc.checkRequest({ id: t.id, expectedVersion: 1 }, 'agent_starts', me))).toMatchObject({
       code: 'CONFLICT',
     });
-    expect(settle(() => svc.requestAgentStart({ id: t.id, expectedVersion: 2 }, me))).toMatchObject({
-      code: 'AGENT_NOT_CONFIGURED',
-    });
+    expect(svc.checkRequest({ id: t.id, expectedVersion: 2 }, 'agent_starts', me).id).toBe(t.id);
     expect(svc.get(t.id, me).ticket).toMatchObject({ status: 'ready', version: 2 });
 
     const person = svc.create(draft(space), me);
     svc.transition({ id: person.id, action: 'approve', expectedVersion: 0 }, me);
     svc.transition({ id: person.id, action: 'mark_ready', expectedVersion: 1 }, me);
-    expect(settle(() => svc.requestAgentStart({ id: person.id, expectedVersion: 2 }, me))).toMatchObject({
+    expect(settle(() => svc.checkRequest({ id: person.id, expectedVersion: 2 }, 'agent_starts', me))).toMatchObject({
       code: 'REFUSED',
       details: { code: 'WRONG_ROUTE' },
     });
   });
 
-  it('mergePr needs an open PR, then answers AGENT_NOT_CONFIGURED', () => {
+  it('asking for a merge needs an open PR', () => {
     let pr: { state: 'open' } | null = null;
     const svc = connect({ context: () => ({ system: null, pr }) });
     const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
@@ -334,15 +332,23 @@ describe('requests for the agent bridge (stubs until plan 7)', () => {
     ] as const) {
       svc.transition({ id: t.id, action, expectedVersion: v }, me);
     }
-    expect(settle(() => svc.mergePr({ id: t.id, expectedVersion: 4, method: 'squash' }, me))).toMatchObject({
+    expect(settle(() => svc.checkRequest({ id: t.id, expectedVersion: 4 }, 'merge_pr', me))).toMatchObject({
       code: 'REFUSED',
       details: { code: 'GUARD', reason: 'NO_OPEN_PR' },
     });
     pr = { state: 'open' };
-    expect(settle(() => svc.mergePr({ id: t.id, expectedVersion: 4, method: 'squash' }, me))).toMatchObject({
-      code: 'AGENT_NOT_CONFIGURED',
-    });
+    expect(svc.checkRequest({ id: t.id, expectedVersion: 4 }, 'merge_pr', me).id).toBe(t.id);
     expect(svc.get(t.id, me)).toMatchObject({ ticket: { status: 'in_review' }, pr: null });
+  });
+
+  it('a note adds facts to the event but never replaces the text the action needs', () => {
+    const svc = connect();
+    const space = svc.createSpace({ key: 'TRV', name: 'Travelmc' });
+    const t = svc.create(draft(space), me);
+    const note = { via: 'x', question: 'from the note' };
+    const r = svc.transition({ id: t.id, action: 'ask_for_info', input: { question: 'Which one?' }, note }, me);
+    expect(r.event?.payload).toEqual({ via: 'x', question: 'Which one?' });
+    expect(svc.events(t.id).at(-1)?.payload).toEqual({ via: 'x', question: 'Which one?' });
   });
 
   it('lists the systems of a space', () => {

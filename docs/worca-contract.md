@@ -139,6 +139,13 @@ Answers for the other kinds, as worca's own `autoAnswerPayload` gives them (_sou
 6. **Tag values are lowercased** (see #15).
 7. **The global `worca` on Windows is a `.cmd` shim.** The probe spawns
    `node <npm root -g>/@worca/app/src/cli/worca-cc.mjs` directly, which avoids `shell: true` and quoting problems.
+8. **Without `sourceBranch` a run starts from the branch checked out in the project folder** (`resolveDefaultBranch`
+   reads HEAD first), not from the repo's default branch. _Source only._
+9. **`POST /api/stop` refuses an interrupted run**: only live and `paused` ones can be stopped. _Source only._
+10. **A failed merge-back is final for the push.** `mergeBack = { merged: false, kind, reason }` is never rewritten, so
+    `/api/push` keeps answering 409 even after someone merges the work by hand. PPM then looks at the PR's head on
+    GitHub instead. _Source only._
+11. **`/pr-auto` answers `{ prAuto: null }`** for a run without a PR record; 404 is only for an unknown run. _Source only._
 
 ## Bridge design impact
 
@@ -171,6 +178,19 @@ Smaller points for plan 7:
   and refuses nested ones.
 - When PPM sets `WORCA_HOME` for anything (tests, a private worca), it must also set `HOME`/`USERPROFILE`, or
   `settings.json` lands in the real home.
+
+## Found while building the bridge
+
+Seen on worca 1.22.0, Windows 11, while implementing plan 7:
+
+- **A detached start shows a console window.** With `detached: true` the `.cmd` shim opens a visible terminal on
+  Windows. PPM starts it hidden and not detached there; the server still outlives PPM.
+- **A mock run opens no PR.** With `WORCA_MOCK=1` and `pr.open` set, the run asks its question, works, commits and ends
+  `done`, but there is no pull request. `e2e/agent-mock.spec.ts` therefore ends in Needs human (`PR_NOT_OPENED`).
+- **`hello.runs[]` carries `pendingQuestion`.** A question asked while PPM was away can be shown at once.
+- **`question-resolved` does not mean answered.** Its `reason` is `paused` when the server drains; worca asks the same
+  question again after the next start.
+- **`worca runs --tag ppm-ticket`** (the bare key) lists the runs of every ticket in one call.
 
 ## Fixture index
 

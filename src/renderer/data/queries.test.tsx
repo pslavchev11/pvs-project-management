@@ -2,11 +2,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Ticket } from '../../shared/api';
+import type { Ticket, TicketDetails } from '../../shared/api';
 import { createMockApi } from '../api/mock';
 import { MOCK_SPACE_ID } from '../api/mock-tickets';
 import { ApiProvider } from '../app/preferences';
-import { createQueryClient, useTicketSync, useTickets } from './queries';
+import { createQueryClient, keys, useTicketSync, useTickets } from './queries';
 import { PendingProvider, useTicketWrites } from './writes';
 
 afterEach(cleanup);
@@ -45,7 +45,7 @@ describe('tickets.changed', () => {
     const card = byTitle('Search results flicker');
     invoke.mockClear();
 
-    // Someone else (plan 7: the agent bridge) moves the card; only the event reaches the renderer.
+    // Someone else (the agent bridge) moves the card; only the event reaches the renderer.
     await act(() => api.handlers['tickets.transition']({ ...move(card, 'approve') }) as Promise<unknown>);
     await waitFor(() => expect(byTitle('Search results flicker').status).toBe('backlog'));
     expect(channels()).toEqual(['tickets.get']);
@@ -117,7 +117,7 @@ describe('optimistic writes', () => {
     await waitFor(() => expect(backlog()).toEqual([second, first]));
   });
 
-  it('the agent start request keeps the card in Ready and answers AGENT_NOT_CONFIGURED', async () => {
+  it('the agent start request queues the run and keeps the card in Ready', async () => {
     const { hook, byTitle } = setup();
     await waitFor(() => expect(hook.result.current.list.data).toBeDefined());
     const card = byTitle('Hotel cards');
@@ -125,7 +125,7 @@ describe('optimistic writes', () => {
     await act(async () => {
       outcome = await hook.result.current.writes.requestAgentStart({ ticket: card, expectedVersion: card.version });
     });
-    expect(outcome).toMatchObject({ ok: false, error: { code: 'AGENT_NOT_CONFIGURED' } });
+    expect(outcome).toMatchObject({ ok: true, value: { status: 'ready' } });
     expect(byTitle('Hotel cards').status).toBe('ready');
   });
 });
@@ -136,4 +136,15 @@ const move = (t: Ticket, action: 'approve' | 'reject') => ({
   input: {},
   expectedVersion: t.version,
   position: null,
+});
+
+describe('ticket cache', () => {
+  it('a slow read never puts an older version back', async () => {
+    const qc = createQueryClient();
+    const at = (version: number) => ({ ticket: { version } }) as unknown as TicketDetails;
+    qc.setQueryData(keys.ticket('t'), at(2));
+    qc.setQueryData(keys.ticket('t'), at(3));
+    await qc.fetchQuery({ queryKey: keys.ticket('t'), queryFn: () => at(2) });
+    expect(qc.getQueryData(keys.ticket('t'))).toEqual(at(3));
+  });
 });

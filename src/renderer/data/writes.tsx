@@ -227,9 +227,15 @@ export function useTicketWrites() {
   );
 
   const mergePr = useCallback(
-    (a: { ticket: Ticket; expectedVersion: number; method: MergeMethod }) =>
+    (a: { ticket: Ticket; expectedVersion: number; method: MergeMethod; sha: string; markReady: boolean }) =>
       external(a.ticket, 'merging', (api) =>
-        api.invoke('tickets.mergePr', { id: a.ticket.id, expectedVersion: a.expectedVersion, method: a.method }),
+        api.invoke('tickets.mergePr', {
+          id: a.ticket.id,
+          expectedVersion: a.expectedVersion,
+          method: a.method,
+          sha: a.sha,
+          markReady: a.markReady,
+        }),
       ),
     [external],
   );

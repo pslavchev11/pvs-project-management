@@ -86,6 +86,8 @@ function fakeWorca(initial: WorcaProject[] = [], options: { failList?: boolean; 
   const projects = [...initial];
   const cli: WorcaCli = {
     run: async () => ({ code: 0, stdout: '', stderr: '' }),
+    runsByTag: async () => [],
+    runUrl: async () => null,
     listProjects: async () => {
       if (options.failList) throw new WorcaFailed('list', { code: 1, stdout: '', stderr: 'worca: config is locked' });
       return projects.map((p) => ({ ...p, name: options.lowercase ? p.name.toLowerCase() : p.name }));
