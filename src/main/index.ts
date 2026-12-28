@@ -12,6 +12,7 @@ import {
   shell,
   webContents,
 } from 'electron';
+import icon from '../../resources/icon.png?asset';
 import {
   readMaxConcurrent,
   SETTING_DELETE_BRANCH,
@@ -147,6 +148,8 @@ function start(): void {
       // The page's own background, so nothing flashes before the first paint.
       backgroundColor: pageBackground(),
       autoHideMenuBar: true,
+      // macOS takes the Dock icon from the app bundle, not from the window.
+      ...(process.platform !== 'darwin' ? { icon } : {}),
       webPreferences: {
         preload: path.join(import.meta.dirname, '../preload/index.cjs'),
         contextIsolation: true,
