@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkflowEdge } from '../../../shared/workflow/graph';
 import type { XY } from '../../../shared/workflow/layout';
-import { cx, Popover } from '../../components/ui';
-import { ArrowDetails } from './ArrowDetails';
+import { cx } from '../../components/ui';
 import type { Level } from './emphasis';
 import { boxName, moveName, WhoBadges, whoText } from './labels';
 import { useRevealOnFocus } from './useRevealOnFocus';
@@ -16,7 +15,7 @@ export type ActionEdgeType = Edge<
     /** Send a dot along the arrow (a walkthrough step, unless motion is reduced). */
     moving: boolean;
     open: boolean;
-    onOpenChange(open: boolean): void;
+    onToggle(): void;
   },
   'action'
 >;
@@ -58,7 +57,7 @@ export function ActionEdge({ data }: EdgeProps<ActionEdgeType>) {
   const [hovered, setHovered] = useState(false);
   const reveal = useRevealOnFocus(data?.edge.label ?? { x: 0, y: 0 });
   if (!data) return null;
-  const { edge, level, moving, open, onOpenChange } = data;
+  const { edge, level, moving, open, onToggle } = data;
   const path = roundedPath(edge.points);
   const lit = hovered || open || level === 'current';
   const dim = level === 'dim' && !lit;
@@ -82,41 +81,39 @@ export function ActionEdge({ data }: EdgeProps<ActionEdgeType>) {
         />
       )}
       <EdgeLabelRenderer>
-        <Popover
-          title={moveName(t, edge)}
-          open={open}
-          onOpenChange={onOpenChange}
-          trigger={
-            <button
-              type="button"
-              data-edge={edge.id}
-              data-level={level}
-              aria-label={t('workflow.edge', {
-                move: moveName(t, edge),
-                from: boxName(t, edge.from),
-                to: boxName(t, edge.to),
-                who: whoText(t, edge),
-              })}
-              onFocus={reveal}
-              {...hover}
-              style={{
-                transform: `translate(-50%, -50%) translate(${edge.label.x}px, ${edge.label.y}px)`,
-                maxWidth: edge.label.width,
-              }}
-              className={cx(
-                'nopan pointer-events-auto absolute flex w-max cursor-pointer items-center gap-1.5 rounded-md border bg-bg-raised px-1.5 py-0.5 text-left text-caption text-fg',
-                'transition-[background-color,border-color,opacity] duration-150 ease-standard hover:bg-bg-control-hover focus-visible:opacity-100',
-                lit ? 'border-accent' : 'border-border',
-                dim && 'opacity-25',
-              )}
-            >
-              <span className="min-w-0">{moveName(t, edge)}</span>
-              <WhoBadges edge={edge} t={t} />
-            </button>
-          }
+        <button
+          type="button"
+          data-edge={edge.id}
+          data-level={level}
+          aria-label={t('workflow.edge', {
+            move: moveName(t, edge),
+            from: boxName(t, edge.from),
+            to: boxName(t, edge.to),
+            who: whoText(t, edge),
+          })}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onFocus={reveal}
+          onClick={(e) => {
+            // Through its portal this would also reach the line, which opens what this may have just closed.
+            e.stopPropagation();
+            onToggle();
+          }}
+          {...hover}
+          style={{
+            transform: `translate(-50%, -50%) translate(${edge.label.x}px, ${edge.label.y}px)`,
+            maxWidth: edge.label.width,
+          }}
+          className={cx(
+            'nopan pointer-events-auto absolute flex w-max cursor-pointer items-center gap-1.5 rounded-md border bg-bg-raised px-1.5 py-0.5 text-left text-caption text-fg',
+            'transition-[background-color,border-color,opacity] duration-150 ease-standard hover:bg-bg-control-hover focus-visible:opacity-100',
+            lit ? 'border-accent' : 'border-border',
+            dim && 'opacity-25',
+          )}
         >
-          <ArrowDetails edge={edge} t={t} />
-        </Popover>
+          <span className="min-w-0">{moveName(t, edge)}</span>
+          <WhoBadges edge={edge} t={t} />
+        </button>
       </EdgeLabelRenderer>
     </>
   );

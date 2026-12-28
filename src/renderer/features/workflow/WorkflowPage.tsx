@@ -1,12 +1,14 @@
 /** The workflow as a live diagram: every step with its tickets, and every move with who makes it. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildWorkflowGraph } from '../../../shared/workflow/graph';
 import { updateHashQuery, useHashQuery } from '../../app/router';
 import { Segmented } from '../../components/ui';
 import { useSpace } from '../../data/space';
-import { NO_EMPHASIS } from './emphasis';
+import { emphasisFor } from './emphasis';
 import { Legend } from './Legend';
+import { RoleLens, useLens } from './RoleLens';
+import { RoutePicker, useWalkthrough, WalkthroughBar } from './RouteWalkthrough';
 import { TransitionsTable } from './TransitionsTable';
 import { useWorkflowCounts } from './useWorkflowCounts';
 import { WorkflowCanvas } from './WorkflowCanvas';
@@ -24,6 +26,9 @@ export function WorkflowPage() {
   const param = new URLSearchParams(useHashQuery()).get('view');
   const [defaultView] = useState<View>(() => (window.innerWidth < NARROW ? 'list' : 'diagram'));
   const view: View = param === 'list' || param === 'diagram' ? param : defaultView;
+  const [lens, setLens] = useLens();
+  const [walk, follow] = useWalkthrough(GRAPH);
+  const emphasis = useMemo(() => emphasisFor(lens, walk), [lens, walk]);
   const problem = error ?? counts.error?.message ?? null;
 
   return (
@@ -38,12 +43,21 @@ export function WorkflowPage() {
         <Segmented<View>
           label={t('workflow.view.label')}
           value={view}
-          onValueChange={(next) => updateHashQuery((q) => q.set('view', next))}
+          onValueChange={(next) => {
+            follow(null);
+            updateHashQuery((q) => q.set('view', next));
+          }}
           options={(['diagram', 'list'] as const).map((v) => ({ value: v, label: t(`workflow.view.${v}`) }))}
         />
       </div>
+      {view === 'diagram' && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-border px-4 pb-3">
+          <RoleLens value={lens} onChange={setLens} />
+          <RoutePicker route={walk?.route ?? null} onChange={follow} />
+        </div>
+      )}
       {problem && (
-        <p role="alert" className="px-4 pb-2 text-body text-danger">
+        <p role="alert" className="px-4 py-2 text-body text-danger">
           {t('workflow.countsFailed', { message: problem })}
         </p>
       )}
@@ -53,9 +67,9 @@ export function WorkflowPage() {
         <WorkflowCanvas
           graph={GRAPH}
           counts={counts.data ?? null}
-          emphasis={NO_EMPHASIS}
-          motion={false}
-          footer={<Legend />}
+          emphasis={emphasis}
+          motion={walk?.motion ?? false}
+          footer={walk ? <WalkthroughBar walk={walk} /> : <Legend />}
         />
       )}
     </section>

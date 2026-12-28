@@ -21,7 +21,7 @@ export function TransitionsTable({ graph }: { graph: WorkflowGraph }) {
         </thead>
         <tbody>
           {graph.edges.map((edge) => (
-            <tr key={edge.id} data-edge={edge.id} className="border-b border-border align-top text-body">
+            <tr key={edge.id} data-edge={edge.id} className="border-b border-border align-middle text-body">
               <td className="py-2 pr-4 text-fg-secondary">{boxName(t, edge.from)}</td>
               <th scope="row" className="py-2 pr-4 text-left text-label text-fg">
                 {moveName(t, edge)}

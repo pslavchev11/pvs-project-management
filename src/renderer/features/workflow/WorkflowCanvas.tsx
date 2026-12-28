@@ -3,14 +3,16 @@
  * and every arrow's label is a real button, so React Flow's own focus and selection are off.
  */
 import { type EdgeTypes, type NodeTypes, Position, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TicketCounts } from '../../../shared/api';
 import type { WorkflowGraph } from '../../../shared/workflow/graph';
-import { FitIcon, IconButton, MinusIcon, PlusIcon } from '../../components/ui';
+import { FitIcon, IconButton, MinusIcon, PlusIcon, Popover } from '../../components/ui';
 import { ActionEdge, type ActionEdgeType, ARROW_MARKER } from './ActionEdge';
 import { AreaNode, type AreaNodeType } from './AreaNode';
+import { ArrowDetails } from './ArrowDetails';
 import type { Emphasis } from './emphasis';
+import { moveName } from './labels';
 import { StatusNode, type StatusNodeType } from './StatusNode';
 
 const nodeTypes: NodeTypes = { status: StatusNode, area: AreaNode };
@@ -71,6 +73,12 @@ function Canvas({ graph, counts, emphasis, motion, footer }: WorkflowCanvasProps
   const [openEdge, setOpenEdge] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const hintId = useId();
+  const shown = graph.edges.find((e) => e.id === openEdge);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const labels = frame.current?.querySelectorAll<HTMLElement>('[data-edge]') ?? [];
+    setAnchor([...labels].find((e) => e.dataset.edge === openEdge) ?? null);
+  }, [openEdge]);
   const bounds = useMemo(() => graphBounds(graph), [graph]);
 
   const fitDiagram = useCallback(() => {
@@ -130,7 +138,7 @@ function Canvas({ graph, counts, emphasis, motion, footer }: WorkflowCanvasProps
             level,
             moving: motion && level === 'current',
             open: openEdge === edge.id,
-            onOpenChange: (open) => setOpenEdge(open ? edge.id : null),
+            onToggle: () => setOpenEdge((now) => (now === edge.id ? null : edge.id)),
           },
         };
       }),
@@ -187,6 +195,14 @@ function Canvas({ graph, counts, emphasis, motion, footer }: WorkflowCanvasProps
           panActivationKeyCode={null}
         />
       </section>
+      <Popover
+        anchor={anchor}
+        onClose={() => setOpenEdge(null)}
+        title={shown && moveName(t, shown)}
+        openers="[data-edge], .react-flow__edge"
+      >
+        {shown && <ArrowDetails edge={shown} t={t} />}
+      </Popover>
       <div className="flex min-h-12 shrink-0 items-center gap-4 border-t border-border px-4 py-2">
         <div className="min-w-0 flex-1">{footer}</div>
         <div className="flex shrink-0 items-center gap-1">
