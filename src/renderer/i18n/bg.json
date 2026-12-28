@@ -6,6 +6,8 @@
   "topbar": {
     "home": "Начало на PPM",
     "space": "Пространство",
+    "repositories": "Хранилища",
+    "allRepositories": "Всички хранилища",
     "switchSpace": "Смяна на пространство (засега има само едно)",
     "mainNav": "Основна навигация",
     "newTicket": "Нов тикет",

@@ -6,6 +6,8 @@
   "topbar": {
     "home": "PPM home",
     "space": "Space",
+    "repositories": "Repositories",
+    "allRepositories": "All repositories",
     "switchSpace": "Switch space (only one space for now)",
     "mainNav": "Main navigation",
     "newTicket": "New ticket",

@@ -14,11 +14,22 @@ import {
   StatusDot,
   Tooltip,
 } from '../components/ui';
-import { useTickets } from '../data/queries';
+import { useSystems, useTickets } from '../data/queries';
 import { useSpace } from '../data/space';
 import { LANGUAGES, type Language } from '../i18n';
 import { usePreferences } from './preferences';
-import { href, isSettings, type Match, NAV_IDS, navIdOf, openTicket, ROUTES } from './router';
+import {
+  href,
+  isSettings,
+  type Match,
+  NAV_IDS,
+  navIdOf,
+  navigate,
+  openTicket,
+  ROUTES,
+  updateHashQuery,
+  useHashQuery,
+} from './router';
 
 const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
@@ -77,27 +88,69 @@ export const WAITING_ON_ME: readonly Status[] = ['needs_info', 'needs_human', 'i
 /** Kept here for the callers that import it from the top bar; the logic lives with the router. */
 export { openTicket };
 
-function SpaceSwitcher() {
+/** The pages with the filter bar, where a repository can be picked in place. */
+const FILTERED_PAGES: readonly Match['id'][] = ['board', 'backlog', 'myTickets', 'allTickets'];
+
+/** The spaces, and under them the current space's repositories (its systems). */
+function SpaceSwitcher({ route }: { route: Match }) {
   const { t } = useTranslation();
   const { spaces, space, setSpace } = useSpace();
-  const name = space?.name ?? '…';
+  const systems = useSystems(space?.id ?? null).data ?? [];
+  const filtered = FILTERED_PAGES.includes(route.id);
+  const selected = new URLSearchParams(useHashQuery()).get('system');
+  const system = filtered ? systems.find((s) => s.id === selected) : undefined;
+  const name = [space?.name ?? '…', ...(system ? [system.name] : [])].join(' / ');
+
+  /** Show one repository's tickets, or all of them: on this page if it has filters, else on the board. */
+  const show = (id: string | null) => {
+    if (!filtered) {
+      navigate('/board', id ? new URLSearchParams({ system: id }) : '');
+      return;
+    }
+    updateHashQuery((q) => (id ? q.set('system', id) : q.delete('system')));
+  };
+
   return (
     <Menu
       label={t('topbar.space')}
-      items={spaces.map((s) => ({
-        key: s.id,
-        label: s.name,
-        hint: s.key,
-        checked: s.id === space?.id,
-        onSelect: () => setSpace(s.id),
-      }))}
+      items={[
+        ...spaces.map((s) => ({
+          key: s.id,
+          label: s.name,
+          hint: s.key,
+          checked: s.id === space?.id,
+          onSelect: () => {
+            // The other space has other repositories: this one's filter would leave it empty.
+            if (s.id !== space?.id && filtered) show(null);
+            setSpace(s.id);
+          },
+        })),
+        ...(systems.length > 0
+          ? [
+              {
+                key: 'all-repositories',
+                section: t('topbar.repositories'),
+                label: t('topbar.allRepositories'),
+                checked: filtered && !selected,
+                onSelect: () => show(null),
+              },
+            ]
+          : []),
+        ...systems.map((s) => ({
+          key: s.id,
+          label: s.name,
+          ...(s.fullName ? { hint: s.fullName } : {}),
+          checked: s.id === system?.id,
+          onSelect: () => show(s.id),
+        })),
+      ]}
       trigger={
         <button
           type="button"
           aria-label={`${t('topbar.space')}: ${name}`}
           className="flex min-w-0 shrink-0 items-center gap-1 rounded-full bg-bg-pill px-3 py-1 text-label text-fg transition-colors duration-150 ease-standard hover:bg-bg-control-hover"
         >
-          <span className="max-w-40 truncate">{name}</span>
+          <span className="max-w-40 truncate lg:max-w-64">{name}</span>
           <ChevronDownIcon size="sm" className="text-fg-muted" />
         </button>
       }
@@ -155,7 +208,7 @@ export function TopBar({ route, onNewTicket }: { route: Match; onNewTicket?: () 
         <Logo />
       </a>
 
-      <SpaceSwitcher />
+      <SpaceSwitcher route={route} />
 
       <nav aria-label={t('topbar.mainNav')} className="flex min-w-0 items-center gap-1">
         {NAV.map((r) => {
