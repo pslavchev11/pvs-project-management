@@ -17,6 +17,7 @@ import { PpmFailure } from '../../shared/result';
 import { type ActionId, getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { SystemHealth, WorkflowContext } from '../../shared/workflow/guards';
+import { countByNode } from '../../shared/workflow/layout';
 import { type Actor, apply, check, localHuman } from '../../shared/workflow/machine';
 import { hasManualOrder, RankError, rankBetween, rankOnEntry, sortColumn } from '../../shared/workflow/rank';
 import { COLUMN_ORDER, canEditRoute, type PrState, type Status } from '../../shared/workflow/statuses';
@@ -26,6 +27,7 @@ type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
   | 'tickets.list'
+  | 'tickets.counts'
   | 'tickets.get'
   | 'tickets.create'
   | 'tickets.update'
@@ -191,6 +193,11 @@ export function createMockTickets(options: MockTicketsOptions): Pick<PpmHandlers
           mine.filter((t) => t.status === status),
         ),
       );
+    },
+    'tickets.counts': ({ spaceId }) => {
+      spaceOf(spaceId);
+      const mine = [...tickets.values()].filter((t) => t.spaceId === spaceId);
+      return countByNode(mine.map((t) => ({ status: t.status, route: t.route, count: 1 })));
     },
     'tickets.get': ({ id }) => {
       const t = load(id);

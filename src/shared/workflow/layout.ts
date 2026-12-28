@@ -37,6 +37,13 @@ export type NodeId = (typeof NODE_IDS)[number];
 export const nodeIdFor = (status: Status, route: Route): NodeId =>
   status === 'ready' || status === 'in_progress' ? `${status}@${route}` : status;
 
+/** Tickets per box, from rows of status, route and how many. */
+export function countByNode(rows: Iterable<{ status: Status; route: Route; count: number }>): Record<NodeId, number> {
+  const counts = Object.fromEntries(NODE_IDS.map((id) => [id, 0])) as Record<NodeId, number>;
+  for (const row of rows) counts[nodeIdFor(row.status, row.route)] += row.count;
+  return counts;
+}
+
 export interface NodeLayout extends XY {
   id: NodeId;
   status: Status;

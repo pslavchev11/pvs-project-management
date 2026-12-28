@@ -101,6 +101,9 @@ export function createTicketsRepo(db: DatabaseSync) {
     ),
     getTicket: db.prepare(`${TICKET_SELECT} WHERE t.id = ?`),
     listTickets: db.prepare(`${TICKET_SELECT} WHERE t.space_id = ? ORDER BY t.status, t.rank, t.updated_at DESC`),
+    countByStatusAndRoute: db.prepare(
+      'SELECT status, route, COUNT(*) AS count FROM tickets WHERE space_id = ? GROUP BY status, route',
+    ),
     lastRank: db.prepare('SELECT MAX(rank) AS rank FROM tickets WHERE space_id = ? AND status = ?'),
     insertEvent: db.prepare(
       `INSERT INTO ticket_events (ticket_id, at, actor_kind, actor, role, action, from_status, to_status, payload_json)
@@ -151,6 +154,9 @@ export function createTicketsRepo(db: DatabaseSync) {
     },
     getTicket: (id: string) => q.getTicket.get(id) as TicketWithKeyRow | undefined,
     listTickets: (spaceId: string) => q.listTickets.all(spaceId) as unknown as TicketWithKeyRow[],
+
+    countByStatusAndRoute: (spaceId: string) =>
+      q.countByStatusAndRoute.all(spaceId) as unknown as { status: string; route: string; count: number }[],
 
     /**
      * Set `fields`, bump `version` and `updated_at`, but only if the row is still at `expectedVersion`.

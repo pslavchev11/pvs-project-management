@@ -10,6 +10,7 @@ import type { Result } from './result';
 import { CLONE_STATES, HEALTH_CODES } from './systems';
 import type { ThemePreference } from './theme';
 import { ACTION_IDS, REQUIREMENTS } from './workflow/actions';
+import { NODE_IDS } from './workflow/layout';
 import { ACTOR_KINDS, PR_STATES, ROLES, ROUTES, STATUSES, TICKET_TYPES } from './workflow/statuses';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -108,6 +109,10 @@ export const TicketSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
+
+/** Tickets per box of the Workflow page: Ready and In progress by route, the rest by status. */
+export const TicketCountsSchema = z.record(z.enum(NODE_IDS), z.number().int().nonnegative());
+export type TicketCounts = z.infer<typeof TicketCountsSchema>;
 
 export const TicketEventSchema = z.object({
   id: z.number().int(),
@@ -494,6 +499,8 @@ export const api = {
 
   /** Every ticket of a space. The board groups by status and sorts with workflow/rank.ts `sortColumn`. */
   'tickets.list': { input: z.object({ spaceId: z.string() }), output: z.array(TicketSchema) },
+  /** How many of the space's tickets are in each box of the Workflow page. Every box is there, 0 included. */
+  'tickets.counts': { input: z.object({ spaceId: z.string() }), output: TicketCountsSchema },
   /** The ticket plus what the local user may do with it now (drawer buttons, board drop targets). */
   'tickets.get': { input: z.object({ id: z.string() }), output: TicketDetailsSchema },
   'tickets.create': { input: TicketCreateSchema, output: TicketSchema },

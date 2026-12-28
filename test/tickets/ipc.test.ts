@@ -45,6 +45,50 @@ describe('ticket IPC handlers', () => {
     });
   });
 
+  it('counts the tickets of one space per box of the Workflow page', async () => {
+    const call = setup();
+    const ids: string[] = [];
+    for (const key of ['TRV', 'OTH']) {
+      const space = await call('spaces.create', { key, name: key });
+      ids.push((space.ok && (space.value as { id: string }).id) as string);
+    }
+    const [spaceId, other] = ids;
+    const add = async (space: string | undefined, route: string, ...actions: string[]) => {
+      const created = await call('tickets.create', { spaceId: space, title: 'x', type: 'chore', route });
+      const id = (created.ok && (created.value as { id: string }).id) as string;
+      for (const [expectedVersion, action] of actions.entries()) {
+        expect(await call('tickets.transition', { id, action, expectedVersion })).toMatchObject({ ok: true });
+      }
+    };
+    await add(spaceId, 'agent');
+    await add(spaceId, 'person');
+    await add(spaceId, 'person', 'approve', 'mark_ready');
+    await add(spaceId, 'person', 'approve', 'mark_ready', 'start_work');
+    await add(other, 'person');
+
+    const counts = await call('tickets.counts', { spaceId });
+    expect(counts).toEqual({
+      ok: true,
+      value: {
+        submitted: 2,
+        needs_info: 0,
+        backlog: 0,
+        'ready@agent': 0,
+        'ready@person': 1,
+        'in_progress@agent': 0,
+        'in_progress@person': 1,
+        needs_human: 0,
+        in_review: 0,
+        done: 0,
+        rejected: 0,
+      },
+    });
+    expect(await call('tickets.counts', { spaceId: 'nope' })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+  });
+
   it('answers REFUSED, CONFLICT and VALIDATION with their codes', async () => {
     const call = setup();
     const space = await call('spaces.create', { key: 'TRV', name: 'Travelmc' });
