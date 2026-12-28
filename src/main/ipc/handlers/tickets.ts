@@ -7,6 +7,7 @@ type TicketChannels =
   | 'spaces.list'
   | 'spaces.create'
   | 'tickets.list'
+  | 'tickets.counts'
   | 'tickets.get'
   | 'tickets.create'
   | 'tickets.update'
@@ -31,6 +32,7 @@ export function createTicketHandlers(deps: {
     'spaces.list': () => service.listSpaces(),
     'spaces.create': (input) => service.createSpace(input),
     'tickets.list': ({ spaceId }) => service.list(spaceId),
+    'tickets.counts': ({ spaceId }) => service.counts(spaceId),
     'tickets.get': ({ id }) => service.get(id, actor),
     'tickets.create': (input) => service.create(input, actor),
     'tickets.update': ({ id, expectedVersion, patch }) => service.update(id, expectedVersion, patch, actor),

@@ -1,4 +1,7 @@
+/* React Flow (the Workflow canvas) ships its own layer; ours come after it, so utilities win. */
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
+@import "@xyflow/react/dist/base.css";
 @import "./tokens.css";
 
 /* public/theme-boot.js sets data-theme on <html> before first paint; PreferencesProvider keeps it in sync. */
@@ -20,6 +23,21 @@
   }
 }
 @custom-variant focus-visible (&:focus-visible, &[data-force-state~="focus-visible"]);
+
+@layer components {
+  .react-flow {
+    --xy-background-color: transparent;
+  }
+  /* React Flow asks for its link to stay visible; in our type and colours it does not shout. */
+  .react-flow__attribution {
+    padding: 0 4px;
+    background: transparent;
+    font-size: var(--text-caption);
+  }
+  .react-flow__attribution a {
+    color: var(--color-fg-muted);
+  }
+}
 
 @layer base {
   :root {

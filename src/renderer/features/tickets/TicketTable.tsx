@@ -136,6 +136,7 @@ export function TicketTable({ mine }: { mine: boolean }) {
           tickets={tickets.data ?? []}
           systems={systems.data ?? []}
           hideMine={mine}
+          showStatus
         />
         <p className="ml-auto text-caption text-fg-muted tabular-nums" aria-live="polite">
           {t('tickets.count', { count: rows.length })}

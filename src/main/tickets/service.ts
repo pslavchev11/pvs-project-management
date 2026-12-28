@@ -11,6 +11,7 @@ import type {
   Space,
   System,
   Ticket,
+  TicketCounts,
   TicketCreate,
   TicketDetails,
   TicketEvent,
@@ -20,9 +21,10 @@ import { PpmFailure } from '../../shared/result';
 import { getAction } from '../../shared/workflow/actions';
 import { ticketMoves } from '../../shared/workflow/board';
 import type { WorkflowContext } from '../../shared/workflow/guards';
+import { countByNode } from '../../shared/workflow/layout';
 import { type ActionInput, type Actor, apply, check, type WorkflowEvent } from '../../shared/workflow/machine';
 import { hasManualOrder, RankError, type RankPosition, rankBetween, rankOnEntry } from '../../shared/workflow/rank';
-import { canEditRoute, type Status } from '../../shared/workflow/statuses';
+import { canEditRoute, type Route, type Status } from '../../shared/workflow/statuses';
 import { inTransaction } from '../db/tx';
 import { toSystem, workflowSystem } from '../systems/rows';
 import {
@@ -224,6 +226,17 @@ export function createTicketService(deps: TicketServiceDeps) {
     list(spaceId: string): Ticket[] {
       if (!repo.getSpace(spaceId)) throw new PpmFailure('NOT_FOUND', `no space ${spaceId}`);
       return repo.listTickets(spaceId).map(toTicket);
+    },
+
+    counts(spaceId: string): TicketCounts {
+      if (!repo.getSpace(spaceId)) throw new PpmFailure('NOT_FOUND', `no space ${spaceId}`);
+      return countByNode(
+        repo.countByStatusAndRoute(spaceId).map((r) => ({
+          status: r.status as Status,
+          route: r.route as Route,
+          count: r.count,
+        })),
+      );
     },
 
     get(id: string, actor: Actor): TicketDetails {

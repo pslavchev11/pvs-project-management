@@ -92,6 +92,7 @@
   --animate-dialog-in: dialog-in 160ms var(--ease-standard);
   --animate-drawer-in: drawer-in 200ms var(--ease-standard);
   --animate-toast-in: toast-in 200ms var(--ease-standard);
+  --animate-along-path: along-path 1.2s var(--ease-standard) both;
 
   @keyframes fade-in {
     from {
@@ -108,6 +109,15 @@
     from {
       transform: translateX(24px);
       opacity: 0;
+    }
+  }
+  /* The dot that follows a ticket along an arrow; the element sets offset-path. */
+  @keyframes along-path {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
     }
   }
   @keyframes toast-in {

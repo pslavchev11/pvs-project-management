@@ -455,6 +455,17 @@ shows a 6 px `bg-control` track filled with `accent` (`role="progressbar"`) and 
 Row actions are secondary or ghost; Remove is the danger variant. The repo picker lists repos as rows with a
 `border` rule; archived repos hide behind a toggle and their Add stays off.
 
+**Workflow canvas.** The diagram pans and zooms and nothing in it can be dragged. It fits the window between zoom 0.5 and
+1.25, so its type is one step larger than elsewhere to stay readable when it shrinks. A *step* is `bg-control` with a
+`border-control` edge and 8 px radius: an icon in the status colour, the status in heading type, one line of what it
+means, and the count in a round `bg-raised` badge on the top right corner. The *areas* use the route groups' tint and
+dashed edge. An *arrow* says who makes the move by its line (solid `accent` for people, dashed agent amber for the
+agent, dotted `border-control` for GitHub) and again by the badges in its label: role letters on `bg-nav-active`, the
+robot, or the GitHub mark. What is not being shown drops to 25 % opacity and comes back on hover, focus or when open.
+
+**Popover.** `bg-raised` with a `border` edge, 8 px radius and the overlay shadow, a heading-type title, 320 px wide.
+Not modal: Escape or a click elsewhere closes it and the focus goes back to what opened it.
+
 **Tooltip.** `bg-raised` with a `border` edge, caption type, appears after a short delay and on keyboard focus.
 
 **Toast.** `bg-raised` with a `border` edge and a status icon (success or danger), bottom right, announced through a

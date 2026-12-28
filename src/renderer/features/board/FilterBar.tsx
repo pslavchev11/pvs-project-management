@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { System, Ticket } from '../../../shared/api';
-import { TICKET_TYPES } from '../../../shared/workflow/statuses';
+import { COLUMN_ORDER, ROUTES, TICKET_TYPES } from '../../../shared/workflow/statuses';
 import { Button, cx, FilterSelect } from '../../components/ui';
 import { ALL, DEFAULT_FILTERS, type Filters, isFiltered, NONE } from '../../data/filters';
 import { personName } from '../../lib/labels';
@@ -13,11 +13,21 @@ export interface FilterBarProps {
   systems: readonly System[];
   /** My tickets pins "Mine" on; the toggle is not shown there. */
   hideMine?: boolean;
+  /** Status and route too: for the lists, where they are not columns. */
+  showStatus?: boolean;
   className?: string;
 }
 
-/** All systems / All types / Requester / Owner / Mine. The same bar on the board, the backlog and the lists. */
-export function FilterBar({ filters, onChange, tickets, systems, hideMine = false, className }: FilterBarProps) {
+/** All systems / All types / Requester / Owner / Mine, on the board, the backlog and the lists. The lists add Status and Route. */
+export function FilterBar({
+  filters,
+  onChange,
+  tickets,
+  systems,
+  hideMine = false,
+  showStatus = false,
+  className,
+}: FilterBarProps) {
   const { t } = useTranslation();
   const people = useMemo(() => {
     const requesters = new Set<string>();
@@ -46,6 +56,28 @@ export function FilterBar({ filters, onChange, tickets, systems, hideMine = fals
   return (
     <fieldset className={cx('m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0', className)}>
       <legend className="sr-only">{t('filters.label')}</legend>
+      {showStatus && (
+        <>
+          <FilterSelect
+            label={t('filters.status')}
+            value={filters.status}
+            onValueChange={(status) => onChange({ status: status as Filters['status'] })}
+            options={[
+              { value: ALL, label: t('filters.allStatuses') },
+              ...COLUMN_ORDER.map((v) => ({ value: v, label: t(`status.${v}`) })),
+            ]}
+          />
+          <FilterSelect
+            label={t('filters.route')}
+            value={filters.route}
+            onValueChange={(route) => onChange({ route: route as Filters['route'] })}
+            options={[
+              { value: ALL, label: t('filters.anyRoute') },
+              ...ROUTES.map((v) => ({ value: v, label: t(`ticket.routes.${v}`) })),
+            ]}
+          />
+        </>
+      )}
       <FilterSelect
         label={t('filters.system')}
         value={filters.system}
