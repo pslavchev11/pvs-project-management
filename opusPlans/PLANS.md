@@ -19,6 +19,7 @@ confirms them on your machine before anything depends on them.
 | 5 | [PLAN-board-ui.md](PLAN-board-ui.md) | 3, 4 | 2–3 | The visible product: board, New ticket, ticket drawer. Works end to end with manual moves before agents exist. |
 | 6 | [PLAN-github-systems.md](PLAN-github-systems.md) | 2, 3 | 1–2 | Lists your personal repos (never organisation repos) and turns chosen ones into "systems" that worca knows. |
 | 7 | [PLAN-worca-bridge.md](PLAN-worca-bridge.md) (built; the real run with tokens is still to do by hand) | 1, 3, 6 | 2–3 | The core value: Ready → agent run → Needs human / In review → Done, surviving restarts. |
+| 8 | [PLAN-workflow-page.md](PLAN-workflow-page.md) (built) | 3, 4 | 1 | The rules as one live diagram, generated from the action table, so it can't drift from what the app allows. |
 
 Plan 4 can run in parallel with 3, and plan 6 with 4 and 5 once 3 is done. Plan 1 can run at any time before 7, ideally first.
 
@@ -50,7 +51,7 @@ Plan 4 can run in parallel with 3, and plan 6 with 4 and 5 once 3 is done. Plan 
 
 ## Deferred (not planned yet)
 
-Weekly report (LLM summary), notifications bell, What's new, the Workflow diagram page, Review queue tab, person-route
+Weekly report (LLM summary), notifications bell, What's new, Review queue tab, person-route
 time tracking, multi-repo tickets, packaging and auto-update.
 
 ## How to use these with Opus 5.5

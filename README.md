@@ -134,3 +134,15 @@ Electron **45.8.0** (pinned; bundles Node 24.24 and Chromium) + electron-vite 6 
   reconciler). Only main talks to worca. In `npm run dev:web` a pretend agent plays a whole run.
 - **Tests:** `test/agents` runs against a fake worca and a fake GitHub. `e2e/agent-mock.spec.ts` drives the built app
   against your installed worca in mock mode, with its own home folder; it is skipped when worca is missing.
+
+## Workflow page (plan 8)
+
+- **Screen:** `#/workflow`. A box per step with its tickets in the current space (a click lists them), an arrow per move
+  with who makes it (a click explains it). *Show me what I do as* dims the moves of other roles, *Follow a ticket* walks
+  one route, and *List* (`?view=list`, the default below 900 px) has the same moves as a table.
+- **Generated, not drawn:** `src/shared/workflow/graph.ts` builds the arrows from the action table (`actions.ts`);
+  `layout.ts` only says where they go. An arrow without a layout, or a layout without an arrow, throws. So after
+  changing a rule, `test/workflow/graph.test.ts` fails until `layout.ts` (and the `workflow.moves` texts) follow.
+- **Canvas:** [React Flow](https://reactflow.dev) (`@xyflow/react`, MIT). Its link stays visible in the corner: the
+  authors ask for that unless you subscribe to React Flow Pro.
+- **Tests:** `e2e/workflow.spec.ts` checks in a browser that no box or label overlaps at 1280 × 800 in both languages.
