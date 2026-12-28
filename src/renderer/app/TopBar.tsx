@@ -34,17 +34,7 @@ import {
 const NAV = NAV_IDS.map((id) => ROUTES.find((r) => r.id === id)).filter((r) => r !== undefined);
 
 function Logo() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
-      <rect width="24" height="24" rx="6" className="fill-accent" />
-      <path
-        d="M8 17V7h4.5a3 3 0 0 1 0 6H8"
-        className="fill-none stroke-on-accent"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <img src="./favicon.svg" alt="" className="size-7" />;
 }
 
 function SunIcon() {
