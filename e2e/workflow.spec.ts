@@ -85,6 +85,40 @@ test.describe('workflow page on the mock @web', () => {
     await expect(page.getByRole('combobox', { name: 'Status: Needs human' })).toBeVisible();
   });
 
+  test('a mouse click on a box opens its tickets', async ({ page }) => {
+    const r = await box(page, 'backlog').boundingBox();
+    if (!r) throw new Error('no box');
+    // At the coordinates, as a person does it: whatever lies there gets the click.
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    await expect(page).toHaveURL(/#\/tickets\/all\?status=backlog$/);
+  });
+
+  test('a resize refits the diagram, but not once the user has zoomed', async ({ page }) => {
+    const viewport = page.locator('.react-flow__viewport');
+    const transform = () => viewport.evaluate((e) => (e as HTMLElement).style.transform);
+    const resize = async (height: number) => {
+      await page.setViewportSize({ width: 1280, height });
+      // Two frames: the resize observer has run by then.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    };
+    const fitted = await transform();
+    await resize(700);
+    await expect.poll(transform).not.toBe(fitted);
+
+    const before = await transform();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(transform).not.toBe(before);
+    const zoomed = await transform();
+    await resize(690);
+    expect(await transform()).toBe(zoomed);
+
+    await page.getByRole('button', { name: 'Fit' }).click();
+    const refitted = await transform();
+    expect(refitted).not.toBe(zoomed);
+    await resize(800);
+    await expect.poll(transform).toBe(fitted);
+  });
+
   test('a click on the line itself opens the move too', async ({ page }) => {
     const line = page.locator('[data-line="rework:needs_human->needs_info"] path').first();
     const r = await line.boundingBox();

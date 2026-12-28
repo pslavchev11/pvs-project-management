@@ -2,7 +2,15 @@
  * The diagram on a React Flow canvas: a fixed layout to pan and zoom, nothing to drag, connect or delete. Every box
  * and every arrow's label is a real button, so React Flow's own focus and selection are off.
  */
-import { type EdgeTypes, type NodeTypes, Position, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
+import {
+  type EdgeTypes,
+  type NodeTypes,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  type Viewport,
+} from '@xyflow/react';
 import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TicketCounts } from '../../../shared/api';
@@ -69,7 +77,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps) {
 
 function Canvas({ graph, counts, emphasis, motion, footer }: WorkflowCanvasProps) {
   const { t } = useTranslation();
-  const { setViewport, zoomIn, zoomOut } = useReactFlow();
+  const { setViewport, getViewport, zoomIn, zoomOut } = useReactFlow();
   const [openEdge, setOpenEdge] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -81,18 +89,30 @@ function Canvas({ graph, counts, emphasis, motion, footer }: WorkflowCanvasProps
   }, [openEdge]);
   const bounds = useMemo(() => graphBounds(graph), [graph]);
 
+  /** The view as fitDiagram left it. Any other view is one the user chose. */
+  const lastFit = useRef<Viewport | null>(null);
   const fitDiagram = useCallback(() => {
     const el = frame.current;
-    if (el && el.clientWidth > 0) void setViewport(fitTo(bounds, el.clientWidth, el.clientHeight));
+    if (!el || el.clientWidth === 0) return;
+    const fit = fitTo(bounds, el.clientWidth, el.clientHeight);
+    // False while React Flow is not ready yet.
+    void setViewport(fit).then((done) => {
+      if (done) lastFit.current = fit;
+    });
   }, [bounds, setViewport]);
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
     fitDiagram();
-    const observer = new ResizeObserver(fitDiagram);
+    // The canvas also changes size when the caption under it wraps: that must not undo the user's zoom or pan.
+    const observer = new ResizeObserver(() => {
+      const [fit, now] = [lastFit.current, getViewport()];
+      const same = (a: number, b: number) => Math.abs(a - b) < 0.001;
+      if (!fit || (same(fit.x, now.x) && same(fit.y, now.y) && same(fit.zoom, now.zoom))) fitDiagram();
+    });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [fitDiagram]);
+  }, [fitDiagram, getViewport]);
 
   const nodes = useMemo(
     (): (StatusNodeType | AreaNodeType)[] => [

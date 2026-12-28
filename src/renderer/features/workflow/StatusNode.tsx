@@ -59,7 +59,8 @@ export function StatusNode({ data: { box, count, level } }: NodeProps<StatusNode
         )
       }
       className={cx(
-        'nopan relative flex size-full cursor-pointer flex-col gap-1 rounded-lg border bg-bg-control p-2.5 text-left',
+        // React Flow turns the mouse off on a node that cannot be dragged or selected.
+        'nopan pointer-events-auto relative flex size-full cursor-pointer flex-col gap-1 rounded-lg border bg-bg-control p-2.5 text-left',
         'transition-[background-color,border-color,opacity] duration-150 ease-standard hover:bg-bg-control-hover',
         level === 'current' ? 'border-accent ring-1 ring-accent' : 'border-border-control',
         level === 'dim' && 'opacity-25 hover:opacity-100 focus-visible:opacity-100',
