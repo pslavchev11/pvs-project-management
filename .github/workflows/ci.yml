@@ -101,12 +101,13 @@ jobs:
           IMPECCABLE_BROWSER: /usr/bin/google-chrome
         run: npx impeccable detect --github "http://localhost:5173/#/design"
 
-      - name: Design detector (rendered board, backlog, ticket lists and settings)
+      - name: Design detector (rendered board, backlog, ticket lists, workflow and settings)
         env:
           IMPECCABLE_BROWSER: /usr/bin/google-chrome
         run: >-
           npx impeccable detect --github "http://localhost:5173/#/board" "http://localhost:5173/#/board/backlog"
           "http://localhost:5173/#/tickets/all" "http://localhost:5173/#/tickets/mine" "http://localhost:5173/#/settings"
+          "http://localhost:5173/#/workflow" "http://localhost:5173/#/workflow?view=list"
 
       - name: dev:web log
         if: failure()
