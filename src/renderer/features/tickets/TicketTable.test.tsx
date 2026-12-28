@@ -45,6 +45,19 @@ describe('ticket lists', () => {
     expect(screen.queryByRole('button', { name: 'Mine' })).toBeNull();
   });
 
+  it('a status and a route in the URL filter the list, show in the bar and clear with the rest', async () => {
+    window.location.hash = '#/tickets/all?status=in_progress&route=person';
+    render(<App api={createMockApi()} mock />);
+    await waitFor(() => expect(keys()).toEqual(['TRV-5']));
+    expect(screen.getByRole('combobox', { name: 'Status: In progress' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Route: Person' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    });
+    expect(keys()).toHaveLength(6);
+    expect(window.location.hash).toBe('#/tickets/all');
+  });
+
   it('a row opens the drawer', async () => {
     window.location.hash = '#/tickets/all';
     render(<App api={createMockApi()} mock />);

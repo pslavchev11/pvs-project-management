@@ -36,6 +36,8 @@ describe('filters <-> URL', () => {
       requester: 'all',
       owner: 'none',
       mine: true,
+      status: 'all',
+      route: 'all',
     });
     writeFilters(q, DEFAULT_FILTERS);
     expect(q.toString()).toBe('ticket=TRV-3');
@@ -54,6 +56,18 @@ describe('filters <-> URL', () => {
     expect(matchesFilters(ticket(), f({ owner: 'none' }))).toBe(true);
     expect(matchesFilters(ticket({ owner: 'ana' }), f({ owner: 'none' }))).toBe(false);
     expect(matchesFilters(ticket({ requester: 'ana' }), f({ requester: 'me' }))).toBe(false);
+  });
+
+  it('keeps a status and a route, and ignores unknown ones', () => {
+    const q = new URLSearchParams();
+    writeFilters(q, { ...DEFAULT_FILTERS, status: 'ready', route: 'agent' });
+    expect(q.toString()).toBe('status=ready&route=agent');
+    const f = parseFilters(q.toString());
+    expect(isFiltered(f)).toBe(true);
+    expect(matchesFilters(ticket({ status: 'ready', route: 'agent' }), f)).toBe(true);
+    expect(matchesFilters(ticket({ status: 'ready', route: 'person' }), f)).toBe(false);
+    expect(matchesFilters(ticket({ status: 'backlog', route: 'agent' }), f)).toBe(false);
+    expect(parseFilters('status=lost&route=robot')).toEqual(DEFAULT_FILTERS);
   });
 
   it('"Mine" is requester or owner', () => {
