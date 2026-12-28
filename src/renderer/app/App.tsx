@@ -14,10 +14,10 @@ import { NewTicketDialog } from '../features/new-ticket/NewTicketDialog';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TicketDrawer } from '../features/ticket/TicketDrawer';
 import { TicketTable } from '../features/tickets/TicketTable';
+import { WorkflowPage } from '../features/workflow/WorkflowPage';
 import { NotFound } from '../pages/NotFound';
-import { Placeholder } from '../pages/Placeholder';
 import { ApiProvider, PreferencesProvider } from './preferences';
-import { isSettings, type Match, ROUTES, useRoute } from './router';
+import { isSettings, type Match, useRoute } from './router';
 import { TopBar } from './TopBar';
 
 // Dev builds only (the route does not match otherwise), and lazy so a production bundle leaves it out.
@@ -35,8 +35,7 @@ function Page({ route }: { route: Match }) {
   if (isSettings(route.id)) return <SettingsPage id={route.id} />;
   if (route.id === 'board' || route.id === 'backlog') return <BoardPage route={route} />;
   if (route.id === 'myTickets' || route.id === 'allTickets') return <TicketTable mine={route.id === 'myTickets'} />;
-  const def = ROUTES.find((r) => r.id === route.id);
-  return <Placeholder titleKey={def?.labelKey ?? 'nav.board'} />;
+  return <WorkflowPage />;
 }
 
 function Shell({ mock }: { mock: boolean }) {

@@ -30,9 +30,6 @@
     "board": "Board",
     "workflow": "Workflow"
   },
-  "placeholder": {
-    "body": "Nothing here yet. This page is built in a later plan."
-  },
   "notFound": {
     "title": "Page not found",
     "body": "There is no page at {{path}}.",
@@ -782,5 +779,215 @@
     "untested": "PPM wasn't tested with worca {{version}} (tested: {{supported}}). Agents may misbehave.",
     "start": "Start worca",
     "settings": "worca settings"
+  },
+  "workflow": {
+    "title": "Workflow",
+    "intro": "How a ticket moves through PPM. The numbers show how many tickets are at each step right now.",
+    "view": {
+      "label": "View",
+      "diagram": "Diagram",
+      "list": "List"
+    },
+    "diagram": "Workflow diagram",
+    "diagramHint": "Tab goes through the steps and the moves between them. The List view has the same moves as a table.",
+    "areas": {
+      "agent": "Done by an agent",
+      "person": "Done by a person"
+    },
+    "boxes": {
+      "submitted": "New, waiting for approval",
+      "needs_info": "Waiting for an answer",
+      "backlog": "Approved, not started yet",
+      "ready@agent": "In the agent's queue",
+      "ready@person": "Ready for someone to start",
+      "in_progress@agent": "The agent is working on it",
+      "in_progress@person": "Someone is working on it",
+      "needs_human": "The agent is waiting for you",
+      "in_review": "Waiting for your decision",
+      "done": "Finished",
+      "rejected": "Will not be done"
+    },
+    "boxOpen": "{{name}}, tickets: {{count}}. Open the list.",
+    "allTime": "All time, not only the recent ones the Board shows.",
+    "countsFailed": "Could not count the tickets: {{message}}",
+    "role": {
+      "short": {
+        "requester": "R",
+        "approver": "A",
+        "owner": "O"
+      },
+      "long": {
+        "requester": "Requester",
+        "approver": "Approver",
+        "owner": "Owner"
+      }
+    },
+    "who": {
+      "agent": "The agent, by itself",
+      "system": "PPM, when GitHub says so"
+    },
+    "lens": {
+      "label": "Show me what I do as",
+      "requester": "Requester",
+      "approver": "Approver",
+      "admin": "Admin"
+    },
+    "follow": {
+      "label": "Follow a ticket",
+      "agent": "Agent route",
+      "person": "Person route",
+      "step": "Step {{step}} of {{total}}",
+      "back": "Back",
+      "next": "Next",
+      "play": "Play",
+      "pause": "Pause",
+      "exit": "Stop following"
+    },
+    "zoom": {
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "fit": "Fit to window"
+    },
+    "legend": "Who makes a move",
+    "edge": "{{move}}: {{from}} to {{to}}. {{who}}.",
+    "details": {
+      "who": "Who",
+      "needs": "Needs",
+      "condition": "Only when",
+      "where": "Where",
+      "trigger": "What triggers it"
+    },
+    "requires": {
+      "question": "A question for the requester",
+      "answer": "An answer",
+      "feedback": "Feedback: what should change"
+    },
+    "conditions": {
+      "agentRouteReady": "worca can run on the ticket's system",
+      "hasOpenPr": "a pull request is open",
+      "noOpenPr": "no pull request is open",
+      "hasPr": "the ticket has a pull request",
+      "agentAtWork": "the agent goes on with its run"
+    },
+    "table": {
+      "from": "From",
+      "move": "Move",
+      "to": "To",
+      "who": "Who",
+      "condition": "Needs"
+    },
+    "moves": {
+      "approve": {
+        "label": "Approve",
+        "what": "The request is accepted and joins the backlog.",
+        "where": "Drag the card from Submitted to Backlog on the Board, or use Approve in the ticket."
+      },
+      "reject": {
+        "label": "Reject",
+        "what": "The request is turned down. It can be reopened later.",
+        "where": "Use Reject in the ticket, or drag the card to Rejected (turn that column on above the Board)."
+      },
+      "reopen": {
+        "label": "Reopen",
+        "what": "A rejected request gets a second look.",
+        "where": "Use Reopen in the ticket."
+      },
+      "ask_for_info": {
+        "label": "Ask for info",
+        "what": "The ticket goes back to the requester with your question.",
+        "where": "Drag the card to Needs info on the Board, or use Ask for info in the ticket."
+      },
+      "answered": {
+        "label": "Answered",
+        "what": "The question is answered. The ticket needs approval again, wherever it was before.",
+        "where": "Use Answer in the ticket, or drag the card to Submitted."
+      },
+      "mark_ready": {
+        "label": "Mark ready",
+        "what": "The work can start. The order in Ready is the order it is picked up in.",
+        "where": "Drag the card from Backlog to Ready on the Board, or use Mark ready in the ticket."
+      },
+      "back_to_backlog": {
+        "label": "Back to backlog",
+        "what": "The ticket is not next after all.",
+        "where": "Drag the card from Ready back to Backlog, or use Back to backlog in the ticket."
+      },
+      "agent_starts": {
+        "label": "Agent starts",
+        "what": "worca starts working on the ticket in its own copy of the repo.",
+        "where": "worca has started the run. You ask for it by dragging the card to In progress, or with Start the agent in the ticket."
+      },
+      "stuck_ask_human": {
+        "label": "Stuck: ask a human",
+        "what": "The agent cannot go on without you.",
+        "where": "The agent has a question, or its run was paused, stopped or failed."
+      },
+      "agent_answered": {
+        "label": "Answered by you",
+        "what": "The agent has what it needs and goes back to work.",
+        "where": "Answer in the Agent panel of the ticket. The card moves by itself."
+      },
+      "retry": {
+        "label": "Retry",
+        "what": "The agent tries the ticket again.",
+        "where": "Use Retry in the ticket, or drag the card to Ready."
+      },
+      "rework": {
+        "label": "Rework",
+        "what": "The request itself is unclear, so it goes back to the requester.",
+        "where": "Use Send back for info in the ticket, or drag the card to Needs info."
+      },
+      "pr_opened": {
+        "label": "Pull request opened",
+        "what": "The agent's work is ready for you to look at.",
+        "where": "worca has finished and the pull request is open."
+      },
+      "start_work": {
+        "label": "Start work",
+        "what": "Someone takes the ticket and begins.",
+        "where": "Drag the card from Ready to In progress, or use Start work in the ticket."
+      },
+      "send_to_review": {
+        "label": "Send to review",
+        "what": "The work is ready to be looked at.",
+        "where": "Drag the card from In progress to In review, or use Send to review in the ticket."
+      },
+      "merge_pr": {
+        "label": "Merge",
+        "what": "PPM merges the pull request on GitHub. The ticket is done once GitHub confirms.",
+        "where": "Use Merge in the Pull request panel of the ticket, or drag the card to Done."
+      },
+      "pr_merged": {
+        "label": "Merged on GitHub",
+        "what": "The pull request was merged outside PPM.",
+        "where": "PPM sees on GitHub that the pull request was merged."
+      },
+      "request_changes": {
+        "label": "Request changes",
+        "what": "The work goes back with your feedback. An open pull request stays open.",
+        "where": "Use Request changes in the ticket, or drag the card from In review to Ready."
+      },
+      "mark_done": {
+        "label": "Mark done",
+        "what": "The ticket is finished without a merge.",
+        "where": "Drag the card from In review to Done, or use Mark done in the ticket."
+      }
+    },
+    "walkthrough": {
+      "agent": {
+        "approve": "You approve the request. The ticket moves to Backlog.",
+        "mark_ready": "You mark it ready. It joins the agent's queue.",
+        "agent_starts": "You start the agent. The ticket moves once worca is really working on it.",
+        "pr_opened": "The agent opens a pull request. The ticket waits in In review for your decision.",
+        "merge_pr": "You merge the pull request. GitHub confirms, and the ticket is done."
+      },
+      "person": {
+        "approve": "You approve the request. The ticket moves to Backlog.",
+        "mark_ready": "You mark it ready for a person to pick up.",
+        "start_work": "Someone starts work on it.",
+        "send_to_review": "The work is finished and goes to In review.",
+        "mark_done": "It looks good, so you mark it done."
+      }
+    }
   }
 }

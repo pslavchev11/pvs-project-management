@@ -105,7 +105,7 @@ export const WORKFLOW_LAYOUT: WorkflowLayout = {
   ],
   edges: {
     // Left column
-    'approve:submitted->backlog': { source: ['right', 48], target: ['left', 48], label: { x: 220, y: 284 }, labelWidth: 96 },
+    'approve:submitted->backlog': { source: ['right', 48], target: ['left', 48], label: { x: 220, y: 284 }, labelWidth: 100 },
     'reject:submitted->rejected': { source: ['bottom', 44], target: ['top', 44], label: { x: 44, y: 384 } },
     'reopen:rejected->submitted': { source: ['top', 124], target: ['bottom', 124], label: { x: 124, y: 424 } },
     'ask_for_info:submitted->needs_info': { source: ['top', 44], target: ['bottom', 44], label: { x: 40, y: 206 }, labelWidth: 150 },
@@ -115,8 +115,8 @@ export const WORKFLOW_LAYOUT: WorkflowLayout = {
     'rework:needs_human->needs_info': { source: ['left', 16], target: ['right', 16], label: { x: 300, y: 48 }, labelWidth: 170 },
 
     // Backlog and the two Ready boxes
-    'mark_ready:backlog->ready@agent': { source: ['right', 24], target: ['left', 24], label: { x: 526, y: 260 }, labelWidth: 136 },
-    'back_to_backlog:ready@agent->backlog': { source: ['left', 72], target: ['right', 72], label: { x: 526, y: 308 }, labelWidth: 136 },
+    'mark_ready:backlog->ready@agent': { source: ['right', 24], target: ['left', 24], label: { x: 526, y: 260 }, labelWidth: 150 },
+    'back_to_backlog:ready@agent->backlog': { source: ['left', 72], target: ['right', 72], label: { x: 526, y: 308 }, labelWidth: 150 },
     'mark_ready:backlog->ready@person': { source: ['bottom', 116], target: ['left', 24], label: { x: 500, y: 500 }, labelWidth: 170 },
     'back_to_backlog:ready@person->backlog': { source: ['left', 72], target: ['bottom', 52], label: { x: 480, y: 548 }, labelWidth: 190 },
 
@@ -134,9 +134,9 @@ export const WORKFLOW_LAYOUT: WorkflowLayout = {
     // Review: back for changes through the channel between the two areas, or on to Done
     'request_changes:in_review->ready@agent': { source: ['left', 54], target: ['bottom', 84], bends: [1168, 376], label: { x: 1000, y: 376 }, labelWidth: 190 },
     'request_changes:in_review->ready@person': { source: ['left', 70], target: ['top', 148], bends: [1190, 412], label: { x: 880, y: 412 }, labelWidth: 190, faint: true },
-    'merge_pr:in_review->done': { source: ['bottom', 48], target: ['top', 48], label: { x: 1302, y: 356 }, labelWidth: 84 },
-    'pr_merged:in_review->done': { source: ['bottom', 124], target: ['top', 124], label: { x: 1378, y: 404 }, labelWidth: 116 },
-    'mark_done:in_review->done': { source: ['right', 48], target: ['right', 48], bends: [1476], label: { x: 1476, y: 340 }, labelWidth: 124 },
+    'merge_pr:in_review->done': { source: ['bottom', 48], target: ['top', 48], label: { x: 1302, y: 356 }, labelWidth: 100 },
+    'pr_merged:in_review->done': { source: ['bottom', 124], target: ['top', 124], label: { x: 1378, y: 398 }, labelWidth: 116 },
+    'mark_done:in_review->done': { source: ['right', 48], target: ['right', 48], bends: [1476], label: { x: 1476, y: 446 }, labelWidth: 124 },
   },
 };
 
